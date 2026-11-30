@@ -42,11 +42,11 @@ exit
 In a writable directory on the router:
 
 ```sh
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.3.5/vyos-sflow-1.3.5-linux-amd64.tar.gz &&
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.3.5/SHA256SUMS &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.3.6/vyos-sflow-1.3.6-linux-amd64.tar.gz &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.3.6/SHA256SUMS &&
 sha256sum --ignore-missing -c SHA256SUMS &&
-tar -xzf vyos-sflow-1.3.5-linux-amd64.tar.gz &&
-cd vyos-sflow-1.3.5-linux-amd64 &&
+tar -xzf vyos-sflow-1.3.6-linux-amd64.tar.gz &&
+cd vyos-sflow-1.3.6-linux-amd64 &&
 ./vyos-sflow serve
 ```
 
@@ -60,6 +60,20 @@ Open **`http://ROUTER_IP:8066`** in your browser, using the IP you typed. If you
 
 > [!WARNING]
 > The Web UI (TCP `8066`) listens on `127.0.0.1` unless you choose an address at the prompt or with `-addr`/`VYOS_SFLOW_ADDR`. sFlow UDP `6343` listens on all interfaces so exporters on other hosts can reach it; when the exporter is this router, use `-listen 127.0.0.1:6343`, otherwise restrict UDP with your firewall. Change the default password before exposing the Web UI anywhere. HTTP is unencrypted; [TLS is optional](docs/VYOS.md). Releases up to 1.2.5 bound the Web UI to all interfaces by default; see the [changelog](CHANGELOG.md).
+
+## Run with Docker
+
+The official container image is published on the GitHub Container Registry. It runs the same static Linux amd64 binary, with accounts and history kept in a named volume so they survive container replacement:
+
+```sh
+docker run -d --name vyos-sflow \
+  -p 8066:8066 -p 6343:6343/udp \
+  -v vyos-sflow-data:/data \
+  -e VYOS_SFLOW_PASSWORD='choose-a-password' \
+  ghcr.io/githubflyideas/vyos-sflow:latest
+```
+
+Open `http://HOST_IP:8066` and sign in as `admin` with the password you set. The password needs at least 12 characters and only applies to a fresh volume; an existing volume keeps its accounts. Point any sFlow exporter at UDP 6343 on the host. The database is embedded in the data volume, so there is no separate database server to install or run. Pin a release instead of `latest` if you prefer, for example `ghcr.io/githubflyideas/vyos-sflow:1.3.6`.
 
 ## Temporary terminal view (TUI)
 

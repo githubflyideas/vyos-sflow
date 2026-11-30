@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.6
+
+- vyos-sflow now ships as an official container image on the GitHub Container Registry (`ghcr.io/githubflyideas/vyos-sflow`): the same static Linux amd64 binary, with accounts and history in a data volume. See "Run with Docker" in the README.
+
 ## 1.3.5
 
 - The README demo is a new full walkthrough GIF: download, unpack, point VyOS sFlow at the collector, then the terminal and web views.
