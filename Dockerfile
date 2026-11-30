@@ -1,0 +1,31 @@
+# Official container image for vyos-sflow.
+#
+# Build stage: compile the fully static binary exactly as the release CI
+# does (static libstdc++, external link mode), so the runtime stage can be
+# scratch — the binary needs no libc, shells or tools beside it.
+FROM golang:1.27.4-bookworm AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+ARG VERSION=1.3.6
+ARG COMMIT=unknown
+ENV CGO_ENABLED=1 GOFLAGS=-buildvcs=false
+RUN mkdir -p /out \
+ && static_dir="$(mktemp -d)" \
+ && ln -s "$(g++ -print-file-name=libstdc++.a)" "$static_dir/libstdc++.a" \
+ && CGO_LDFLAGS="-L$static_dir" go build -trimpath -tags netgo,osusergo \
+      -ldflags "-s -w -X main.version=${VERSION} -X main.commit=${COMMIT} -linkmode=external -extldflags '-static -Wl,--wrap=getentropy'" \
+      -o /out/vyos-sflow ./cmd/vyos-sflow \
+ && mkdir -p /out/data /out/tmp
+
+# Runtime stage: just the binary, an empty data directory and a temp
+# directory, owned by the unprivileged numeric user the collector runs as.
+FROM scratch
+COPY --from=build /out/vyos-sflow /vyos-sflow
+COPY --from=build --chown=65534:65534 /out/data /data
+COPY --from=build --chown=65534:65534 /out/tmp /tmp
+USER 65534:65534
+VOLUME /data
+EXPOSE 8066/tcp 6343/udp
+ENTRYPOINT ["/vyos-sflow", "serve", "-addr", "0.0.0.0:8066", "-data", "/data", "-listen", "0.0.0.0:6343"]
