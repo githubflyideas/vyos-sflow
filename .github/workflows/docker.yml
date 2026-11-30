@@ -1,12 +1,24 @@
 name: docker-image
 # Builds the official container image from the Dockerfile and pushes it to
-# the GitHub Container Registry. Runs when a version tag is pushed (the
-# same trigger the release job in ci.yml accepts); workflow_dispatch from a
-# tag rebuilds that version by hand.
+# both registries: GHCR and Docker Hub (same build, same tags). Triggers:
+# - a version tag pushed by hand (the release job in ci.yml creates its tag
+#   with GITHUB_TOKEN, which cannot start a workflow, so that path alone
+#   would never publish an image);
+# - workflow_run of linux-ci on main: the automatic path. The gate job only
+#   lets it through when that linux-ci run succeeded AND created the current
+#   release (the tag for the newest CHANGELOG version points at that run's
+#   head commit), and the image is then built from the tag itself, so
+#   ordinary main pushes never publish unreleased code under a released
+#   version number;
+# - workflow_dispatch, to (re)publish a version by hand.
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
+  workflow_run:
+    workflows: [linux-ci]
+    types: [completed]
+    branches: [main]
 permissions:
   contents: read
   packages: write
@@ -14,13 +26,20 @@ concurrency:
   group: docker-${{ github.ref }}
   cancel-in-progress: false
 jobs:
-  image:
+  gate:
     runs-on: ubuntu-22.04
-    timeout-minutes: 30
+    timeout-minutes: 5
+    outputs:
+      proceed: ${{ steps.g.outputs.proceed }}
+      ver: ${{ steps.g.outputs.ver }}
+      build_ref: ${{ steps.g.outputs.build_ref }}
+      build_commit: ${{ steps.g.outputs.build_commit }}
     steps:
       - uses: actions/checkout@v7
-      - name: Resolve image version
-        id: v
+      - name: Resolve version and decide whether to publish
+        id: g
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             ver="${GITHUB_REF_NAME#v}"
@@ -28,19 +47,57 @@ jobs:
             ver=$(sed -n 's/^## \([0-9][0-9.]*\)[[:space:]]*$/\1/p' CHANGELOG.md | head -1)
           fi
           echo "ver=$ver" >> "$GITHUB_OUTPUT"
+          # When the release tag already exists, build from the tag itself
+          # so the image always matches the released source exactly.
+          tag_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/v$ver" --jq .sha 2>/dev/null || echo "")
+          if [[ -n "$tag_sha" ]]; then
+            echo "build_ref=v$ver" >> "$GITHUB_OUTPUT"
+            echo "build_commit=$tag_sha" >> "$GITHUB_OUTPUT"
+          else
+            echo "build_ref=" >> "$GITHUB_OUTPUT"
+            echo "build_commit=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          fi
+          if [[ "${{ github.event_name }}" != "workflow_run" ]]; then
+            echo "proceed=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [[ "${{ github.event.workflow_run.conclusion }}" != "success" ]]; then
+            echo "linux-ci did not succeed; not publishing"
+            echo "proceed=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [[ -n "$tag_sha" && "$tag_sha" == "${{ github.event.workflow_run.head_sha }}" ]]; then
+            echo "proceed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "v$ver was not released by that linux-ci run; not publishing"
+            echo "proceed=false" >> "$GITHUB_OUTPUT"
+          fi
+  image:
+    needs: gate
+    if: needs.gate.outputs.proceed == 'true'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.gate.outputs.build_ref }}
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ vars.DOCKERHUB_USER || 'githubflyideas' }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
       - uses: docker/build-push-action@v6
         with:
           context: .
           push: true
           build-args: |
-            VERSION=${{ steps.v.outputs.ver }}
-            COMMIT=${{ github.sha }}
+            VERSION=${{ needs.gate.outputs.ver }}
+            COMMIT=${{ needs.gate.outputs.build_commit }}
           tags: |
-            ghcr.io/githubflyideas/vyos-sflow:${{ steps.v.outputs.ver }}
+            ghcr.io/githubflyideas/vyos-sflow:${{ needs.gate.outputs.ver }}
             ghcr.io/githubflyideas/vyos-sflow:latest
+            docker.io/${{ vars.DOCKERHUB_USER || 'githubflyideas' }}/vyos-sflow:${{ needs.gate.outputs.ver }}
+            docker.io/${{ vars.DOCKERHUB_USER || 'githubflyideas' }}/vyos-sflow:latest
