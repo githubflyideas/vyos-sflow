@@ -64,7 +64,7 @@ func (s *Store) authorizeOpen(existed bool) error {
 				return fmt.Errorf("single-stream identity does not match this database; use a new data directory for a different agent or subagent (existing history was not changed)")
 			}
 		} else {
-			for _, table := range []string{"hot", "segments", "r_ts", "r_host", "r_dim"} {
+			for _, table := range []string{"hot", "segments", "r_ts", "r_host", "r_dim", "r_hour"} {
 				if !tables[table] {
 					continue
 				}
@@ -143,6 +143,7 @@ func (s *Store) Retain(now time.Time) (err error) {
 			return fmt.Errorf("retain: flush: %w", err)
 		}
 	}
+	s.logHistory(now, rollCut) // the year of hourly totals, before r_ts is cut
 	// Read the catalog, not the filtered cache: a prior failed unlink/catalog
 	// operation must remain visible to the next cleanup attempt.
 	rows, err := s.DB.Query("SELECT path,min_ts,max_ts FROM segments WHERE min_ts < ?", rawCut)

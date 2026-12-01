@@ -24,6 +24,7 @@ const root = path.join(__dirname, '../internal/web/static');
    '/api/cleanup':{hot_rows:0,segment_rows:0,disk_bytes:0,oldest:0},
    '/api/overview':{totals:{wire:0,pkts:0,flows:0},now_bps:0,series},
    '/api/series':series,
+   '/api/history':{step:86400,times:[],names:[],values:[]},
    '/api/topn':{rows:[{key:'SYNTHETIC-ROW',wire:100,pkts:1,flows:1}]},
    '/api/sources':{stream,sources:[],listeners:[],stale:[]}
   };

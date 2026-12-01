@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The overview keeps a year: under the bandwidth chart, the last 365 days of traffic, one day per point, stacked by port service the same way. One total per hour and port service is kept for a year; flow detail, hosts and clients are still kept 48 hours. Days are cut at the viewer's midnight, and a day with nothing recorded is left blank rather than drawn as no traffic. The chart fills from the day of the upgrade, starting with the 48 hours already kept.
+- Clearing all flow data on the cleanup page clears the year as well.
+
 ## 1.3.6
 
 - vyos-sflow now ships as an official container image on the GitHub Container Registry (`ghcr.io/githubflyideas/vyos-sflow`): the same static Linux amd64 binary, with accounts and history in a data volume. See "Run with Docker" in the README.

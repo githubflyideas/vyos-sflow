@@ -374,6 +374,19 @@ func (s *Server) series(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, se)
 }
 
+// history is the year of daily traffic by application for the overview's
+// long chart. Only the viewer's clock is taken: the period is always the
+// 365 days before today, and nothing can be filtered.
+func (s *Server) history(w http.ResponseWriter, r *http.Request) {
+	q := store.Query{ZoneOffset: zoneOffset(r.URL.Query().Get("tz"))}
+	h, err := s.Store.History(q, time.Now(), 8)
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, h)
+}
+
 // certDownload serves the certificate the web UI is using, so it can be
 // checked or added to a trust store. It needs no sign-in: the same bytes
 // are handed to anyone who opens the page, and somebody who does not

@@ -794,6 +794,44 @@
     }
    }
   },
+  "/history": {
+   "get": {
+    "summary": "The year of daily traffic by application: wire bytes per day of the viewer's clock for the 365 days before today, the 8 largest applications of the year and the rest as __other__. A day with nothing recorded is null.",
+    "parameters": [
+     {
+      "name": "tz",
+      "in": "query",
+      "required": false,
+      "description": "The viewer's offset from UTC in minutes; days and hours are cut on that clock.",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The days: step, times (Unix milliseconds, the start of each day), names, values ([series][day] bytes or null).",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/records": {
    "get": {
     "summary": "The newest flow records, a page at a time.",
