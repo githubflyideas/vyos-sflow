@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-24.04
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.redeploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
       - name: Build
@@ -39,5 +39,15 @@ jobs:
         with:
           path: _site
           include-hidden-files: true
+      # deploy-pages sometimes fails to read the artifact it was just given
+      # ("Fetching artifact metadata failed"), a GitHub API hiccup that
+      # turned a few hourly runs a week red. One more try after a pause
+      # clears it; a second failure still fails the run.
       - id: deploy
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      - if: steps.deploy.outcome == 'failure'
+        run: sleep 60
+      - id: redeploy
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v5
