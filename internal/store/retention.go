@@ -143,7 +143,8 @@ func (s *Store) Retain(now time.Time) (err error) {
 			return fmt.Errorf("retain: flush: %w", err)
 		}
 	}
-	s.logHistory(now, rollCut) // the year of hourly totals, before r_ts is cut
+	s.logHistory(now, rollCut) // the hourly totals, before r_ts is cut
+	rawCut, rollCut = s.guardCuts(now, rawCut, rollCut)
 	// Read the catalog, not the filtered cache: a prior failed unlink/catalog
 	// operation must remain visible to the next cleanup attempt.
 	rows, err := s.DB.Query("SELECT path,min_ts,max_ts FROM segments WHERE min_ts < ?", rawCut)

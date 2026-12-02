@@ -96,12 +96,16 @@ type Options struct {
 	StreamSubAgent        uint32
 	// Now is an injectable clock for deterministic retention tests.
 	Now func() time.Time
+	// DiskSpace reports free and total bytes of the file system holding
+	// Dir; tests inject it. nil measures the real one.
+	DiskSpace func(dir string) (free, total uint64, ok bool)
 }
 
 // Store owns the DuckDB database and the Parquet directory.
 type Store struct {
-	opt  Options
-	conn *duckdb.Connector
+	opt   Options
+	guard guardState
+	conn  *duckdb.Connector
 	DB   *sql.DB
 
 	wmu     sync.Mutex // guards appenders and sealing
@@ -148,6 +152,9 @@ func Open(opt Options) (*Store, error) {
 	}
 	if opt.Now == nil {
 		opt.Now = time.Now
+	}
+	if opt.DiskSpace == nil {
+		opt.DiskSpace = diskSpace
 	}
 	// The database keeps its upstream file name on purpose: existing data
 	// directories hold history in traffic66.duckdb, and renaming it would

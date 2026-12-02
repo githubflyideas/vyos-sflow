@@ -307,6 +307,11 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 			need = int64(float64(u.DiskBytes) / age * float64(s.Store.RetentionDays()))
 		}
 	}
+	guardCut, diskShort := s.Store.GuardCut()
+	guardMs := int64(0)
+	if !guardCut.IsZero() {
+		guardMs = guardCut.UnixMilli()
+	}
 	warn := 0
 	srcs := s.Col.Sources()
 	for _, si := range srcs {
@@ -318,7 +323,7 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 		"version": s.Version, "build": s.BuildKind, "tls": s.certInfo(), "now": time.Now().UnixMilli(), "settle_s": store.Settle().Seconds(), "demo": s.Demo, "uptime": int64(time.Since(s.Started).Seconds()),
 		"records_per_sec": rec, "rows_per_sec": rows, "dropped": s.Pipe.Dropped.Load(), "dup_rows": s.Pipe.DupRows.Load(), "dedup_full": s.Pipe.DedupFull.Load(),
 		"counter_samples": s.Pipe.CounterSamples.Load(), "dropped_counters": s.Pipe.DroppedCounters.Load(), "history_days": 2, "write_errors": s.Pipe.WriteErrs.Load(), "implausible": s.Pipe.Implausible.Load(), "last_error": s.Pipe.LastError(),
-		"disk_bytes": u.DiskBytes, "disk_free": free, "disk_need": need, "retention_days": s.Store.RetentionDays(), "oldest": u.Oldest.UnixMilli(),
+		"disk_bytes": u.DiskBytes, "disk_free": free, "disk_need": need, "retention_days": s.Store.RetentionDays(), "oldest": u.Oldest.UnixMilli(), "guard_cut": guardMs, "disk_short": diskShort,
 		"hot_rows": u.HotRows, "segments": u.Segments, "segment_rows": u.SegmentRows,
 		"dns_upstream": s.DNS.Upstream(), "dns_queries": s.DNS.Queries,
 		"waiting": s.waitingOn(), "source_warnings": warn, "skewed": s.Col.Skewed.Load(), "go": runtime.Version(),

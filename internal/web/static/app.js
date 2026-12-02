@@ -837,6 +837,17 @@ async function loadStatus() {
   } catch (e) {}
 }
 
+// How long flow detail actually goes back. The days kept are a ceiling:
+// the disk guard removes the oldest detail early when space runs short,
+// and then this row says so in red.
+function kept(s, it) {
+  if (!s.oldest || s.oldest <= 0) return '';
+  const h = Math.max(0, (s.now - s.oldest) / 36e5);
+  const v = h >= 48 ? t('self.days', {n: nf(h / 24, 1)}) : t('self.hours', {n: nf(h, 0)});
+  return s.guard_cut ? it(t('self.kept'), esc(v), `style="color:var(--crit)" title="${esc(t(s.disk_short ? 'self.guard_short' : 'self.guard'))}"`)
+    : it(t('self.kept'), esc(v));
+}
+
 let selfStatus = null;
 function fillSelf() {
   // the overview and the diagnostics page both have one; fill the one shown
@@ -852,6 +863,7 @@ function fillSelf() {
     ${it(t('self.write_errors'), nf(s.write_errors || 0))}
     ${it(t('self.disk'), fmtBytes(s.disk_bytes))}
     ${it(t('self.free'), fmtBytes(s.disk_free), `${s.disk_need > s.disk_free ? 'style="color:var(--crit)"' : ''} title="${esc(s.disk_need >= 0 ? t('self.need', {d: nf(s.retention_days), n: fmtBytes(s.disk_need)}) : t('self.need_later', {d: nf(s.retention_days)}))}"`)}
+    ${kept(s, it)}
     ${s.write_errors ? it('!', nf(s.write_errors), `style="color:var(--crit)" title="${esc(s.last_error)}"`) : ''}`;
   for (const el of new Set([first, shown])) if (el) el.innerHTML = html;
 }

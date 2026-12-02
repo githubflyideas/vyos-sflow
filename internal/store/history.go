@@ -38,8 +38,8 @@ const (
 // The window reaches back to the newest hour already written when that is
 // further than a day (the collector was down), and to the oldest complete
 // hour of r_ts when nothing is written yet (the first run after an
-// upgrade). It never reaches into an hour that the 48-hour cleanup has
-// begun to cut: that hour would be rewritten smaller than it was.
+// upgrade). It never reaches into an hour that the cleanup, or the disk
+// guard, has begun to cut: that hour would be rewritten smaller than it was.
 func (s *Store) rollupHistory(now, rollCut time.Time) error {
 	now, rollCut = now.UTC(), rollCut.UTC()
 	safe := rollCut.Truncate(time.Hour)
@@ -58,6 +58,17 @@ func (s *Store) rollupHistory(now, rollCut time.Time) error {
 	}
 	if from.Before(safe) {
 		from = safe
+	}
+	// The disk guard may have cut r_ts after rollCut: never reach into an
+	// hour it cut into.
+	if f := s.guardFloor(); f.After(rollCut) {
+		g := f.Truncate(time.Hour)
+		if g.Before(f) {
+			g = g.Add(time.Hour)
+		}
+		if from.Before(g) {
+			from = g
+		}
 	}
 	tx, err := s.DB.Begin()
 	if err != nil {
