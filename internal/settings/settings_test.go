@@ -7,17 +7,17 @@ func TestListenerDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Addr != "127.0.0.1:8066" || c.Listen != "0.0.0.0:6343" || c.DBThreads != 1 || c.RetentionDays != 2 || c.User != "admin" || c.TLSCert != "" || c.TLSKey != "" || c.AllowRemoteHTTP {
+	if c.Addr != "127.0.0.1:8066" || c.Listen != "0.0.0.0:6343" || c.DBThreads != 1 || c.RetentionDays != 5 || c.User != "admin" || c.TLSCert != "" || c.TLSKey != "" || c.AllowRemoteHTTP {
 		t.Fatalf("unexpected defaults: %+v", c)
 	}
 }
 func TestEnvironmentAndFlagPrecedence(t *testing.T) {
-	env := map[string]string{"VYOS_SFLOW_ADDR": "127.0.0.1:9999", "VYOS_SFLOW_LISTEN": "127.0.0.1:9998", "VYOS_SFLOW_RETENTION_DAYS": "2", "VYOS_SFLOW_DATA": "/srv/flows"}
+	env := map[string]string{"VYOS_SFLOW_ADDR": "127.0.0.1:9999", "VYOS_SFLOW_LISTEN": "127.0.0.1:9998", "VYOS_SFLOW_RETENTION_DAYS": "5", "VYOS_SFLOW_DATA": "/srv/flows"}
 	c, err := Parse([]string{"-addr", "127.0.0.1:8888", "-listen", "127.0.0.1:8887"}, func(k string) string { return env[k] })
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Addr != "127.0.0.1:8888" || c.Listen != "127.0.0.1:8887" || c.RetentionDays != 2 || c.Data != "/srv/flows" {
+	if c.Addr != "127.0.0.1:8888" || c.Listen != "127.0.0.1:8887" || c.RetentionDays != 5 || c.Data != "/srv/flows" {
 		t.Fatalf("wrong precedence: %+v", c)
 	}
 }

@@ -428,7 +428,10 @@
         "1h",
         "6h",
         "24h",
-        "48h"
+        "48h",
+        "3d",
+        "4d",
+        "5d"
        ]
       }
      },
@@ -436,7 +439,7 @@
       "name": "from",
       "in": "query",
       "required": false,
-      "description": "Start, Unix milliseconds; with to, a period within the last 48 hours.",
+      "description": "Start, Unix milliseconds; with to, a period within the last 5 days.",
       "schema": {
        "type": "integer"
       }
@@ -535,7 +538,10 @@
         "1h",
         "6h",
         "24h",
-        "48h"
+        "48h",
+        "3d",
+        "4d",
+        "5d"
        ]
       }
      },
@@ -543,7 +549,7 @@
       "name": "from",
       "in": "query",
       "required": false,
-      "description": "Start, Unix milliseconds; with to, a period within the last 48 hours.",
+      "description": "Start, Unix milliseconds; with to, a period within the last 5 days.",
       "schema": {
        "type": "integer"
       }
@@ -681,7 +687,10 @@
         "1h",
         "6h",
         "24h",
-        "48h"
+        "48h",
+        "3d",
+        "4d",
+        "5d"
        ]
       }
      },
@@ -689,7 +698,7 @@
       "name": "from",
       "in": "query",
       "required": false,
-      "description": "Start, Unix milliseconds; with to, a period within the last 48 hours.",
+      "description": "Start, Unix milliseconds; with to, a period within the last 5 days.",
       "schema": {
        "type": "integer"
       }
@@ -849,7 +858,10 @@
         "1h",
         "6h",
         "24h",
-        "48h"
+        "48h",
+        "3d",
+        "4d",
+        "5d"
        ]
       }
      },
@@ -857,7 +869,7 @@
       "name": "from",
       "in": "query",
       "required": false,
-      "description": "Start, Unix milliseconds; with to, a period within the last 48 hours.",
+      "description": "Start, Unix milliseconds; with to, a period within the last 5 days.",
       "schema": {
        "type": "integer"
       }

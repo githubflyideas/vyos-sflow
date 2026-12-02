@@ -13,6 +13,10 @@ import (
 	"strings"
 )
 
+// detailDays must equal store.DetailDays (cmd/vyos-sflow tests that it does);
+// settings does not import the store.
+const detailDays = 5
+
 // DefaultData keeps its historical spelling ("vyso") on purpose: existing
 // direct-execution installs store accounts and history there, and renaming
 // it would silently start new users with an empty directory.
@@ -40,17 +44,17 @@ type Config struct {
 // Parse validates environment values first; explicit flags then override them.
 // Passwords are deliberately not flags or fields that a diagnostic can print.
 func Parse(args []string, getenv func(string) string) (Config, error) {
-	c := Config{Addr: DefaultAddr, Listen: DefaultListen, Data: DefaultData, User: "admin", RetentionDays: 2, DBThreads: 1, MemoryFraction: 0.05}
+	c := Config{Addr: DefaultAddr, Listen: DefaultListen, Data: DefaultData, User: "admin", RetentionDays: detailDays, DBThreads: 1, MemoryFraction: 0.05}
 	fs := flag.NewFlagSet("vyos-sflow serve", flag.ContinueOnError)
 
-	fs.BoolVar(&c.Accept48hRetention, "accept-48h-retention", false, "explicitly accept migration of existing history to rolling 48-hour retention")
+	fs.BoolVar(&c.Accept48hRetention, "accept-48h-retention", false, "explicitly accept migration of existing history to the rolling retention policy (needed only when it would delete history)")
 	fs.StringVar(&c.Addr, "addr", c.Addr, "web/API address (loopback 127.0.0.1 by default; use a private interface IP or 0.0.0.0 for remote access)")
 	fs.StringVar(&c.Listen, "listen", c.Listen, "one sFlow-only UDP address (all interfaces by default; private interface recommended)")
 	fs.StringVar(&c.Data, "data", c.Data, "persistent data directory")
 	fs.StringVar(&c.User, "user", c.User, "initial administrator")
 	fs.StringVar(&c.TLSCert, "tls-cert", "", "TLS certificate PEM")
 	fs.StringVar(&c.TLSKey, "tls-key", "", "TLS private key PEM")
-	fs.IntVar(&c.RetentionDays, "retention-days", c.RetentionDays, "history retention days (must be 2; rolling 48 hours)")
+	fs.IntVar(&c.RetentionDays, "retention-days", c.RetentionDays, "flow detail retention days (must be 5: kept up to 5 days, less when the disk runs short)")
 	fs.IntVar(&c.DBThreads, "db-threads", c.DBThreads, "DuckDB query threads")
 	fs.Float64Var(&c.MemoryFraction, "memory", c.MemoryFraction, "database memory fraction; Go uses a separate soft budget")
 	fs.BoolVar(&c.AllowRemoteHTTP, "allow-remote-http", false, "deprecated no-op; HTTP is allowed on any configured interface")
@@ -73,8 +77,8 @@ func Parse(args []string, getenv func(string) string) (Config, error) {
 		}
 	})
 
-	if c.RetentionDays != 2 {
-		return c, fmt.Errorf("retention-days must be 2 (rolling 48 hours)")
+	if c.RetentionDays != detailDays {
+		return c, fmt.Errorf("retention-days must be %d (flow detail is kept up to %d days)", detailDays, detailDays)
 	}
 	if c.DBThreads < 1 || c.DBThreads > 256 {
 		return c, fmt.Errorf("db-threads must be between 1 and 256")

@@ -5,11 +5,13 @@ import (
 	"net/url"
 	"strconv"
 	"time"
+
+	"github.com/githubflyideas/vyos-sflow/internal/store"
 )
 
-const maxHistory = 48 * time.Hour
+const maxHistory = store.DetailDays * 24 * time.Hour
 
-var ranges = map[string]time.Duration{"5m": 5 * time.Minute, "15m": 15 * time.Minute, "30m": 30 * time.Minute, "1h": time.Hour, "6h": 6 * time.Hour, "12h": 12 * time.Hour, "24h": 24 * time.Hour, "48h": maxHistory}
+var ranges = map[string]time.Duration{"5m": 5 * time.Minute, "15m": 15 * time.Minute, "30m": 30 * time.Minute, "1h": time.Hour, "6h": 6 * time.Hour, "12h": 12 * time.Hour, "24h": 24 * time.Hour, "48h": 48 * time.Hour, "3d": 72 * time.Hour, "4d": 96 * time.Hour, "5d": maxHistory}
 
 // historyWindow bounds queries, not retention; no stored data is deleted.
 func historyWindow(v url.Values, now time.Time) (from, to time.Time, err error) {
@@ -17,7 +19,7 @@ func historyWindow(v url.Values, now time.Time) (from, to time.Time, err error) 
 	to = now
 	if key := v.Get("range"); v.Has("range") {
 		if _, ok := ranges[key]; !ok {
-			return from, to, errors.New("unsupported range; maximum is 48h")
+			return from, to, errors.New("unsupported range; maximum is 5d")
 		}
 	}
 	if f, t := v.Get("from"), v.Get("to"); v.Has("from") || v.Has("to") {
@@ -34,12 +36,12 @@ func historyWindow(v url.Values, now time.Time) (from, to time.Time, err error) 
 		}
 		d, ok := ranges[key]
 		if !ok {
-			return from, to, errors.New("unsupported range; maximum is 48h")
+			return from, to, errors.New("unsupported range; maximum is 5d")
 		}
 		from = now.Add(-d)
 	}
 	if from.Before(now.Add(-maxHistory)) || to.After(now) || to.Sub(from) > maxHistory {
-		return from, to, errors.New("history must be within the last 48 hours")
+		return from, to, errors.New("history must be within the last 5 days")
 	}
 	return
 }

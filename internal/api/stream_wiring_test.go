@@ -10,7 +10,7 @@ func TestStreamDiagnosticAndQueryWiring(t *testing.T) {
 	for file, required := range map[string][]string{
 		"cleanup.go": {`validateCleanupRequest(r)`, `s.Pipe.Purge(time.Time{})`, `"estimate": all`},
 
-		"handlers.go": {`"stream": s.Col.StreamStatus()`, `"history_days": 2`},
+		"handlers.go": {`"stream": s.Col.StreamStatus()`, `"history_days": store.DetailDays`},
 	} {
 		b, err := os.ReadFile(file)
 		if err != nil {
