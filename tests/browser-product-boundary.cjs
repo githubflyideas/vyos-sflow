@@ -59,7 +59,7 @@ async function verifySemantics(page) {
 }
 async function verify(page) {
   await verifySemantics(page);
-  assert.deepEqual(await page.locator('#nav [data-v]').evaluateAll(xs => xs.map(x => x.dataset.v).sort()), ['cleanup','help','overview','records','sources','topn']);
+  assert.deepEqual(await page.locator('#nav [data-v]').evaluateAll(xs => xs.map(x => x.dataset.v).sort()), ['cleanup','help','history','overview','records','sources','topn']);
   assert.equal(await page.locator('#lang option').count(), 15);
   assert.equal(await page.locator('#range [data-r="1h"]').getAttribute('aria-pressed'), 'true');
   assert.equal(await page.locator('[type=datetime-local], #embNew, #slSave, #ifsel, #sponsor, #lic').count(), 0);
