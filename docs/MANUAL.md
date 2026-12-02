@@ -6,8 +6,9 @@ Follow the three steps in the repository README: configure your exporter, extrac
 
 ## Read your traffic
 
-- **Overview:** the top indicators describe all traffic in the selected range. The chart can show all traffic, inbound or outbound. Direction is relative to the exporter/interface shown beside the chart, selected as the busiest interface in that range; it is not automatically the WAN interface and may change with the range. Under the chart, the last 365 days: each day's traffic by port service, stacked the same way; it does not follow the range, the direction or any filter, and a day with nothing recorded is left blank. Below that, the device card and the interface table: each interface's speed, utilisation and traffic in and out as the device itself counts them, busiest first, with whether the samples match.
+- **Overview:** the top indicators describe all traffic in the selected range. The chart can show all traffic, inbound or outbound. Direction is relative to the exporter/interface shown beside the chart, selected as the busiest interface in that range; it is not automatically the WAN interface and may change with the range. Below it, the device card and the interface table: each interface's speed, utilisation and traffic in and out as the device itself counts them, busiest first, with whether the samples match.
 - **TOP:** the main talkers show the top 33 clients and top 33 servers side by side, or a table by host, application or protocol. Client/server roles are inferred, not necessarily the packet source and destination. Both lists describe the same traffic from different perspectives: do not add their totals. The all-traffic total includes entries outside the displayed ranking.
+- **History:** two charts of traffic by port service, stacked like the overview. The first shows the last 3, 4 or 5 days, chosen with its own buttons. The second shows the last 98 days, one point an hour; where the chart is narrower than the hours, each point is the busiest hour of its group, and the tooltip says so. An hour with nothing recorded is left blank. Neither chart follows the range bar or any filter.
 - **Flow records:** the newest records first, 100 to a page (use Previous/Next), over at most 24 hours, optionally for one host. The page shows its effective time window even when the global selection is 48 hours. Traffic and packet counts are estimates; the multiplier is the measured effective sampling rate and is not the exporter's configured sampling ratio.
 - **Diagnostics:** received samples, configured stream identity, reception diagnostics and interface reconciliation: each interface's own counters against what the samples add up to. A direction far below 100% is usually not sampled on the device; enable sFlow counter polling for this table.
 
@@ -23,15 +24,15 @@ Run `./vyos-sflow tui` over SSH for a one-command session. It looks for a runnin
 
 Press `q` or `Ctrl+C` to exit. The session's collector stops and its temporary data is removed; this does not clear existing persistent history or accounts. If TUI connected to an already running service, that service continues running after you quit. For an explicit service address and account, use `./vyos-sflow tui -url http://ROUTER_IP:8066 -user admin`. Existing account restrictions still apply.
 
-Use `serve` or an installed service for continuous collection and rolling 48-hour history between viewing sessions.
+Use `serve` or an installed service for continuous collection and rolling history between viewing sessions.
 
 ## Clear history
 
-Administrators can clear all historical flow records and summaries through the cleanup control. Confirm both prompts. This also clears records from the current 48-hour window. Accounts, configuration and existing metadata remain intact. Back up first: this operation cannot be undone by the application.
+Administrators can clear all historical flow records and summaries through the cleanup control. Confirm both prompts. This also clears the latest records and the 98-day hourly totals. Accounts, configuration and existing metadata remain intact. Back up first: this operation cannot be undone by the application.
 
 ## Data and accounts
 
-For the README foreground command, history and accounts are in `./vyso_sflow_data` relative to the directory where you launch the process. Keep that directory when restarting or replacing the executable. An installed service uses `/config/vyos-sflow/data` by default. Flow detail expires automatically after 48 hours; the service removes what has expired once an hour. One total per hour and port service is kept for a year, for the year chart on the overview. Stop the service before backing up the entire directory, including account files and Parquet data. Keep backups private.
+For the README foreground command, history and accounts are in `./vyso_sflow_data` relative to the directory where you launch the process. Keep that directory when restarting or replacing the executable. An installed service uses `/config/vyos-sflow/data` by default. Flow detail is kept up to 5 days; the service removes what has expired once an hour. When the file system holding the data has less than a tenth free (counted as at least 1 GB and at most 5 GB), the oldest flow detail is removed early, never the last hour, and the collection status shows in red how far detail now goes back: how much detail takes depends on the traffic and on the router's sampling rate. One total per hour and port service is kept for 100 days, for the History page. Stop the service before backing up the entire directory, including account files and Parquet data. Keep backups private.
 
 ## Audit trail
 

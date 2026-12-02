@@ -8,19 +8,18 @@ import (
 	"time"
 )
 
-// The year of history: wire bytes per UTC hour and application, nothing
-// else. Flow detail and the minute summaries are kept 48 hours; this table
-// keeps a year of hourly totals so the overview can draw the same
-// stacked-by-application picture over a year. No hosts, no clients, no
+// The long history: wire bytes per UTC hour and application, nothing else.
+// Flow detail and the minute summaries are kept up to five days; this table
+// keeps 100 days of hourly totals for the History page's 98-day chart,
+// stacked by application like every other. No hosts, no clients, no
 // filters: long-term detail is out of scope for this project.
 //
-// It is stored by the hour, not by the day, because a day is the viewer's
-// day: the query cuts days on the viewer's clock like every other chart,
-// which a table of UTC days could not.
+// An hour is the same hour on every whole-hour clock, so the chart needs
+// no cutting on the viewer's clock.
 const historySchema = `CREATE TABLE IF NOT EXISTS r_hour (ts TIMESTAMP, app VARCHAR, wire UBIGINT)`
 
 const (
-	historyKeep    = 366 * 24 * time.Hour // a full year of the viewer's days
+	historyKeep    = 100 * 24 * time.Hour // 98 days drawn, with room
 	historyRewrite = 24 * time.Hour       // late minutes arrive well within this
 )
 
@@ -91,43 +90,40 @@ func (s *Store) rollupHistory(now, rollCut time.Time) error {
 }
 
 // logHistory runs rollupHistory for Retain. A failure is logged and the
-// cleanup goes on: the 48-hour data must never be kept past its time for
-// the sake of a chart.
+// cleanup goes on: flow detail must never be kept past its time for the
+// sake of a chart.
 func (s *Store) logHistory(now, rollCut time.Time) {
 	if err := s.rollupHistory(now, rollCut); err != nil {
 		log.Printf("store: history: %v", err)
 	}
 }
 
-// History is a year of the viewer's days: wire bytes per day for the k
-// largest applications of the year, the rest as __other__. Values are null
-// on a day nothing was recorded (the collector was down, or had not started
-// yet), so the chart leaves a gap instead of drawing a day without traffic.
+// History is the History page's fixed chart: wire bytes per hour for the
+// HistoryHours hours before the one now falls in, for the k largest
+// applications of the period and the rest as __other__. Values are null for
+// an hour nothing was recorded in (the collector was down, or had not
+// started), so the chart leaves a gap instead of drawing an hour without
+// traffic; the first hour recorded is left out too, as it may be partial.
 type History struct {
-	Step   int64        `json:"step"` // seconds: one day
+	Step   int64        `json:"step"` // seconds: one hour
 	Times  []int64      `json:"times"`
 	Names  []string     `json:"names"`
-	Values [][]*float64 `json:"values"` // [series][day] bytes
+	Values [][]*float64 `json:"values"` // [series][hour] bytes
 }
 
-// HistoryDays is how many days History returns, ending yesterday.
-const HistoryDays = 365
+// HistoryHours is 98 days: fourteen whole weeks.
+const HistoryHours = 98 * 24
 
-// History returns the days before the one now falls in, on q's clock;
-// q.From and q.To are not used. Today is left out: it is not over.
-func (s *Store) History(q Query, now time.Time, k int) (*History, error) {
+func (s *Store) History(now time.Time, k int) (*History, error) {
 	if k <= 0 || k > 20 {
 		return nil, fmt.Errorf("bad top %d", k)
 	}
-	day := 24 * time.Hour
-	to := q.localTrunc(now, day)
-	from := to.Add(-HistoryDays * day)
-	h := &History{Step: 86400, Times: make([]int64, HistoryDays), Names: []string{}, Values: [][]*float64{}}
+	to := now.UTC().Truncate(time.Hour) // the current hour is not over
+	from := to.Add(-HistoryHours * time.Hour)
+	h := &History{Step: 3600, Times: make([]int64, HistoryHours), Names: []string{}, Values: [][]*float64{}}
 	for i := range h.Times {
-		h.Times[i] = from.Add(time.Duration(i) * day).UnixMilli()
+		h.Times[i] = from.Add(time.Duration(i) * time.Hour).UnixMilli()
 	}
-	// The first day recorded is partial unless recording began at its
-	// midnight; drawn, it would read as a day of little traffic.
 	var first sql.NullTime
 	if err := s.DB.QueryRow(`SELECT min(ts) FROM r_hour`).Scan(&first); err != nil {
 		return nil, err
@@ -135,14 +131,10 @@ func (s *Store) History(q Query, now time.Time, k int) (*History, error) {
 	if !first.Valid {
 		return h, nil
 	}
-	if f := q.localTrunc(first.Time, day); f.Before(first.Time.UTC()) {
-		if f = f.Add(day); f.After(from) {
-			from = f
-		}
+	if f := first.Time.UTC().Add(time.Hour); f.After(from) {
+		from = f
 	}
-	rows, err := s.DB.Query(`SELECT `+q.bucketSQL(day)+` AS d, app,
-		CAST(CASE WHEN sum(wire) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(wire) END AS UBIGINT)
-		FROM r_hour WHERE ts >= ? AND ts < ? GROUP BY 1, 2`, from, to)
+	rows, err := s.DB.Query(`SELECT ts, app, wire FROM r_hour WHERE ts >= ? AND ts < ?`, from, to)
 	if err != nil {
 		return nil, err
 	}
@@ -156,14 +148,14 @@ func (s *Store) History(q Query, now time.Time, k int) (*History, error) {
 	tot := map[string]float64{}
 	start := h.Times[0]
 	for rows.Next() {
-		var d time.Time
+		var ts time.Time
 		var p pt
 		var w uint64
-		if err := rows.Scan(&d, &p.app, &w); err != nil {
+		if err := rows.Scan(&ts, &p.app, &w); err != nil {
 			return nil, err
 		}
-		p.i = int((d.UTC().UnixMilli() - start) / day.Milliseconds())
-		if p.i < 0 || p.i >= HistoryDays {
+		p.i = int((ts.UTC().UnixMilli() - start) / time.Hour.Milliseconds())
+		if p.i < 0 || p.i >= HistoryHours {
 			continue
 		}
 		p.wire = float64(w)
@@ -200,10 +192,10 @@ func (s *Store) History(q Query, now time.Time, k int) (*History, error) {
 	}
 	h.Values = make([][]*float64, len(h.Names))
 	for i := range h.Values {
-		h.Values[i] = make([]*float64, HistoryDays)
+		h.Values[i] = make([]*float64, HistoryHours)
 	}
 	for _, p := range pts {
-		// a day with any data has a value in every series, zero if absent
+		// an hour with any data has a value in every series, zero if absent
 		if h.Values[0][p.i] == nil {
 			for i := range h.Values {
 				h.Values[i][p.i] = new(float64)

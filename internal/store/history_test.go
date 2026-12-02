@@ -64,7 +64,7 @@ func TestHistoryTakesLateMinutes(t *testing.T) {
 }
 
 // The first run takes every complete hour r_ts still has, and an hour the
-// 48-hour cleanup has begun to cut is never rewritten smaller, even when it
+// cleanup has begun to cut is never rewritten smaller, even when it
 // is the newest hour written (nothing came in since: the window reaches
 // back to it).
 func TestHistoryBackfillAndCutHour(t *testing.T) {
@@ -98,11 +98,11 @@ func TestHistoryBackfillAndCutHour(t *testing.T) {
 	}
 }
 
-// A year is kept, and no more.
-func TestHistoryKeepsAYear(t *testing.T) {
+// 100 days are kept, and no more.
+func TestHistoryKeeps100Days(t *testing.T) {
 	now := time.Date(2026, 10, 30, 12, 0, 0, 0, time.UTC)
 	s := openHistory(t, &now)
-	for _, d := range []int{367, 300} {
+	for _, d := range []int{101, 99} {
 		if _, err := s.DB.Exec(`INSERT INTO r_hour VALUES (?, 'HTTPS', 1)`, now.AddDate(0, 0, -d)); err != nil {
 			t.Fatal(err)
 		}
@@ -110,109 +110,89 @@ func TestHistoryKeepsAYear(t *testing.T) {
 	if err := s.Retain(now); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := hourWire(t, s, now.AddDate(0, 0, -367), "HTTPS"); ok {
-		t.Error("a day over a year old is kept")
+	if _, ok := hourWire(t, s, now.AddDate(0, 0, -101), "HTTPS"); ok {
+		t.Error("an hour over 100 days old is kept")
 	}
-	if _, ok := hourWire(t, s, now.AddDate(0, 0, -300), "HTTPS"); !ok {
-		t.Error("a day within the year is gone")
-	}
-	// the 48-hour cleanup never reaches it
-	var n int
-	s.DB.QueryRow(`SELECT count(*) FROM r_hour`).Scan(&n)
-	if n != 1 {
-		t.Errorf("r_hour has %d rows, want 1", n)
+	if _, ok := hourWire(t, s, now.AddDate(0, 0, -99), "HTTPS"); !ok {
+		t.Error("an hour within 100 days is gone")
 	}
 	// clearing all flow data clears it too
 	if _, err := s.PurgeBefore(time.Time{}); err != nil {
 		t.Fatal(err)
 	}
+	var n int
 	s.DB.QueryRow(`SELECT count(*) FROM r_hour`).Scan(&n)
 	if n != 0 {
 		t.Errorf("r_hour keeps %d rows after clearing everything", n)
 	}
 }
 
-// Days are the viewer's days; the first day is left out when recording
-// began after its midnight; a day with nothing recorded is null; the
-// applications past the top k are summed as __other__.
-func TestHistoryViewerDays(t *testing.T) {
-	now := time.Date(2026, 3, 5, 3, 0, 0, 0, time.UTC) // noon on the 5th in Tokyo
+// 98 days of hours ending before the current one; the first hour recorded
+// left out as possibly partial; an hour with nothing recorded null; the
+// applications past the top k summed as __other__.
+func TestHistoryHours(t *testing.T) {
+	now := time.Date(2026, 3, 5, 10, 20, 0, 0, time.UTC)
 	s := openHistory(t, &now)
+	cur := now.Truncate(time.Hour)
 	for _, r := range []struct {
-		ts   time.Time
+		ago  int // hours before the current hour
 		app  string
 		wire uint64
 	}{
-		{time.Date(2026, 3, 2, 15, 0, 0, 0, time.UTC), "HTTPS", 1},   // 00:00 on the 3rd, Tokyo
-		{time.Date(2026, 3, 3, 14, 0, 0, 0, time.UTC), "HTTPS", 100}, // 23:00 on the 3rd, Tokyo
-		{time.Date(2026, 3, 3, 15, 0, 0, 0, time.UTC), "HTTPS", 200}, // 00:00 on the 4th, Tokyo
-		{time.Date(2026, 3, 3, 16, 0, 0, 0, time.UTC), "DNS", 7},
-		{time.Date(2026, 3, 3, 17, 0, 0, 0, time.UTC), "NTP", 3},
-		{time.Date(2026, 3, 4, 16, 0, 0, 0, time.UTC), "HTTPS", 9}, // the 5th, Tokyo: today, left out
+		{6, "HTTPS", 1}, // the first recorded: left out
+		{5, "HTTPS", 100}, {5, "DNS", 7}, {5, "NTP", 3},
+		{3, "HTTPS", 50},
+		{0, "HTTPS", 9}, // the current hour: not over, left out
 	} {
-		if _, err := s.DB.Exec(`INSERT INTO r_hour VALUES (?, ?, ?)`, r.ts, r.app, r.wire); err != nil {
+		if _, err := s.DB.Exec(`INSERT INTO r_hour VALUES (?, ?, ?)`, cur.Add(-time.Duration(r.ago)*time.Hour), r.app, r.wire); err != nil {
 			t.Fatal(err)
 		}
 	}
-	val := func(h *History, name string, i int) *float64 {
-		for k, n := range h.Names {
-			if n == name {
-				return h.Values[k][i]
-			}
-		}
-		t.Fatalf("no series %q in %v", name, h.Names)
-		return nil
-	}
-	tokyo, err := s.History(Query{ZoneOffset: 9 * time.Hour}, now, 2)
+	h, err := s.History(now, 2)
 	if err != nil {
 		t.Fatal(err)
 	}
-	last := HistoryDays - 1
-	if len(tokyo.Times) != HistoryDays || tokyo.Times[last] != time.Date(2026, 3, 3, 15, 0, 0, 0, time.UTC).UnixMilli() {
-		t.Fatalf("last day starts %v, want midnight on the 4th in Tokyo", time.UnixMilli(tokyo.Times[last]).UTC())
+	last := HistoryHours - 1
+	if len(h.Times) != HistoryHours || h.Times[last] != cur.Add(-time.Hour).UnixMilli() || h.Step != 3600 {
+		t.Fatalf("hours: %d, last %v, step %d", len(h.Times), time.UnixMilli(h.Times[last]).UTC(), h.Step)
 	}
-	if got := tokyo.Names; len(got) != 3 || got[0] != "HTTPS" || got[1] != "DNS" || got[2] != "__other__" {
+	if got := h.Names; len(got) != 3 || got[0] != "HTTPS" || got[1] != "DNS" || got[2] != "__other__" {
 		t.Fatalf("names %v, want HTTPS, DNS, __other__", got)
 	}
-	if v := val(tokyo, "HTTPS", last-1); v == nil || *v != 101 {
-		t.Errorf("Tokyo 3rd = %v, want 101", v)
+	at := func(name string, ago int) *float64 {
+		for k, n := range h.Names {
+			if n == name {
+				return h.Values[k][HistoryHours-ago]
+			}
+		}
+		t.Fatalf("no series %q", name)
+		return nil
 	}
-	if v := val(tokyo, "HTTPS", last); v == nil || *v != 200 {
-		t.Errorf("Tokyo 4th = %v, want 200", v)
+	if v := at("HTTPS", 6); v != nil {
+		t.Errorf("first recorded hour = %v, want left out", *v)
 	}
-	if v := val(tokyo, "__other__", last); v == nil || *v != 3 {
-		t.Errorf("Tokyo 4th other = %v, want 3", v)
+	if v := at("HTTPS", 5); v == nil || *v != 100 {
+		t.Errorf("5 hours ago = %v, want 100", v)
 	}
-	if v := val(tokyo, "__other__", last-1); v == nil || *v != 0 {
-		t.Errorf("a recorded day without the app = %v, want 0", v)
+	if v := at("__other__", 5); v == nil || *v != 3 {
+		t.Errorf("5 hours ago other = %v, want 3", v)
 	}
-	if v := val(tokyo, "HTTPS", last-2); v != nil {
-		t.Errorf("a day with nothing recorded = %v, want null", *v)
+	if v := at("DNS", 3); v == nil || *v != 0 {
+		t.Errorf("a recorded hour without the app = %v, want 0", v)
 	}
-	// on UTC, recording began at 15:00 on the 2nd: that day is left out
-	utc, err := s.History(Query{}, now, 8)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if v := val(utc, "HTTPS", last-2); v != nil {
-		t.Errorf("UTC 2nd, partial = %v, want null", *v)
-	}
-	if v := val(utc, "HTTPS", last-1); v == nil || *v != 300 {
-		t.Errorf("UTC 3rd = %v, want 300", v)
-	}
-	if v := val(utc, "HTTPS", last); v == nil || *v != 9 {
-		t.Errorf("UTC 4th = %v, want 9", v)
+	if v := at("HTTPS", 4); v != nil {
+		t.Errorf("an hour with nothing recorded = %v, want null", *v)
 	}
 }
 
 func TestHistoryEmpty(t *testing.T) {
 	now := time.Date(2026, 3, 5, 3, 0, 0, 0, time.UTC)
 	s := openHistory(t, &now)
-	h, err := s.History(Query{}, now, 8)
+	h, err := s.History(now, 8)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(h.Times) != HistoryDays || len(h.Names) != 0 || len(h.Values) != 0 {
-		t.Fatalf("empty history: %d days, names %v", len(h.Times), h.Names)
+	if len(h.Times) != HistoryHours || len(h.Names) != 0 || len(h.Values) != 0 {
+		t.Fatalf("empty history: %d hours, names %v", len(h.Times), h.Names)
 	}
 }

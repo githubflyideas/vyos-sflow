@@ -86,7 +86,7 @@ sudo systemctl start vyos-sflow.service
 
 Existing accounts and configuration remain intact. Legacy sender-selection environment variables are ignored; restrict network access using listener addresses and firewall policy. Historical stream metadata is retained, not rewritten to label old records as new data.
 
-A database without the 48-hour retention policy needs explicit `VYOS_SFLOW_ACCEPT_48H_RETENTION=true` before older flow history may expire. Review and back up before enabling it; this is not permission to clear all history. Never delete data merely to bypass an upgrade warning.
+A database without a recorded retention policy, or with one longer than 5 days, needs explicit `VYOS_SFLOW_ACCEPT_48H_RETENTION=true` (the name is kept) before older flow history may expire; one recorded under 48 hours moves to 5 days without it, as nothing is deleted. Review and back up before enabling it; this is not permission to clear all history. Never delete data merely to bypass an upgrade warning.
 
 Binary replacement does not roll back database changes. Recovery after a VyOS image upgrade is not supported; plan OS changes separately.
 

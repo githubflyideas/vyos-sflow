@@ -106,7 +106,7 @@ type Store struct {
 	opt   Options
 	guard guardState
 	conn  *duckdb.Connector
-	DB   *sql.DB
+	DB    *sql.DB
 
 	wmu     sync.Mutex // guards appenders and sealing
 	wconn   driver.Conn

@@ -379,12 +379,11 @@ func (s *Server) series(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, se)
 }
 
-// history is the year of daily traffic by application for the overview's
-// long chart. Only the viewer's clock is taken: the period is always the
-// 365 days before today, and nothing can be filtered.
+// history is the History page's 98-day chart: traffic per hour by
+// application. It takes nothing: the period is always the 98 days before
+// the current hour, and nothing can be filtered.
 func (s *Server) history(w http.ResponseWriter, r *http.Request) {
-	q := store.Query{ZoneOffset: zoneOffset(r.URL.Query().Get("tz"))}
-	h, err := s.Store.History(q, time.Now(), 8)
+	h, err := s.Store.History(time.Now(), 8)
 	if err != nil {
 		fail(w, err)
 		return

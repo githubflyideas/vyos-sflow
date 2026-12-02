@@ -2,8 +2,10 @@
 
 ## Unreleased
 
-- The overview keeps a year: under the bandwidth chart, the last 365 days of traffic, one day per point, stacked by port service the same way. One total per hour and port service is kept for a year; flow detail, hosts and clients are still kept 48 hours. Days are cut at the viewer's midnight, and a day with nothing recorded is left blank rather than drawn as no traffic. The chart fills from the day of the upgrade, starting with the 48 hours already kept.
-- Clearing all flow data on the cleanup page clears the year as well.
+- Flow detail is kept up to 5 days instead of 48 hours. A database written under 48 hours moves to 5 days on its own, as keeping longer deletes nothing; only shortening needs `-accept-48h-retention`.
+- The disk is guarded: how much detail takes depends on the traffic and on the router's sampling rate, so when the file system holding the data has less than a tenth free (counted as at least 1 GB and at most 5 GB), the oldest flow detail is removed early, never the last hour. The collection status shows how far detail goes back, in red with the reason when it was cut short.
+- A History page: traffic by port service over the last 3, 4 or 5 days, and over the last 98 days one point an hour, stacked like the overview. One total per hour and port service is kept for 100 days; flow detail, hosts and clients are not. An hour with nothing recorded is left blank. The main range bar stays at 15 minutes to 48 hours.
+- Clearing all flow data on the cleanup page clears the hourly totals as well.
 
 ## 1.3.6
 

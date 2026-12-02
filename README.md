@@ -15,7 +15,7 @@ Local sFlow traffic analysis for VyOS and Linux. View bandwidth, top talkers and
 | --- | --- |
 | Web | Bandwidth, interface traffic from the device’s own counters, client/server rankings and flow records; five themes from light to dark |
 | TUI | One command for a temporary view over SSH |
-| History | Flow detail for the latest 48 hours, daily totals by port service for a year, stored with DuckDB™ |
+| History | Flow detail for up to 5 days (less when the disk runs short), hourly totals by port service for 100 days, stored with DuckDB™ |
 | UI text | 15 interface languages |
 | Build | Linux amd64, including VyOS |
 

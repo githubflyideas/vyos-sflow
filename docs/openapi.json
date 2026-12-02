@@ -805,21 +805,11 @@
   },
   "/history": {
    "get": {
-    "summary": "The year of daily traffic by application: wire bytes per day of the viewer's clock for the 365 days before today, the 8 largest applications of the year and the rest as __other__. A day with nothing recorded is null.",
-    "parameters": [
-     {
-      "name": "tz",
-      "in": "query",
-      "required": false,
-      "description": "The viewer's offset from UTC in minutes; days and hours are cut on that clock.",
-      "schema": {
-       "type": "integer"
-      }
-     }
-    ],
+    "summary": "The History page's fixed chart: wire bytes per hour by application for the 98 days (2,352 hours) before the current hour, the 8 largest applications of the period and the rest as __other__. An hour with nothing recorded is null.",
+    "parameters": [],
     "responses": {
      "200": {
-      "description": "The days: step, times (Unix milliseconds, the start of each day), names, values ([series][day] bytes or null).",
+      "description": "The hours: step (3600), times (Unix milliseconds, the start of each hour), names, values ([series][hour] bytes or null).",
       "content": {
        "application/json": {
         "schema": {

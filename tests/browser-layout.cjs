@@ -15,16 +15,16 @@ const axeSource = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'
 const LANGS = ['en', 'zh', 'hi', 'es', 'ar', 'fr', 'bn', 'pt', 'ru', 'id', 'ur', 'de', 'ja', 'vi', 'ko'];
 const WIDTHS = [320, 390, 768, 1280, 1366, 1920, 2560];
 const THEMES = ['light', 'gray', 'slate', 'navy', 'black'];
-const NAV = ['overview', 'topn', 'records', 'sources', 'cleanup', 'help'];
+const NAV = ['overview', 'topn', 'records', 'history', 'sources', 'cleanup', 'help'];
 const catalog = l => JSON.parse(fs.readFileSync(path.join(root, 'i18n', l + '.json'), 'utf8'));
 
 function payloads() {
   const now = Date.now(), step = 60000, n = 60, times = Array.from({length: n}, (_, i) => now - (n - i) * step);
   const names = ['https', 'quic', 'dns', 'ssh', 'other'];
   const series = {times, names, values: names.map((_, k) => times.map((_, i) => Math.round(5e7 / (k + 1) * (1 + Math.sin(i / 6 + k))))), settled_to: now - 2 * step, data_from: times[0]};
-  const day = 864e5, d0 = new Date(); d0.setHours(0, 0, 0, 0);
-  const days = Array.from({length: 365}, (_, i) => d0.getTime() - (365 - i) * day);
-  const history = {step: 86400, times: days, names, values: names.map((_, k) => days.map((_, i) => i > 300 && i < 304 ? null : Math.round(4e11 / (k + 1) * (1.2 + Math.sin(i / 9 + k)))))};
+  const h0 = new Date(); h0.setMinutes(0, 0, 0);
+  const hours = Array.from({length: 98 * 24}, (_, i) => h0.getTime() - (98 * 24 - i) * 36e5);
+  const history = {step: 3600, times: hours, names, values: names.map((_, k) => hours.map((_, i) => i > 900 && i < 930 ? null : Math.round(4e9 / (k + 1) * (1.2 + Math.sin(i / 3.8 + k)))))};
   const stream = {enforced: false, configured: false, agent: '', sub_agent: 0, rejected_streams: 0};
   const ifaces = [1, 2, 3, 4].map(i => ({exporter: '192.0.2.1', ifindex: i, speed: 1e9, dev_in_bps: 2e8 * i, dev_out_bps: 1e8 * i, est_in_bps: 1.9e8 * i, est_out_bps: 1.05e8 * i, seconds: 300}));
   return {
@@ -189,7 +189,7 @@ function payloads() {
     console.log('ok   device information is the last section of the overview');
 
     // 6. axe-core WCAG 2.1 AA: every page x 5 themes x 5 languages, plus sign-in
-    const PAGES = ['overview', 'topn', 'records', 'sources', 'cleanup', 'account', 'help'];
+    const PAGES = ['overview', 'topn', 'records', 'history', 'sources', 'cleanup', 'account', 'help'];
     const found = [];
     let runs = 0;
     const scan = async (page, where) => {

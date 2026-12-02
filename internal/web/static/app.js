@@ -166,7 +166,7 @@ const status = (kind, text) => `<span class="st ${kind}">${ICON[kind]}${esc(text
 const bar = (x, max, col) => `<div class="sb"><span style="width:${Math.max(1.5, max > 0 ? x / max * 100 : 0)}%${col ? ';background:' + col : ''}"></span></div>`;
 
 
-const VIEWS = ['overview', 'topn', 'records', 'sources', 'account', 'cleanup', 'help'];
+const VIEWS = ['overview', 'topn', 'records', 'history', 'sources', 'account', 'cleanup', 'help'];
 const DIMS = ['host', 'app', 'proto'];
 const RANGES = ['15m', '30m', '1h', '6h', '12h', '24h', '48h'];
 // the buttons say M, H, D: short in every language; the full name in the
@@ -265,7 +265,8 @@ function axisTicks(from, to, max, span) {
 // (a baseline from another day, device counters) are not cut.
 // edges: the thin surface-coloured line between stacked layers; a chart of
 // hundreds of narrow points turns to mud with it on a phone, so it can go.
-function tsChart(el, {times, areas = [], lines = [], fmtY = fmtAxisBps, fmtV = fmtBps, settledTo = 0, dataFrom = 0, empty = '', edges = true}) {
+// tipTime, when given, writes the time at the head of the tooltip (HTML).
+function tsChart(el, {times, areas = [], lines = [], fmtY = fmtAxisBps, fmtV = fmtBps, settledTo = 0, dataFrom = 0, empty = '', edges = true, tipTime = null}) {
   const stepMs = times && times.length > 1 ? times[1] - times[0] : 0;
   if (dataFrom && times) {
     const cut = d => (d || []).map((v, i) => times[i] + stepMs <= dataFrom ? null : v);
@@ -354,7 +355,7 @@ function tsChart(el, {times, areas = [], lines = [], fmtY = fmtAxisBps, fmtV = f
       let fx = (e.clientX - r.left - L) / (W - L - R); if (rtl) fx = (W - R - (e.clientX - r.left)) / (W - L - R);
       const i = Math.max(0, Math.min(n - 1, Math.round(fx * (n - 1))));
       xh.setAttribute('x1', x(i)); xh.setAttribute('x2', x(i)); xh.style.display = '';
-      let h = `<div class="t">${fmtTime(times[i], span)}${settledTo && times[i] + (n > 1 ? times[1] - times[0] : 0) > settledTo ? ` <span class="muted">· ${esc(t('ch.unsettled'))}</span>` : ''}</div>`, tot = 0, any = false;
+      let h = `<div class="t">${tipTime ? tipTime(times[i]) : fmtTime(times[i], span)}${settledTo && times[i] + (n > 1 ? times[1] - times[0] : 0) > settledTo ? ` <span class="muted">· ${esc(t('ch.unsettled'))}</span>` : ''}</div>`, tot = 0, any = false;
       [...areas].reverse().forEach(a => { const v = a.data[i]; if (v == null || v < 0) return; any = true; tot += v; h += `<div class="r"><span><i style="background:${a.color}"></i>${esc(a.name)}</span><b>${fmtV(v)}</b></div>`; });
       if (any && areas.length > 1) h += `<div class="r tot"><span>${t('total')}</span><span>${fmtV(tot)}</span></div>`;
       lines.forEach(l => { const v = l.data[i]; if (v == null || v < 0) return; h += `<div class="r"><span><i style="background:${l.color}"></i>${esc(l.name)}</span><b>${fmtV(v)}</b></div>`; });
@@ -515,22 +516,51 @@ const icState = r => {
  const off = [[r.est_in_bps, r.dev_in_bps], [r.est_out_bps, r.dev_out_bps]].some(([e, d]) => d > 0 && Math.abs(e / d - 1) > 0.2);
  return off ? ['warn', t('ov.if_off')] : ['', t('ov.if_ok')];
 };
-// The year of daily traffic by application. It changes once an hour, so
-// it is fetched at most every ten minutes, not on every refresh of the
-// overview; it takes no range and no filters.
-let yearData = null, yearAt = 0;
-async function drawYear(el) {
+// The History page: the last days of detail, and fourteen weeks of hourly
+// totals. Neither takes the range bar or the filters.
+let histDays = '3d';
+views.history = async el => {
+ el.innerHTML = `<div class="grid">
+ <div class="panel c12"><div class="ph"><h2>${esc(t('hi.days_title'))}</h2><span class="sub">${esc(t('hi.days_sub'))}</span>
+  <div class="tools" style="margin-inline-start:auto"><div class="seg" role="group">${['3d', '4d', '5d'].map(r =>
+   `<button data-hd="${r}" aria-pressed="${histDays === r}" title="${esc(t('range.' + r))}">${r.toUpperCase()}</button>`).join('')}</div></div></div>
+  <div class="chart" id="chDays"></div></div>
+ ${panel('c12', esc(t('hi.weeks_title')), esc(t('hi.weeks_sub')), '<div class="chart" id="chWeeks"></div>')}</div>`;
+ el.querySelectorAll('[data-hd]').forEach(b => b.onclick = () => { histDays = b.dataset.hd; render(true); });
+ const [days] = await Promise.all([api('series', {range: histDays, by: 'app'}, []), drawWeeks($('#chWeeks'))]);
+ drawSeries($('#chDays'), days);
+};
+// The 98-day chart. It changes once an hour, so it is fetched at most every
+// ten minutes. One point an hour is 2,352 points; where the chart is too
+// narrow to give each a pixel, hours are taken in groups and each group is
+// drawn as its busiest hour, so a one-hour spike stays a spike.
+let weeksData = null, weeksAt = 0;
+async function drawWeeks(el) {
  if (!el) return;
- if (!yearData || Date.now() - yearAt > 6e5) {
+ if (!weeksData || Date.now() - weeksAt > 6e5) {
   try {
-   const r = await fetch('/api/history?tz=' + -new Date().getTimezoneOffset());
-   if (r.ok) { yearData = await r.json(); yearAt = Date.now(); }
-  } catch (e) { /* the overview stands without it */ }
+   const r = await fetch('/api/history');
+   if (r.ok) { weeksData = await r.json(); weeksAt = Date.now(); }
+  } catch (e) { /* the page stands without it */ }
  }
  if (!el.isConnected) return;
- const h = yearData || {};
- tsChart(el, {times: h.times || [], areas: (h.names || []).map((n, i) => ({name: appLabel(n), color: color(i, n), data: (h.values || [])[i] || []})),
-  fmtY: v => v === 0 ? '0' : fmtAxisBps(v) + 'B', fmtV: fmtBytes, empty: t('ov.year_empty'), edges: false});
+ const h = weeksData || {}, times = h.times || [], vals = h.values || [], n = times.length;
+ const k = Math.max(1, Math.ceil(n / Math.max(1, (el.clientWidth - 60) / 1.5)));
+ const gt = [], gv = vals.map(() => []), peak = new Map(), H = 36e5;
+ for (let g = 0; g < n; g += k) {
+  let best = -1, bi = -1;
+  for (let i = g; i < Math.min(n, g + k); i++) {
+   let s = 0, any = false;
+   for (const v of vals) if (v[i] != null) { s += v[i]; any = true; }
+   if (any && s > best) { best = s; bi = i; }
+  }
+  gt.push(times[g]);
+  vals.forEach((v, j) => gv[j].push(bi < 0 ? null : v[bi] * 8 / 3600));
+  if (k > 1 && bi >= 0) peak.set(times[g], times[bi]);
+ }
+ const hourTip = ms => new Intl.DateTimeFormat(LANG, {weekday: 'short', year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'}).format(new Date(ms));
+ tsChart(el, {times: gt, areas: (h.names || []).map((nm, i) => ({name: appLabel(nm), color: color(i, nm), data: gv[i]})), edges: false, empty: t('hi.weeks_empty'),
+  tipTime: ms => peak.has(ms) ? `${esc(hourTip(peak.get(ms)))} <span class="muted">· ${esc(t('hi.peak'))}</span>` : esc(hourTip(ms))});
 }
 views.overview = async el => {
  const [d, src] = await Promise.all([api('overview', state.od ? {dir: state.od} : {}), api('sources').catch(() => ({}))]);
@@ -546,13 +576,12 @@ views.overview = async el => {
  <div class="panel c12"><div class="ph"><h2 id="bwTitle">${esc(title)}</h2><div class="tools" style="margin-inline-start:auto">${dirSeg()}</div></div>
  ${state.od ? `<p class="muted" id="directionScope">${esc(t('ov.direction_scope'))} · <span id="directionIface">${d.dir_iface ? esc(ifaceList(d.dir_iface)) : esc(t('ov.direction_empty'))}</span></p>` : ''}
  <div class="chart" id="chStack"></div></div>
- ${panel('c12', esc(t('ov.year_title')), esc(t('ov.year_sub')), '<div class="chart" id="chYear"></div>')}
  ${panel('c12', t('ov.ifaces'), esc(t('ov.ifaces_sub')), ifs.length ? `<div class="tablewrap"><table><thead><tr><th>${t('ic.iface')}</th><th>${t('ov.speed')}</th><th>${t('ov.util_in')}</th><th>${t('ov.util_out')}</th><th class="num">${t('if.in')}</th><th class="num">${t('if.out')}</th><th>${t('col.status')}</th></tr></thead><tbody>
   ${ifs.map(r => { const [k, txt] = icState(r); return `<tr><td class="nw"><span class="dot ${k}"></span>${esc(r.exporter)} / ${r.ifindex}</td><td>${r.speed ? fmtBps(r.speed) : '—'}</td><td class="nw">${utilBar(r.dev_in_bps, r.speed)}</td><td class="nw">${utilBar(r.dev_out_bps, r.speed)}</td><td class="num">${fmtBps(r.dev_in_bps)}</td><td class="num">${fmtBps(r.dev_out_bps)}</td><td>${esc(txt)}</td></tr>`; }).join('')}</tbody></table></div>` : `<div class="empty">${esc(t('ic.none'))}</div>`)}
  ${panel('c12', t('self.title'), '', '<div class="self" id="self"></div>')}
  ${panel('c12 devpanel', t('ov.device'), '', `<div class="devbody">${devInfo}<div class="devnum"><div><div class="lab">${t('kpi.now')}</div><b>${fmtBps(d.now_bps)}</b></div><div><div class="lab">${t('kpi.total', {r: rangeLabel()})}</div><b>${fmtBytes(total.wire)}</b></div><div><div class="lab">${t('col.flows')}</div><b>${nf(total.flows || 0)}</b></div></div></div>
   <p class="muted" style="font-size:12px"><span id="kpiScope">${esc(t('ov.kpi_scope'))}</span> · ${t('col.pkts')} ${nf(total.pkts || 0)}</p>`)}</div>`;
- drawSeries($('#chStack'), state.od ? d.dir_series : d.series); drawYear($('#chYear')); fillSelf();
+ drawSeries($('#chStack'), state.od ? d.dir_series : d.series); fillSelf();
  el.querySelectorAll('[data-od]').forEach(b => b.onclick = () => { state.od = b.dataset.od; render(true); });
 };
 const modeSeg = () => `<div class="seg" role="group"><button data-tm="talkers" aria-pressed="${state.tm === 'talkers'}">${esc(t('topn.talkers'))}</button><button data-tm="table" aria-pressed="${state.tm !== 'talkers'}">${esc(t('topn.table'))}</button></div>`;
@@ -746,7 +775,7 @@ views.account = async (el) => {
     render();
   });
 };
-const NOBAR_VIEWS = new Set(['help', 'sources', 'cleanup', 'account']);
+const NOBAR_VIEWS = new Set(['help', 'sources', 'cleanup', 'account', 'history']);
 function renderBar() {
   const off = NOBAR_VIEWS.has(state.v);
   if (off) $('#range').hidden = true;
