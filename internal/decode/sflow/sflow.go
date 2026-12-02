@@ -289,15 +289,23 @@ func gatewayAS(b []byte, rec *flow.Record) {
 	if rec.SrcAS == 0 {
 		rec.SrcAS = srcAS
 	}
-	// dst AS: last AS of the first path segment, when present.
+	// dst AS: the last AS of the path, the one that originates the
+	// destination. Every segment is read in full: stopping early inside a
+	// segment (paths longer than 64 ASes, prepending makes them) read the
+	// next segment's type and length out of the middle of this one and
+	// took an arbitrary word for the AS. The reader bounds the loops: it
+	// stops at the end of the record, so a forged count costs nothing.
 	nseg := r.U32()
 	var last uint32
-	for i := uint32(0); i < nseg && i < 16 && r.Err() == nil; i++ {
+	for i := uint32(0); i < nseg && r.Err() == nil; i++ {
 		r.U32() // segment type
 		n := r.U32()
-		for j := uint32(0); j < n && j < 64; j++ {
+		for j := uint32(0); j < n && r.Err() == nil; j++ {
 			last = r.U32()
 		}
+	}
+	if r.Err() != nil {
+		last = 0 // a truncated path: its last word is not its last AS
 	}
 	if last != 0 {
 		rec.DstAS = last
