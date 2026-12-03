@@ -7,7 +7,7 @@ func TestListenerDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Addr != "127.0.0.1:8066" || c.Listen != "0.0.0.0:6343" || c.DBThreads != 1 || c.RetentionDays != 5 || c.User != "admin" || c.TLSCert != "" || c.TLSKey != "" || c.AllowRemoteHTTP {
+	if c.Addr != "127.0.0.1:8066" || c.Listen != "0.0.0.0:6343" || c.DBThreads != 1 || c.RetentionDays != 2 || c.User != "admin" || c.TLSCert != "" || c.TLSKey != "" || c.AllowRemoteHTTP {
 		t.Fatalf("unexpected defaults: %+v", c)
 	}
 }

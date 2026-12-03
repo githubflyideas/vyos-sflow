@@ -6,15 +6,13 @@ Start with the README's direct-execution steps. `./vyos-sflow serve` creates `./
 
 ## Install for automatic startup
 
-> **Small VyOS devices:** this version keeps up to 5 days of flow detail and adds a History page, which takes more disk than 48 hours; how much depends on the traffic and the router's sampling rate. On a small or low-storage VyOS box, stay on release 1.3.7 (48 hours of detail), which has everything else.
-
 Use the optional offline installer on Linux amd64 with systemd, Bash, curl, administrator access and standard file/account utilities:
 
 ```sh
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.4.1/vyos-sflow-1.4.1-linux-amd64.run &&
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.4.1/SHA256SUMS &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.0/vyos-sflow-1.5.0-linux-amd64.run &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.0/SHA256SUMS &&
 sha256sum --ignore-missing -c SHA256SUMS &&
-sudo bash vyos-sflow-1.4.1-linux-amd64.run
+sudo bash vyos-sflow-1.5.0-linux-amd64.run
 ```
 
 Confirm with `y`. The installer enables the service and checks readiness. It does not configure native sampling or firewall rules. On a separate Linux host, configure the router to send sFlow to that host's address, UDP `6343`.
@@ -30,7 +28,7 @@ docker run -d --name vyos-sflow \
   -p 8066:8066 -p 6343:6343/udp \
   -v vyos-sflow-data:/data \
   -e VYOS_SFLOW_PASSWORD='choose-a-password' \
-  ghcr.io/githubflyideas/vyos-sflow:1.4.1
+  ghcr.io/githubflyideas/vyos-sflow:1.5.0
 ```
 
 The named volume holds the data directory (`/data` in the container): accounts and the embedded DuckDB history. There is no separate database server to install or run. `VYOS_SFLOW_PASSWORD` sets the initial `admin` password on a fresh volume only and needs at least 12 characters; existing volumes keep their accounts. Point any sFlow exporter at the host's UDP 6343. The other `VYOS_SFLOW_*` variables work as container environment variables, and flags appended after the image name override the built-in `serve` defaults.
@@ -44,6 +42,8 @@ The named volume holds the data directory (`/data` in the container): accounts a
 
 For direct use, override paths/listeners with `-data`, `-addr` and `-listen`. Explicit options suppress the Web address prompt; noninteractive startup never waits for input.
 
+Flow detail is kept 2 days (48 hours) by default. A router with room for more can keep 5 days: `-retention-days 5` for direct use, `VYOS_SFLOW_RETENTION_DAYS=5` in the service environment file shown below (remove the `#` from the line, then restart the service), or `-e VYOS_SFLOW_RETENTION_DAYS=5` for the container; how much detail takes depends on the traffic and the router's sampling rate, and the disk guard removes the oldest early when space runs short. Only 2 and 5 are accepted.
+
 For the installed service, edit `/config/vyos-sflow/service.env`:
 
 ```ini
@@ -51,6 +51,7 @@ VYOS_SFLOW_ADDR=0.0.0.0:8066
 VYOS_SFLOW_LISTEN=0.0.0.0:6343
 VYOS_SFLOW_DATA=/config/vyos-sflow/data
 VYOS_SFLOW_DB_THREADS=1
+# VYOS_SFLOW_RETENTION_DAYS=5
 ```
 
 This is a systemd EnvironmentFile, not a shell script. Restart after editing:
@@ -88,7 +89,7 @@ sudo systemctl start vyos-sflow.service
 
 Existing accounts and configuration remain intact. Legacy sender-selection environment variables are ignored; restrict network access using listener addresses and firewall policy. Historical stream metadata is retained, not rewritten to label old records as new data.
 
-A database without a recorded retention policy, or with one longer than 5 days, needs explicit `VYOS_SFLOW_ACCEPT_48H_RETENTION=true` (the name is kept) before older flow history may expire; one recorded under 48 hours moves to 5 days without it, as nothing is deleted. Review and back up before enabling it; this is not permission to clear all history. Never delete data merely to bypass an upgrade warning.
+A database without a recorded retention policy, or with one longer than the days now set (2 by default, 5 with `retention-days`), needs explicit `VYOS_SFLOW_ACCEPT_48H_RETENTION=true` (the name is kept) before older flow history may expire; one recorded shorter moves up to the days set without it, as nothing is deleted. A database that ran on 1.4.1, which kept 5 days, therefore needs either `VYOS_SFLOW_RETENTION_DAYS=5` to stay as it is or that consent to go back to 48 hours. Review and back up before enabling it; this is not permission to clear all history. Never delete data merely to bypass an upgrade warning.
 
 Binary replacement does not roll back database changes. Recovery after a VyOS image upgrade is not supported; plan OS changes separately.
 

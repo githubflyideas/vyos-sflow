@@ -9,8 +9,9 @@ import (
 	duckdb "github.com/duckdb/duckdb-go/v2"
 )
 
-// DetailDays is how long flow detail and its minute summaries are kept, at
-// most: the disk guard removes the oldest early when space runs short.
+// DetailDays is the longest that flow detail and its minute summaries can be
+// kept (the retention-days setting is 2 or this); the disk guard removes the
+// oldest early when space runs short.
 const DetailDays = 5
 
 const retentionPolicyKey = "flow_retention_policy"
