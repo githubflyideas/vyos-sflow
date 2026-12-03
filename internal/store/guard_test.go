@@ -60,9 +60,8 @@ func TestGuardLeavesAHealthyDisk(t *testing.T) {
 }
 
 // Short of space, the oldest segments go first, whole, until enough is
-// free; the minute summaries start where the detail does; the hourly
-// history keeps every hour; and the next pass does not rewrite an hour the
-// guard cut into.
+// free; the minute summaries and the hourly history keep every hour, being
+// small and what the charts and the History rankings are drawn from.
 func TestGuardRemovesOldestDetailFirst(t *testing.T) {
 	now := time.Date(2026, 11, 2, 12, 0, 0, 0, time.UTC)
 	disk := &fakeDisk{free: 50 << 30, total: 100 << 30}
@@ -89,27 +88,14 @@ func TestGuardRemovesOldestDetailFirst(t *testing.T) {
 	if !cut.After(want) || cut.After(want.Add(time.Second)) || short {
 		t.Fatalf("cut %v short %v, want just after %v, not short", cut, short, want)
 	}
-	var old int
-	s.DB.QueryRow(`SELECT count(*) FROM r_ts WHERE ts < ?`, cut).Scan(&old)
-	if old != 0 {
-		t.Errorf("%d minute rows kept before the cut", old)
+	var minutes, hours int
+	s.DB.QueryRow(`SELECT count(*) FROM r_ts`).Scan(&minutes)
+	if minutes != 10 {
+		t.Errorf("%d minute rows left, want all 10", minutes)
 	}
-	var hours int
 	s.DB.QueryRow(`SELECT count(*) FROM r_hour`).Scan(&hours)
 	if hours != 10 {
 		t.Errorf("hourly history has %d hours, want all 10", hours)
-	}
-	if f := s.guardFloor(); !f.Equal(cut) {
-		t.Errorf("floor %v, want %v", f, cut)
-	}
-	// with space again, a later pass leaves the cut hours as they were
-	disk.free = 50 << 30
-	now = now.Add(-30 * time.Minute) // keep the window over the cut hour
-	if err := s.Retain(now.Add(30 * time.Minute)); err != nil {
-		t.Fatal(err)
-	}
-	if w, _ := hourWire(t, s, want.Truncate(time.Hour), "HTTPS"); w != 1000 {
-		t.Errorf("hour cut into = %d, want 1000 kept", w)
 	}
 }
 

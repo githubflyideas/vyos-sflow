@@ -9,17 +9,17 @@ import (
 )
 
 // The long history: wire bytes per UTC hour and application, nothing else.
-// Flow detail and the minute summaries are kept up to five days; this table
-// keeps 100 days of hourly totals for the History page's 98-day chart,
-// stacked by application like every other. No hosts, no clients, no
-// filters: long-term detail is out of scope for this project.
+// The summaries are kept up to five days; this table keeps 125 days of
+// hourly totals for the History page's 120-day chart, stacked by
+// application like every other. No hosts, no clients, no filters: long-term
+// detail is out of scope for this project.
 //
 // An hour is the same hour on every whole-hour clock, so the chart needs
 // no cutting on the viewer's clock.
 const historySchema = `CREATE TABLE IF NOT EXISTS r_hour (ts TIMESTAMP, app VARCHAR, wire UBIGINT)`
 
 const (
-	historyKeep    = 100 * 24 * time.Hour // 98 days drawn, with room
+	historyKeep    = 125 * 24 * time.Hour // 120 days drawn, with room
 	historyRewrite = 24 * time.Hour       // late minutes arrive well within this
 )
 
@@ -57,17 +57,6 @@ func (s *Store) rollupHistory(now, rollCut time.Time) error {
 	}
 	if from.Before(safe) {
 		from = safe
-	}
-	// The disk guard may have cut r_ts after rollCut: never reach into an
-	// hour it cut into.
-	if f := s.guardFloor(); f.After(rollCut) {
-		g := f.Truncate(time.Hour)
-		if g.Before(f) {
-			g = g.Add(time.Hour)
-		}
-		if from.Before(g) {
-			from = g
-		}
 	}
 	tx, err := s.DB.Begin()
 	if err != nil {
@@ -111,8 +100,8 @@ type History struct {
 	Values [][]*float64 `json:"values"` // [series][hour] bytes
 }
 
-// HistoryHours is 98 days: fourteen whole weeks.
-const HistoryHours = 98 * 24
+// HistoryHours is 120 days.
+const HistoryHours = 120 * 24
 
 func (s *Store) History(now time.Time, k int) (*History, error) {
 	if k <= 0 || k > 20 {

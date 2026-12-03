@@ -516,26 +516,33 @@ const icState = r => {
  const off = [[r.est_in_bps, r.dev_in_bps], [r.est_out_bps, r.dev_out_bps]].some(([e, d]) => d > 0 && Math.abs(e / d - 1) > 0.2);
  return off ? ['warn', t('ov.if_off')] : ['', t('ov.if_ok')];
 };
-// The History page: the last 3 to 5 days of detail (when kept that long), and
-// fourteen weeks of hourly totals. Neither takes the range bar or the filters.
-let histDays = '3d';
+// The History page: rankings for the last 3, 4 or 5 days (where the hourly
+// totals are kept that long), and 120 days of hourly totals as a chart.
+// Neither takes the range bar or the filters. The rankings read the hourly
+// totals, never the flow records, so they cost little however busy the link.
+let histDays = '3d', histDim = 'host';
 views.history = async el => {
- // The 3, 4 and 5 day chart needs the longer retention, which is opt-in;
- // with two days kept the range bar already shows all there is.
  const st = selfStatus || await api('status', {}, []);
- const longer = (st && st.retention_days || 2) > 2;
- el.innerHTML = `<div class="grid">${longer ? `
- <div class="panel c12"><div class="ph"><h2>${esc(t('hi.days_title'))}</h2><span class="sub">${esc(t('hi.days_sub'))}</span>
+ const longer = (st && st.history_days || 2) > 2;
+ const dim = DIMS.includes(histDim) ? histDim : 'host';
+ let rank = '';
+ if (longer) {
+  const rows = (await api('topn', {dim, range: histDays, limit: 66}, [])).rows || [];
+  rank = `<div class="panel c12"><div class="ph"><h2>${esc(t('hi.days_title'))}</h2><span class="sub">${esc(t('hi.days_sub'))}</span>
   <div class="tools" style="margin-inline-start:auto"><div class="seg" role="group">${['3d', '4d', '5d'].map(r =>
    `<button data-hd="${r}" aria-pressed="${histDays === r}" title="${esc(t('range.' + r))}">${r.toUpperCase()}</button>`).join('')}</div></div></div>
-  <div class="chart" id="chDays"></div></div>` : ''}
+  <label style="display:block;margin-block:12px">${t('nav.topn')} <select id="hiDim">${DIMS.map(k => `<option value="${k}" ${dim === k ? 'selected' : ''}>${dimLabel(k)}</option>`).join('')}</select></label>
+  <div class="tablewrap"><table><thead><tr><th>${dimLabel(dim)}</th><th>${t('col.traffic')}</th><th>${t('col.pkts')}</th><th>${t('col.flows')}</th></tr></thead><tbody>
+  ${rows.map(r => `<tr><td>${rankCell(dim, r.key)}</td><td>${fmtBytes(r.wire)}</td><td>${nf(r.pkts || 0)}</td><td>${nf(r.flows || 0)}</td></tr>`).join('') || `<tr><td colspan="4" class="empty">${emptyText()}</td></tr>`}</tbody></table></div></div>`;
+ }
+ el.innerHTML = `<div class="grid">${rank}
  ${panel('c12', esc(t('hi.weeks_title')), esc(t('hi.weeks_sub')), '<div class="chart" id="chWeeks"></div>')}</div>`;
  el.querySelectorAll('[data-hd]').forEach(b => b.onclick = () => { histDays = b.dataset.hd; render(true); });
- const [days] = await Promise.all([longer ? api('series', {range: histDays, by: 'app'}, []) : null, drawWeeks($('#chWeeks'))]);
- if (longer) drawSeries($('#chDays'), days);
+ if ($('#hiDim')) $('#hiDim').onchange = e => { histDim = e.target.value; render(true); };
+ await drawWeeks($('#chWeeks'));
 };
-// The 98-day chart. It changes once an hour, so it is fetched at most every
-// ten minutes. One point an hour is 2,352 points; where the chart is too
+// The 120-day chart. It changes once an hour, so it is fetched at most every
+// ten minutes. One point an hour is 2,880 points; where the chart is too
 // narrow to give each a pixel, hours are taken in groups and each group is
 // drawn as its busiest hour, so a one-hour spike stays a spike.
 let weeksData = null, weeksAt = 0;
@@ -605,12 +612,14 @@ async function talkers(el) {
   ${panel('c6', t('topn.top_servers'), esc(t('topn.top_n', {n: TALKERS})), table(sv.rows, 'col.server'))}</div>`;
  bindMode(el);
 }
+// one ranking cell: a protocol, a service, an AS number or an address
+const rankCell = (dim, k) => dim === 'proto' ? esc(proto(k)) : dim === 'app' ? esc(k) : dim === 'as' ? 'AS' + esc(k) : ipCell(k);
 async function topTable(el, dim) {
  dim = DIMS.includes(dim) ? dim : 'host';
  const d = await api('topn', {dim, limit: 66}), rows = d.rows || [];
  el.innerHTML = `<div class="grid"><div class="c12">${modeSeg()}</div>` + panel('c12', t('nav.topn'), '', `<label>${t('nav.topn')} <select id="topDim">${DIMS.map(k => `<option value="${k}" ${dim === k ? 'selected' : ''}>${dimLabel(k)}</option>`).join('')}</select></label>
  <table><thead><tr><th>${dimLabel(dim)}</th><th>${t('col.traffic')}</th><th>${t('col.pkts')}</th><th>${t('col.flows')}</th></tr></thead><tbody>
- ${rows.map(r => `<tr><td>${dim === 'proto' ? esc(proto(r.key)) : dim === 'app' ? esc(r.key) : dim === 'as' ? 'AS' + esc(r.key) : ipCell(r.key)}</td><td>${fmtBytes(r.wire)}</td><td>${nf(r.pkts || 0)}</td><td>${nf(r.flows || 0)}</td></tr>`).join('') || `<tr><td colspan="4" class="empty">${emptyText()}</td></tr>`}</tbody></table>`) + '</div>';
+ ${rows.map(r => `<tr><td>${rankCell(dim, r.key)}</td><td>${fmtBytes(r.wire)}</td><td>${nf(r.pkts || 0)}</td><td>${nf(r.flows || 0)}</td></tr>`).join('') || `<tr><td colspan="4" class="empty">${emptyText()}</td></tr>`}</tbody></table>`) + '</div>';
  $('#topDim').onchange = e => { state.dim = e.target.value; render(true); };
  bindMode(el);
 }

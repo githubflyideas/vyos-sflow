@@ -98,11 +98,11 @@ func TestHistoryBackfillAndCutHour(t *testing.T) {
 	}
 }
 
-// 100 days are kept, and no more.
-func TestHistoryKeeps100Days(t *testing.T) {
+// 125 days are kept, and no more.
+func TestHistoryKeeps125Days(t *testing.T) {
 	now := time.Date(2026, 10, 30, 12, 0, 0, 0, time.UTC)
 	s := openHistory(t, &now)
-	for _, d := range []int{101, 99} {
+	for _, d := range []int{126, 124} {
 		if _, err := s.DB.Exec(`INSERT INTO r_hour VALUES (?, 'HTTPS', 1)`, now.AddDate(0, 0, -d)); err != nil {
 			t.Fatal(err)
 		}
@@ -110,11 +110,11 @@ func TestHistoryKeeps100Days(t *testing.T) {
 	if err := s.Retain(now); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := hourWire(t, s, now.AddDate(0, 0, -101), "HTTPS"); ok {
-		t.Error("an hour over 100 days old is kept")
+	if _, ok := hourWire(t, s, now.AddDate(0, 0, -126), "HTTPS"); ok {
+		t.Error("an hour over 125 days old is kept")
 	}
-	if _, ok := hourWire(t, s, now.AddDate(0, 0, -99), "HTTPS"); !ok {
-		t.Error("an hour within 100 days is gone")
+	if _, ok := hourWire(t, s, now.AddDate(0, 0, -124), "HTTPS"); !ok {
+		t.Error("an hour within 125 days is gone")
 	}
 	// clearing all flow data clears it too
 	if _, err := s.PurgeBefore(time.Time{}); err != nil {
@@ -127,7 +127,7 @@ func TestHistoryKeeps100Days(t *testing.T) {
 	}
 }
 
-// 98 days of hours ending before the current one; the first hour recorded
+// 120 days of hours ending before the current one; the first hour recorded
 // left out as possibly partial; an hour with nothing recorded null; the
 // applications past the top k summed as __other__.
 func TestHistoryHours(t *testing.T) {
