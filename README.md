@@ -71,7 +71,9 @@ Open **`http://ROUTER_IP:8066`** in your browser, using the IP you typed. If you
 
 ## Run with Docker
 
-The official container image is published on the GitHub Container Registry. It runs the same static Linux amd64 binary, with accounts and history kept in a named volume so they survive container replacement:
+The official container image is published on the GitHub Container Registry. It runs the same static Linux amd64 binary, with accounts and history kept in a named volume so they survive container replacement.
+
+**2 days of flow detail (48 hours), the default:**
 
 ```sh
 docker run -d --name vyos-sflow \
@@ -81,7 +83,20 @@ docker run -d --name vyos-sflow \
   ghcr.io/githubflyideas/vyos-sflow:latest
 ```
 
-Open `http://HOST_IP:8066` and sign in as `admin` with the password you set. The password needs at least 12 characters and only applies to a fresh volume; an existing volume keeps its accounts. Point any sFlow exporter at UDP 6343 on the host. The database is embedded in the data volume, so there is no separate database server to install or run. To keep 5 days of flow detail instead of 2, add `-e VYOS_SFLOW_RETENTION_DAYS=5` to the command. Pin a release instead of `latest` if you prefer, for example `ghcr.io/githubflyideas/vyos-sflow:1.5.0`.
+**5 days of flow detail**, for a host with the disk for it. The only difference is the `VYOS_SFLOW_RETENTION_DAYS=5` line; it also adds a chart of the last 3, 4 or 5 days to the History page:
+
+```sh
+docker run -d --name vyos-sflow \
+  -p 8066:8066 -p 6343:6343/udp \
+  -v vyos-sflow-data:/data \
+  -e VYOS_SFLOW_PASSWORD='choose-a-password' \
+  -e VYOS_SFLOW_RETENTION_DAYS=5 \
+  ghcr.io/githubflyideas/vyos-sflow:latest
+```
+
+Run one of the two. Only 2 and 5 are accepted, and how much disk detail takes depends on the traffic and the router's sampling rate. To change an existing container, remove it (`docker rm -f vyos-sflow`) and run the other command with the same volume: going from 2 to 5 days keeps everything; going from 5 back to 2 days needs `-e VYOS_SFLOW_ACCEPT_48H_RETENTION=true` as well, because flow detail older than 48 hours is then deleted for good (back up the volume first).
+
+Open `http://HOST_IP:8066` and sign in as `admin` with the password you set. The password needs at least 12 characters and only applies to a fresh volume; an existing volume keeps its accounts. Point any sFlow exporter at UDP 6343 on the host. The database is embedded in the data volume, so there is no separate database server to install or run. Pin a release instead of `latest` if you prefer, for example `ghcr.io/githubflyideas/vyos-sflow:1.5.0`.
 
 ## Temporary terminal view (TUI)
 

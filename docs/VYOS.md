@@ -31,6 +31,8 @@ docker run -d --name vyos-sflow \
   ghcr.io/githubflyideas/vyos-sflow:1.5.0
 ```
 
+That keeps 2 days (48 hours) of flow detail, the default. For 5 days, add one more line before the image name, `-e VYOS_SFLOW_RETENTION_DAYS=5 \`, and the rest of the command stays the same; the History page then also has a chart of the last 3, 4 or 5 days. Only 2 and 5 are accepted. Going from 2 to 5 days keeps everything; going back from 5 to 2 days needs `-e VYOS_SFLOW_ACCEPT_48H_RETENTION=true` as well, because flow detail older than 48 hours is then deleted (back up the volume first). To change a running container, remove it with `docker rm -f vyos-sflow` and run the new command with the same volume.
+
 The named volume holds the data directory (`/data` in the container): accounts and the embedded DuckDB history. There is no separate database server to install or run. `VYOS_SFLOW_PASSWORD` sets the initial `admin` password on a fresh volume only and needs at least 12 characters; existing volumes keep their accounts. Point any sFlow exporter at the host's UDP 6343. The other `VYOS_SFLOW_*` variables work as container environment variables, and flags appended after the image name override the built-in `serve` defaults.
 
 ## Paths and settings
