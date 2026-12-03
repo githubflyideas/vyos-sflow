@@ -21,9 +21,6 @@ func New(b []byte) *Reader { return &Reader{b: b} }
 
 func (r *Reader) Err() error { return r.err }
 func (r *Reader) Len() int   { return len(r.b) }
-func (r *Reader) Rest() []byte {
-	return r.b
-}
 
 func (r *Reader) need(n int) bool {
 	if r.err != nil {
@@ -35,24 +32,6 @@ func (r *Reader) need(n int) bool {
 		return false
 	}
 	return true
-}
-
-func (r *Reader) U8() uint8 {
-	if !r.need(1) {
-		return 0
-	}
-	v := r.b[0]
-	r.b = r.b[1:]
-	return v
-}
-
-func (r *Reader) U16() uint16 {
-	if !r.need(2) {
-		return 0
-	}
-	v := binary.BigEndian.Uint16(r.b)
-	r.b = r.b[2:]
-	return v
 }
 
 func (r *Reader) U32() uint32 {
@@ -99,16 +78,4 @@ func (r *Reader) IPv6() netip.Addr {
 		return netip.Addr{}
 	}
 	return netip.AddrFrom16([16]byte(b))
-}
-
-// Uint reads an unsigned big-endian integer of 1..8 bytes.
-func Uint(b []byte) uint64 {
-	var v uint64
-	if len(b) > 8 {
-		b = b[len(b)-8:]
-	}
-	for _, c := range b {
-		v = v<<8 | uint64(c)
-	}
-	return v
 }
