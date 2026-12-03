@@ -219,7 +219,9 @@ type TopRow struct {
 type dimDef struct{ expr, rollup, cond string }
 
 var dims = map[string]dimDef{
-	"host":   {expr: "unnest(list_distinct([client, server]))"},
+	// the hourly summary counts an address once as the client and once as the
+	// server, so a flow from a host to itself is counted twice there
+	"host":   {expr: "unnest(list_distinct([client, server]))", rollup: "host"},
 	"client": {expr: "client"},
 	"server": {expr: "server"},
 	"app":    {expr: "app", rollup: "app"},
@@ -251,6 +253,11 @@ func (s *Store) TopNBy(q Query, dim string, limit int, by string, asc ...bool) (
 	if len(asc) > 0 && asc[0] {
 		direction = "ASC"
 	}
+	// The flow records go back 48 hours; beyond that only the hourly
+	// summaries have anything, and they answer whole hours without filters.
+	if q.span() > RecordDays*24*time.Hour && !s.rollupOK(q, false) {
+		return nil, fmt.Errorf("ranges over %d hours are answered from the hourly summaries: whole hours, no filters", RecordDays*24)
+	}
 	where, args, err := q.where()
 	if err != nil {
 		return nil, err
@@ -270,8 +277,13 @@ func (s *Store) TopNBy(q Query, dim string, limit int, by string, asc ...bool) (
 		args = append(append([]any{}, args...), args...)
 	}
 	if d.rollup != "" && s.rollupOK(q, false) {
-		inner = "SELECT val AS k, bytes, wire, pkts, flows FROM r_dim WHERE ts>=? AND ts<? AND dim=?"
-		args = []any{q.From.UTC(), q.To.UTC(), d.rollup}
+		if dim == "host" {
+			inner = "SELECT ip AS k, bytes, wire, pkts, flows FROM r_host WHERE ts>=? AND ts<?"
+			args = []any{q.From.UTC(), q.To.UTC()}
+		} else {
+			inner = "SELECT val AS k, bytes, wire, pkts, flows FROM r_dim WHERE ts>=? AND ts<? AND dim=?"
+			args = []any{q.From.UTC(), q.To.UTC(), d.rollup}
+		}
 	}
 	// The sums are capped at the largest unsigned 64-bit value for the
 	// rows returned only: capping every group first did the same work for

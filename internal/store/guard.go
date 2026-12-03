@@ -16,10 +16,10 @@ import (
 // less than 1 GB and no more than 5 GB: a small router disk keeps 1 GB, and
 // a large disk shared with other things is not emptied for a percentage.
 // Only sealed Parquet segments are removed, whole and oldest first, until
-// enough is free again; the last hour is never removed. The minute
-// summaries are cut at the same point so every view starts together; the
-// hourly history (r_hour) is not touched: it is small and is the point of
-// keeping it.
+// enough is free again; the last hour is never removed. The summaries (the
+// minute and hourly totals behind the charts and the History rankings, and
+// r_hour) are small and are the point of keeping them, so they are not
+// touched.
 const (
 	guardShare = 10        // percent of the file system kept free
 	guardMin   = 1 << 30   // counted as no less than this
@@ -34,15 +34,6 @@ type guardState struct {
 	short bool      // still short after removing all that may go
 }
 
-// guardFloorKey keeps the latest point the guard ever cut to, across
-// restarts: the hourly history must not rewrite an hour cut into.
-const guardFloorKey = "disk_guard_floor"
-
-func (s *Store) guardFloor() time.Time {
-	t, _ := time.Parse(time.RFC3339Nano, s.Meta(guardFloorKey))
-	return t.UTC()
-}
-
 // GuardCut returns the time before which the guard removed flow detail
 // early in its last pass (zero when it did not), and whether the disk was
 // still short after it.
@@ -52,9 +43,9 @@ func (s *Store) GuardCut() (time.Time, bool) {
 	return s.guard.cut, s.guard.short
 }
 
-// guardCuts moves the cleanup's cut points later when the disk is short.
+// guardCut moves the flow detail's cut point later when the disk is short.
 // It is called by Retain, which holds the write lock.
-func (s *Store) guardCuts(now, rawCut, rollCut time.Time) (time.Time, time.Time) {
+func (s *Store) guardCut(now, rawCut time.Time) time.Time {
 	free, total, ok := s.opt.DiskSpace(s.opt.Dir)
 	var cut time.Time
 	short := false
@@ -64,17 +55,17 @@ func (s *Store) guardCuts(now, rawCut, rollCut time.Time) (time.Time, time.Time)
 		s.guard.mu.Unlock()
 	}()
 	if !ok || total == 0 {
-		return rawCut, rollCut
+		return rawCut
 	}
 	need := min(max(total/100*guardShare, guardMin), guardMax)
 	if free >= need {
-		return rawCut, rollCut
+		return rawCut
 	}
 	want := need - free
 	rows, err := s.DB.Query(`SELECT path, max_ts FROM segments WHERE max_ts >= ? ORDER BY max_ts`, rawCut)
 	if err != nil {
 		log.Printf("store: disk guard: %v", err)
-		return rawCut, rollCut
+		return rawCut
 	}
 	defer rows.Close()
 	limit := now.UTC().Add(-guardKeep)
@@ -97,19 +88,11 @@ func (s *Store) guardCuts(now, rawCut, rollCut time.Time) (time.Time, time.Time)
 	short = freed < want
 	if cut.IsZero() {
 		log.Printf("store: disk guard: %d MB free of %d MB and no flow detail older than an hour to remove", free>>20, total>>20)
-		return rawCut, rollCut
+		return rawCut
 	}
 	log.Printf("store: disk guard: %d MB free of %d MB: removing flow detail before %s early", free>>20, total>>20, cut.Format(time.RFC3339))
-	if cut.After(s.guardFloor()) {
-		if err := s.SetMeta(guardFloorKey, cut.Format(time.RFC3339Nano)); err != nil {
-			log.Printf("store: disk guard: %v", err)
-		}
-	}
 	if cut.After(rawCut) {
 		rawCut = cut
 	}
-	if cut.After(rollCut) {
-		rollCut = cut
-	}
-	return rawCut, rollCut
+	return rawCut
 }

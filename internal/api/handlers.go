@@ -153,6 +153,12 @@ func (s *Server) topn(w http.ResponseWriter, r *http.Request) {
 	if by == "" {
 		by = "wire"
 	}
+	if d := q.To.Sub(q.From); d > store.RecordDays*24*time.Hour {
+		// beyond the flow records only the hourly summaries answer: whole
+		// hours, ending with the hour now is in
+		q.To = q.To.Truncate(time.Hour).Add(time.Hour)
+		q.From = q.To.Add(-d.Round(time.Hour))
+	}
 	rows, err := s.Store.TopNBy(q, dim, limitParam(r, 66), by, r.URL.Query().Get("asc") == "1")
 	if err != nil {
 		fail(w, err)
@@ -322,7 +328,7 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"version": s.Version, "build": s.BuildKind, "tls": s.certInfo(), "now": time.Now().UnixMilli(), "settle_s": store.Settle().Seconds(), "demo": s.Demo, "uptime": int64(time.Since(s.Started).Seconds()),
 		"records_per_sec": rec, "rows_per_sec": rows, "dropped": s.Pipe.Dropped.Load(), "dup_rows": s.Pipe.DupRows.Load(), "dedup_full": s.Pipe.DedupFull.Load(),
-		"counter_samples": s.Pipe.CounterSamples.Load(), "dropped_counters": s.Pipe.DroppedCounters.Load(), "history_days": s.Store.RetentionDays(), "write_errors": s.Pipe.WriteErrs.Load(), "implausible": s.Pipe.Implausible.Load(), "last_error": s.Pipe.LastError(),
+		"counter_samples": s.Pipe.CounterSamples.Load(), "dropped_counters": s.Pipe.DroppedCounters.Load(), "history_days": s.Store.SummaryDays(), "write_errors": s.Pipe.WriteErrs.Load(), "implausible": s.Pipe.Implausible.Load(), "last_error": s.Pipe.LastError(),
 		"disk_bytes": u.DiskBytes, "disk_free": free, "disk_need": need, "retention_days": s.Store.RetentionDays(), "oldest": u.Oldest.UnixMilli(), "guard_cut": guardMs, "disk_short": diskShort,
 		"hot_rows": u.HotRows, "segments": u.Segments, "segment_rows": u.SegmentRows,
 		"dns_upstream": s.DNS.Upstream(), "dns_queries": s.DNS.Queries,
@@ -379,8 +385,8 @@ func (s *Server) series(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, se)
 }
 
-// history is the History page's 98-day chart: traffic per hour by
-// application. It takes nothing: the period is always the 98 days before
+// history is the History page's 120-day chart: traffic per hour by
+// application. It takes nothing: the period is always the 120 days before
 // the current hour, and nothing can be filtered.
 func (s *Server) history(w http.ResponseWriter, r *http.Request) {
 	h, err := s.Store.History(time.Now(), 8)

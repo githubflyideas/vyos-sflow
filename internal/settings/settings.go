@@ -13,9 +13,10 @@ import (
 	"strings"
 )
 
-// Flow detail is kept 2 days by default; 5 days is opt-in, for routers with
-// room for it. maxDetailDays must equal store.DetailDays (the store tests
-// that it does); settings does not import the store.
+// The hourly rankings behind the History page are kept 2 days by default;
+// 5 days is opt-in. The flow records themselves stay 48 hours either way.
+// maxDetailDays must equal store.DetailDays (the store tests that it does);
+// settings does not import the store.
 const (
 	defaultDetailDays = 2
 	maxDetailDays     = 5
@@ -58,7 +59,7 @@ func Parse(args []string, getenv func(string) string) (Config, error) {
 	fs.StringVar(&c.User, "user", c.User, "initial administrator")
 	fs.StringVar(&c.TLSCert, "tls-cert", "", "TLS certificate PEM")
 	fs.StringVar(&c.TLSKey, "tls-key", "", "TLS private key PEM")
-	fs.IntVar(&c.RetentionDays, "retention-days", c.RetentionDays, "flow detail retention days: 2 (the default) or 5; less when the disk runs short")
+	fs.IntVar(&c.RetentionDays, "retention-days", c.RetentionDays, "days the hourly rankings behind the History page are kept: 2 (the default) or 5; flow records stay 48 hours")
 	fs.IntVar(&c.DBThreads, "db-threads", c.DBThreads, "DuckDB query threads")
 	fs.Float64Var(&c.MemoryFraction, "memory", c.MemoryFraction, "database memory fraction; Go uses a separate soft budget")
 	fs.BoolVar(&c.AllowRemoteHTTP, "allow-remote-http", false, "deprecated no-op; HTTP is allowed on any configured interface")

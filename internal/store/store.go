@@ -90,8 +90,8 @@ type Options struct {
 	Dir                   string
 	MemoryFraction        float64 // share of physical memory DuckDB may use
 	Threads               int
-	RawDays               int // flow detail retention
-	RollupDays            int
+	RawDays               int // flow record retention
+	RollupDays            int // summary retention
 	AcceptRetentionChange bool
 	EnforceSingleStream   bool
 	StreamAgent           string
@@ -509,5 +509,9 @@ func (s *Store) Close() error {
 // TotalMemory is the machine's physical memory in bytes.
 func TotalMemory() uint64 { return totalMemory() }
 
-// RetentionDays is how many days of flow detail are kept.
+// RetentionDays is how many days of flow records are kept.
 func (s *Store) RetentionDays() int { return s.opt.RawDays }
+
+// SummaryDays is how many days of hourly totals (host, application,
+// protocol, AS) are kept, which the History rankings read.
+func (s *Store) SummaryDays() int { return s.opt.RollupDays }

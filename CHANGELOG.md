@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- The History page ranks the last 3, 4 or 5 days by host, application, protocol or AS number, with three buttons and nothing else, when `retention-days 5` is set. The rankings are built from hourly totals, so they are quick and light on a small box, and no filter applies. The TOP page stays capped at 48 hours; asking it for more is refused.
+- The 3/4/5-day stacked chart is gone; the long chart now shows 120 days (kept 125).
+- Flow records are always kept 48 hours. `retention-days` (2 or 5) now sets how long the hourly rankings are kept. The disk guard trims only flow records and leaves the rankings and the 120-day chart alone.
+- Upgrading a database that kept 5 days of flow records (1.4.1, or 1.5.0 with `retention-days 5`) needs `-accept-48h-retention` once, because the records older than 48 hours expire.
+
 ## 1.5.0
 
 - Flow detail is kept 2 days (48 hours) by default, as before. Keeping 5 days is opt-in: `-retention-days 5`, or `VYOS_SFLOW_RETENTION_DAYS=5` for the service or the container. Only 2 and 5 are accepted. How much detail takes depends on the traffic and on the router's sampling rate, so a small or low-storage VyOS box can leave it at the default. Lengthening deletes nothing; shortening needs `-accept-48h-retention`. A database that ran on 1.4.1, which kept 5 days, needs `VYOS_SFLOW_RETENTION_DAYS=5` to stay as it is, or that flag to go back to 48 hours.

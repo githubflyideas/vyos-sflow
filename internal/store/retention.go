@@ -9,9 +9,15 @@ import (
 	duckdb "github.com/duckdb/duckdb-go/v2"
 )
 
-// DetailDays is the longest that flow detail and its minute summaries can be
-// kept (the retention-days setting is 2 or this); the disk guard removes the
+// RecordDays is how long the flow records (the detail behind the Records
+// page and the 48-hour TOP) are kept, at most: the disk guard removes the
 // oldest early when space runs short.
+const RecordDays = 2
+
+// DetailDays is the longest that the summaries (the minute and hourly totals
+// behind the charts and the History rankings) can be kept: the
+// retention-days setting is 2 or this. They are small, so the disk guard
+// leaves them.
 const DetailDays = 5
 
 const retentionPolicyKey = "flow_retention_policy"
@@ -95,7 +101,7 @@ func (s *Store) authorizeOpen(existed bool) error {
 		}
 	}
 	if old := meta[retentionPolicyKey]; existed && old != s.policy() && !s.lengthens(old) && !s.opt.AcceptRetentionChange {
-		return fmt.Errorf("existing database has not accepted the rolling %d-day flow retention policy; restart with -accept-48h-retention (the flag keeps its name) to permanently delete flow records and flow aggregates older than %d days (not accounts, configuration, or unrelated legacy business data); back up the data directory first", s.opt.RawDays, s.opt.RawDays)
+		return fmt.Errorf("existing database has not accepted the rolling %d-day flow retention policy; restart with -accept-48h-retention (the flag keeps its name) to permanently delete flow records older than %d days and flow aggregates older than %d days (not accounts, configuration, or unrelated legacy business data); back up the data directory first", s.opt.RawDays, s.opt.RawDays, s.opt.RollupDays)
 	}
 	return nil
 }
@@ -160,7 +166,7 @@ func (s *Store) Retain(now time.Time) (err error) {
 		}
 	}
 	s.logHistory(now, rollCut) // the hourly totals, before r_ts is cut
-	rawCut, rollCut = s.guardCuts(now, rawCut, rollCut)
+	rawCut = s.guardCut(now, rawCut)
 	// Read the catalog, not the filtered cache: a prior failed unlink/catalog
 	// operation must remain visible to the next cleanup attempt.
 	rows, err := s.DB.Query("SELECT path,min_ts,max_ts FROM segments WHERE min_ts < ?", rawCut)

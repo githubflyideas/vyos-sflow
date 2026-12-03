@@ -23,12 +23,12 @@ function payloads() {
   const names = ['https', 'quic', 'dns', 'ssh', 'other'];
   const series = {times, names, values: names.map((_, k) => times.map((_, i) => Math.round(5e7 / (k + 1) * (1 + Math.sin(i / 6 + k))))), settled_to: now - 2 * step, data_from: times[0]};
   const h0 = new Date(); h0.setMinutes(0, 0, 0);
-  const hours = Array.from({length: 98 * 24}, (_, i) => h0.getTime() - (98 * 24 - i) * 36e5);
+  const hours = Array.from({length: 120 * 24}, (_, i) => h0.getTime() - (120 * 24 - i) * 36e5);
   const history = {step: 3600, times: hours, names, values: names.map((_, k) => hours.map((_, i) => i > 900 && i < 930 ? null : Math.round(4e9 / (k + 1) * (1.2 + Math.sin(i / 3.8 + k)))))};
   const stream = {enforced: false, configured: false, agent: '', sub_agent: 0, rejected_streams: 0};
   const ifaces = [1, 2, 3, 4].map(i => ({exporter: '192.0.2.1', ifindex: i, speed: 1e9, dev_in_bps: 2e8 * i, dev_out_bps: 1e8 * i, est_in_bps: 1.9e8 * i, est_out_bps: 1.05e8 * i, seconds: 300}));
   return {
-    '/api/status': {stream, version: 'layout-fixture', now, records_per_sec: 15.7, dropped: 0, counter_samples: 1234, dropped_counters: 0, write_errors: 0, disk_bytes: 123456789, disk_free: 9876543210, disk_need: -1, retention_days: 5, source_warnings: 1},
+    '/api/status': {stream, version: 'layout-fixture', now, records_per_sec: 15.7, dropped: 0, counter_samples: 1234, dropped_counters: 0, write_errors: 0, disk_bytes: 123456789, disk_free: 9876543210, disk_need: -1, retention_days: 2, history_days: 5, source_warnings: 1},
     '/api/me': {user: 'fixture-admin', admin: true, must_change: false, fixed: false},
     '/api/users': {users: [{user: 'fixture-admin', admin: true}]},
     '/api/cleanup': {hot_rows: 100, segment_rows: 2000, disk_bytes: 123456789, oldest: now - 864e5, exporters: [{exporter: '192.0.2.1', rows: 100, wire: 1e9, last: now}]},
