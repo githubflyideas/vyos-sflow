@@ -1,12 +1,20 @@
 # Changelog
 
-## 1.3.7
+## 1.4.1
+
+- **Small VyOS devices should stay on 1.3.7.** This version keeps up to 5 days of flow detail and adds a History page, which takes more disk than 48 hours; how much depends on the traffic and the router's sampling rate. A small or low-storage VyOS box is better served by 1.3.7 (48 hours of detail), which has everything else here. A database that has run on this version needs `-accept-48h-retention` to go back to 48 hours.
+- Flow detail is kept up to 5 days instead of 48 hours. A database written under 48 hours moves to 5 days on its own, as keeping longer deletes nothing; only shortening needs `-accept-48h-retention`. The History page's 3, 4 and 5 day chart draws on it; the other pages still show up to 48 hours.
+- The disk is guarded: how much detail takes depends on the traffic and on the router's sampling rate, so when the file system holding the data has less than a tenth free (counted as at least 1 GB and at most 5 GB), the oldest flow detail is removed early, never the last hour. The collection status shows how far detail goes back, in red with the reason when it was cut short.
+- A History page: traffic by port service over the last 3, 4 or 5 days, and over the last 98 days one point an hour, stacked like the overview. One total per hour and port service is kept for 100 days; flow detail, hosts and clients are not. An hour with nothing recorded is left blank. The main range bar stays at 15 minutes to 48 hours.
+- Clearing all flow data on the cleanup page clears the hourly totals as well.
+
+## 1.4.1
 
 - TOP can rank traffic by AS number, next to host, application and protocol. The AS is the one the router reports for the external end of a flow in its sFlow export, so it needs a router that has BGP routes; without them the list stays empty. Only the number is shown.
 - The extended_gateway AS path is read in full. A path longer than 64 ASes in one segment no longer shifts the reading of the rest of the record.
 - The hourly Pages deploy waits a minute and retries once after a transient GitHub error.
 
-## 1.3.7
+## 1.3.6
 
 - vyos-sflow now ships as an official container image on the GitHub Container Registry (`ghcr.io/githubflyideas/vyos-sflow`): the same static Linux amd64 binary, with accounts and history in a data volume. See "Run with Docker" in the README.
 

@@ -413,7 +413,7 @@ func bucketCount(start, to time.Time, step time.Duration) int {
 // are still drawn minute by minute: in 5-minute buckets a burst of a few
 // minutes was averaged down to well below what the interface carried.
 func StepFor(span time.Duration) time.Duration {
-	for _, s := range []time.Duration{time.Minute, 5 * time.Minute, 15 * time.Minute, time.Hour, 3 * time.Hour, 6 * time.Hour, 24 * time.Hour} {
+	for _, s := range []time.Duration{time.Minute, 5 * time.Minute, 15 * time.Minute, 30 * time.Minute, time.Hour, 3 * time.Hour, 6 * time.Hour, 24 * time.Hour} {
 		if span/s <= 360 {
 			return s
 		}

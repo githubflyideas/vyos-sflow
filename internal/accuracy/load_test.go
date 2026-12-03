@@ -217,7 +217,7 @@ func TestLoadQueries(t *testing.T) {
 	}
 	full := store.Query{From: end.Add(-24 * time.Hour), To: end}
 	last1h := store.Query{From: end.Add(-time.Hour), To: end}
-	host := []store.Filter{{Field: "ip", Value: "10.1.3.7"}}
+	host := []store.Filter{{Field: "ip", Value: "10.1.4.1"}}
 	timeIt("24h totals (rollup)", func() error { _, e := st.Totals(full); return e })
 	timeIt("24h series by app (rollup)", func() error { _, e := st.SeriesByApp(full, 6); return e })
 	timeIt("24h top 66 clients (rollup)", func() error { _, e := st.TopN(full, "host", 66); return e })

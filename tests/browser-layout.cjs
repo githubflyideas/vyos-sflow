@@ -15,13 +15,16 @@ const axeSource = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'
 const LANGS = ['en', 'zh', 'hi', 'es', 'ar', 'fr', 'bn', 'pt', 'ru', 'id', 'ur', 'de', 'ja', 'vi', 'ko'];
 const WIDTHS = [320, 390, 768, 1280, 1366, 1920, 2560];
 const THEMES = ['light', 'gray', 'slate', 'navy', 'black'];
-const NAV = ['overview', 'topn', 'records', 'sources', 'cleanup', 'help'];
+const NAV = ['overview', 'topn', 'records', 'history', 'sources', 'cleanup', 'help'];
 const catalog = l => JSON.parse(fs.readFileSync(path.join(root, 'i18n', l + '.json'), 'utf8'));
 
 function payloads() {
   const now = Date.now(), step = 60000, n = 60, times = Array.from({length: n}, (_, i) => now - (n - i) * step);
   const names = ['https', 'quic', 'dns', 'ssh', 'other'];
   const series = {times, names, values: names.map((_, k) => times.map((_, i) => Math.round(5e7 / (k + 1) * (1 + Math.sin(i / 6 + k))))), settled_to: now - 2 * step, data_from: times[0]};
+  const h0 = new Date(); h0.setMinutes(0, 0, 0);
+  const hours = Array.from({length: 98 * 24}, (_, i) => h0.getTime() - (98 * 24 - i) * 36e5);
+  const history = {step: 3600, times: hours, names, values: names.map((_, k) => hours.map((_, i) => i > 900 && i < 930 ? null : Math.round(4e9 / (k + 1) * (1.2 + Math.sin(i / 3.8 + k)))))};
   const stream = {enforced: false, configured: false, agent: '', sub_agent: 0, rejected_streams: 0};
   const ifaces = [1, 2, 3, 4].map(i => ({exporter: '192.0.2.1', ifindex: i, speed: 1e9, dev_in_bps: 2e8 * i, dev_out_bps: 1e8 * i, est_in_bps: 1.9e8 * i, est_out_bps: 1.05e8 * i, seconds: 300}));
   return {
@@ -31,6 +34,7 @@ function payloads() {
     '/api/cleanup': {hot_rows: 100, segment_rows: 2000, disk_bytes: 123456789, oldest: now - 864e5, exporters: [{exporter: '192.0.2.1', rows: 100, wire: 1e9, last: now}]},
     '/api/overview': {totals: {wire: 9.8e11, pkts: 7.7e8, flows: 123456}, now_bps: 3.2e8, series, dir_series: series, dir_iface: '192.0.2.1/2'},
     '/api/series': series,
+    '/api/history': history,
     '/api/topn': {rows: Array.from({length: 12}, (_, i) => ({key: '203.0.113.' + i, wire: 1e9 / (i + 1), pkts: 1e6, flows: 100}))},
     '/api/records': {rows: Array.from({length: 20}, (_, i) => ({ts: now - i * 1000, client: '192.0.2.' + i, cport: 50000 + i, server: '203.0.113.9', port: 443, proto: 6, app: 'https', wire: 1500 * i, pkts: i, in_if: 1, out_if: 2, mult: 1000})), from: new Date(now - 3600e3).toISOString(), to: new Date(now).toISOString(), limit: 500, more: false},
     '/api/sources': {stream, sources: [{exporter: '192.0.2.1', proto: 'sFlow v5', rec_per_sec: 12.5, sampling: '1:1000', effective: 1000, lost_pct: 0.1, status: 'ok', issues: []}, {exporter: '198.51.100.7', proto: 'sFlow v5', rec_per_sec: 3.2, sampling: '1:2000', lost_pct: 2.4, status: 'warn', issues: ['loss']}], listeners: [{addr: '0.0.0.0:6343', proto: 'sflow', packets: 9999}], stale: [], ifaces},
@@ -185,7 +189,7 @@ function payloads() {
     console.log('ok   device information is the last section of the overview');
 
     // 6. axe-core WCAG 2.1 AA: every page x 5 themes x 5 languages, plus sign-in
-    const PAGES = ['overview', 'topn', 'records', 'sources', 'cleanup', 'account', 'help'];
+    const PAGES = ['overview', 'topn', 'records', 'history', 'sources', 'cleanup', 'account', 'help'];
     const found = [];
     let runs = 0;
     const scan = async (page, where) => {

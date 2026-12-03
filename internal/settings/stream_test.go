@@ -14,7 +14,7 @@ func TestNoIdentityParameters(t *testing.T) {
 	if err != nil || c.Data != "/config/existing" || !c.Accept48hRetention {
 		t.Fatalf("legacy environment: %+v %v", c, err)
 	}
-	for _, days := range []string{"1", "3", "3650"} {
+	for _, days := range []string{"1", "2", "3", "3650"} {
 		if _, err := Parse([]string{"-retention-days", days}, empty); err == nil {
 			t.Errorf("accepted retention %s", days)
 		}

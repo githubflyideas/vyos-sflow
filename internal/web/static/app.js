@@ -103,13 +103,17 @@ const COLORS = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)',
 const color = (i, key) => key === '__other__' || i >= COLORS.length ? OTHER : COLORS[i];
 const OTHER = 'var(--other)';
 const appLabel = a => a === '__other__' ? t('other') : a;
+// a chart over months is a chart of days: no times of day in it
+const LONG = 60 * 864e5;
 function fmtTime(ms, span) {
   const d = new Date(ms);
+  if (span > LONG) return new Intl.DateTimeFormat(LANG, {year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short'}).format(d);
   if (span > 36 * 3600e3) return new Intl.DateTimeFormat(LANG, {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'}).format(d);
   return new Intl.DateTimeFormat(LANG, {hour: '2-digit', minute: '2-digit'}).format(d);
 }
 function fmtAxisTime(ms, span) {
   const d = new Date(ms);
+  if (span > LONG) return new Intl.DateTimeFormat(LANG, {month: 'short'}).format(d);
   if (span > 36 * 3600e3) return new Intl.DateTimeFormat(LANG, {month: 'numeric', day: 'numeric'}).format(d);
   return new Intl.DateTimeFormat(LANG, {hour: '2-digit', minute: '2-digit'}).format(d);
 }
@@ -162,7 +166,7 @@ const status = (kind, text) => `<span class="st ${kind}">${ICON[kind]}${esc(text
 const bar = (x, max, col) => `<div class="sb"><span style="width:${Math.max(1.5, max > 0 ? x / max * 100 : 0)}%${col ? ';background:' + col : ''}"></span></div>`;
 
 
-const VIEWS = ['overview', 'topn', 'records', 'sources', 'account', 'cleanup', 'help'];
+const VIEWS = ['overview', 'topn', 'records', 'history', 'sources', 'account', 'cleanup', 'help'];
 const DIMS = ['host', 'app', 'proto', 'as'];
 const RANGES = ['15m', '30m', '1h', '6h', '12h', '24h', '48h'];
 // the buttons say M, H, D: short in every language; the full name in the
@@ -235,6 +239,14 @@ function niceMax(m) {
 // axis: the smallest interval that gives at most max labels.
 function axisTicks(from, to, max, span) {
   const M = 6e4, D = 864e5;
+  // over months: the first of a month, every one, two or three months
+  if (span > LONG) {
+    const out = [], d = new Date(from);
+    d.setHours(0, 0, 0, 0); d.setDate(1); if (d.getTime() < from) d.setMonth(d.getMonth() + 1);
+    const every = [1, 2, 3].find(k => (to - from) / (k * 30.4 * D) <= max) || 3;
+    for (; d.getTime() <= to && out.length < 50; d.setMonth(d.getMonth() + every)) out.push(d.getTime());
+    return out;
+  }
   const iv = [M, 2 * M, 5 * M, 10 * M, 15 * M, 30 * M, 60 * M, 120 * M, 180 * M, 360 * M, 720 * M, D, 2 * D, 5 * D, 7 * D, 10 * D, 15 * D];
   const fine = span > 36 * 3600e3 ? iv.filter(v => v >= D) : iv; // day labels only once a day
   const I = fine.find(v => (to - from) / v <= max) || fine[fine.length - 1];
@@ -251,7 +263,10 @@ function axisTicks(from, to, max, span) {
 // dataFrom is when the stored data begins: the buckets that end before it
 // are left out (a gap), not drawn as traffic of zero. Lines marked keep
 // (a baseline from another day, device counters) are not cut.
-function tsChart(el, {times, areas = [], lines = [], fmtY = fmtAxisBps, fmtV = fmtBps, settledTo = 0, dataFrom = 0, empty = ''}) {
+// edges: the thin surface-coloured line between stacked layers; a chart of
+// hundreds of narrow points turns to mud with it on a phone, so it can go.
+// tipTime, when given, writes the time at the head of the tooltip (HTML).
+function tsChart(el, {times, areas = [], lines = [], fmtY = fmtAxisBps, fmtV = fmtBps, settledTo = 0, dataFrom = 0, empty = '', edges = true, tipTime = null}) {
   const stepMs = times && times.length > 1 ? times[1] - times[0] : 0;
   if (dataFrom && times) {
     const cut = d => (d || []).map((v, i) => times[i] + stepMs <= dataFrom ? null : v);
@@ -301,7 +316,7 @@ function tsChart(el, {times, areas = [], lines = [], fmtY = fmtAxisBps, fmtV = f
       };
       for (let i = 0; i < stackTo; i++) { if (cum[k][i] == null) flush(); else seg.push(i); }
       flush();
-      s += `<path d="${paths}" fill="${a.color}" fill-opacity=".88" stroke="var(--surface)" stroke-width="1"/>`;
+      s += `<path d="${paths}" fill="${a.color}" fill-opacity=".88"${edges ? ' stroke="var(--surface)" stroke-width="1"' : ''}/>`;
     });
     lines.forEach(l => {
       let d = '', pen = false, area = '', seg = [];
@@ -340,7 +355,7 @@ function tsChart(el, {times, areas = [], lines = [], fmtY = fmtAxisBps, fmtV = f
       let fx = (e.clientX - r.left - L) / (W - L - R); if (rtl) fx = (W - R - (e.clientX - r.left)) / (W - L - R);
       const i = Math.max(0, Math.min(n - 1, Math.round(fx * (n - 1))));
       xh.setAttribute('x1', x(i)); xh.setAttribute('x2', x(i)); xh.style.display = '';
-      let h = `<div class="t">${fmtTime(times[i], span)}${settledTo && times[i] + (n > 1 ? times[1] - times[0] : 0) > settledTo ? ` <span class="muted">· ${esc(t('ch.unsettled'))}</span>` : ''}</div>`, tot = 0, any = false;
+      let h = `<div class="t">${tipTime ? tipTime(times[i]) : fmtTime(times[i], span)}${settledTo && times[i] + (n > 1 ? times[1] - times[0] : 0) > settledTo ? ` <span class="muted">· ${esc(t('ch.unsettled'))}</span>` : ''}</div>`, tot = 0, any = false;
       [...areas].reverse().forEach(a => { const v = a.data[i]; if (v == null || v < 0) return; any = true; tot += v; h += `<div class="r"><span><i style="background:${a.color}"></i>${esc(a.name)}</span><b>${fmtV(v)}</b></div>`; });
       if (any && areas.length > 1) h += `<div class="r tot"><span>${t('total')}</span><span>${fmtV(tot)}</span></div>`;
       lines.forEach(l => { const v = l.data[i]; if (v == null || v < 0) return; h += `<div class="r"><span><i style="background:${l.color}"></i>${esc(l.name)}</span><b>${fmtV(v)}</b></div>`; });
@@ -501,6 +516,52 @@ const icState = r => {
  const off = [[r.est_in_bps, r.dev_in_bps], [r.est_out_bps, r.dev_out_bps]].some(([e, d]) => d > 0 && Math.abs(e / d - 1) > 0.2);
  return off ? ['warn', t('ov.if_off')] : ['', t('ov.if_ok')];
 };
+// The History page: the last days of detail, and fourteen weeks of hourly
+// totals. Neither takes the range bar or the filters.
+let histDays = '3d';
+views.history = async el => {
+ el.innerHTML = `<div class="grid">
+ <div class="panel c12"><div class="ph"><h2>${esc(t('hi.days_title'))}</h2><span class="sub">${esc(t('hi.days_sub'))}</span>
+  <div class="tools" style="margin-inline-start:auto"><div class="seg" role="group">${['3d', '4d', '5d'].map(r =>
+   `<button data-hd="${r}" aria-pressed="${histDays === r}" title="${esc(t('range.' + r))}">${r.toUpperCase()}</button>`).join('')}</div></div></div>
+  <div class="chart" id="chDays"></div></div>
+ ${panel('c12', esc(t('hi.weeks_title')), esc(t('hi.weeks_sub')), '<div class="chart" id="chWeeks"></div>')}</div>`;
+ el.querySelectorAll('[data-hd]').forEach(b => b.onclick = () => { histDays = b.dataset.hd; render(true); });
+ const [days] = await Promise.all([api('series', {range: histDays, by: 'app'}, []), drawWeeks($('#chWeeks'))]);
+ drawSeries($('#chDays'), days);
+};
+// The 98-day chart. It changes once an hour, so it is fetched at most every
+// ten minutes. One point an hour is 2,352 points; where the chart is too
+// narrow to give each a pixel, hours are taken in groups and each group is
+// drawn as its busiest hour, so a one-hour spike stays a spike.
+let weeksData = null, weeksAt = 0;
+async function drawWeeks(el) {
+ if (!el) return;
+ if (!weeksData || Date.now() - weeksAt > 6e5) {
+  try {
+   const r = await fetch('/api/history');
+   if (r.ok) { weeksData = await r.json(); weeksAt = Date.now(); }
+  } catch (e) { /* the page stands without it */ }
+ }
+ if (!el.isConnected) return;
+ const h = weeksData || {}, times = h.times || [], vals = h.values || [], n = times.length;
+ const k = Math.max(1, Math.ceil(n / Math.max(1, (el.clientWidth - 60) / 1.5)));
+ const gt = [], gv = vals.map(() => []), peak = new Map(), H = 36e5;
+ for (let g = 0; g < n; g += k) {
+  let best = -1, bi = -1;
+  for (let i = g; i < Math.min(n, g + k); i++) {
+   let s = 0, any = false;
+   for (const v of vals) if (v[i] != null) { s += v[i]; any = true; }
+   if (any && s > best) { best = s; bi = i; }
+  }
+  gt.push(times[g]);
+  vals.forEach((v, j) => gv[j].push(bi < 0 ? null : v[bi] * 8 / 3600));
+  if (k > 1 && bi >= 0) peak.set(times[g], times[bi]);
+ }
+ const hourTip = ms => new Intl.DateTimeFormat(LANG, {weekday: 'short', year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'}).format(new Date(ms));
+ tsChart(el, {times: gt, areas: (h.names || []).map((nm, i) => ({name: appLabel(nm), color: color(i, nm), data: gv[i]})), edges: false, empty: t('hi.weeks_empty'),
+  tipTime: ms => peak.has(ms) ? `${esc(hourTip(peak.get(ms)))} <span class="muted">· ${esc(t('hi.peak'))}</span>` : esc(hourTip(ms))});
+}
 views.overview = async el => {
  const [d, src] = await Promise.all([api('overview', state.od ? {dir: state.od} : {}), api('sources').catch(() => ({}))]);
  const total = d.totals || {}, devs = src.sources || [], ifs = (src.ifaces || []).slice().sort((a, b) => (b.speed ? (b.dev_in_bps + b.dev_out_bps) / b.speed : 0) - (a.speed ? (a.dev_in_bps + a.dev_out_bps) / a.speed : 0));
@@ -714,7 +775,7 @@ views.account = async (el) => {
     render();
   });
 };
-const NOBAR_VIEWS = new Set(['help', 'sources', 'cleanup', 'account']);
+const NOBAR_VIEWS = new Set(['help', 'sources', 'cleanup', 'account', 'history']);
 function renderBar() {
   const off = NOBAR_VIEWS.has(state.v);
   if (off) $('#range').hidden = true;
@@ -805,6 +866,17 @@ async function loadStatus() {
   } catch (e) {}
 }
 
+// How long flow detail actually goes back. The days kept are a ceiling:
+// the disk guard removes the oldest detail early when space runs short,
+// and then this row says so in red.
+function kept(s, it) {
+  if (!s.oldest || s.oldest <= 0) return '';
+  const h = Math.max(0, (s.now - s.oldest) / 36e5);
+  const v = h >= 48 ? t('self.days', {n: nf(h / 24, 1)}) : t('self.hours', {n: nf(h, 0)});
+  return s.guard_cut ? it(t('self.kept'), esc(v), `style="color:var(--crit)" title="${esc(t(s.disk_short ? 'self.guard_short' : 'self.guard'))}"`)
+    : it(t('self.kept'), esc(v));
+}
+
 let selfStatus = null;
 function fillSelf() {
   // the overview and the diagnostics page both have one; fill the one shown
@@ -820,6 +892,7 @@ function fillSelf() {
     ${it(t('self.write_errors'), nf(s.write_errors || 0))}
     ${it(t('self.disk'), fmtBytes(s.disk_bytes))}
     ${it(t('self.free'), fmtBytes(s.disk_free), `${s.disk_need > s.disk_free ? 'style="color:var(--crit)"' : ''} title="${esc(s.disk_need >= 0 ? t('self.need', {d: nf(s.retention_days), n: fmtBytes(s.disk_need)}) : t('self.need_later', {d: nf(s.retention_days)}))}"`)}
+    ${kept(s, it)}
     ${s.write_errors ? it('!', nf(s.write_errors), `style="color:var(--crit)" title="${esc(s.last_error)}"`) : ''}`;
   for (const el of new Set([first, shown])) if (el) el.innerHTML = html;
 }
