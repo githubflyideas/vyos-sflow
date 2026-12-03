@@ -6,7 +6,7 @@ import (
 	"net/netip"
 )
 
-var version = "1.3.6"
+var version = "1.3.7"
 var commit = "unknown"
 
 func logStartup(scheme, addr, listen, data string) {

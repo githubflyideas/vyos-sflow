@@ -599,7 +599,8 @@
         "client",
         "server",
         "app",
-        "proto"
+        "proto",
+        "as"
        ]
       }
      },

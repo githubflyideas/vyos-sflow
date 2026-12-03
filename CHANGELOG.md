@@ -1,6 +1,12 @@
 # Changelog
 
-## 1.3.6
+## 1.3.7
+
+- TOP can rank traffic by AS number, next to host, application and protocol. The AS is the one the router reports for the external end of a flow in its sFlow export, so it needs a router that has BGP routes; without them the list stays empty. Only the number is shown.
+- The extended_gateway AS path is read in full. A path longer than 64 ASes in one segment no longer shifts the reading of the rest of the record.
+- The hourly Pages deploy waits a minute and retries once after a transient GitHub error.
+
+## 1.3.7
 
 - vyos-sflow now ships as an official container image on the GitHub Container Registry (`ghcr.io/githubflyideas/vyos-sflow`): the same static Linux amd64 binary, with accounts and history in a data volume. See "Run with Docker" in the README.
 

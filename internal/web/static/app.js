@@ -163,7 +163,7 @@ const bar = (x, max, col) => `<div class="sb"><span style="width:${Math.max(1.5,
 
 
 const VIEWS = ['overview', 'topn', 'records', 'sources', 'account', 'cleanup', 'help'];
-const DIMS = ['host', 'app', 'proto'];
+const DIMS = ['host', 'app', 'proto', 'as'];
 const RANGES = ['15m', '30m', '1h', '6h', '12h', '24h', '48h'];
 // the buttons say M, H, D: short in every language; the full name in the
 // viewer's language is the tooltip and what a screen reader says
@@ -479,7 +479,7 @@ views.help = async (el) => {
 
 // "exp/2196,exp/2204" as "exp / 2196 + 2204"
 const ifaceList = v => { const by = {}; for (const one of v.split(',')) { const i = one.lastIndexOf('/'); (by[one.slice(0, i)] ||= []).push(one.slice(i + 1)); } return Object.entries(by).map(([e, ix]) => e + ' / ' + ix.join(' + ')).join(', '); };
-const dimLabel = d => t(d === 'app' ? 'col.service' : d === 'host' ? 'kpi.hosts' : 'col.proto');
+const dimLabel = d => t(d === 'app' ? 'col.service' : d === 'host' ? 'kpi.hosts' : d === 'as' ? 'col.asn' : 'col.proto');
 function drawSeries(el, series) {
  series = series || {times: [], names: [], values: []};
  tsChart(el, {times: series.times || [], areas: (series.names || []).map((n,i) => ({name: appLabel(n), color: color(i,n), data: series.values[i]})), settledTo: series.settled_to, dataFrom: series.data_from});
@@ -545,7 +545,7 @@ async function topTable(el, dim) {
  const d = await api('topn', {dim, limit: 66}), rows = d.rows || [];
  el.innerHTML = `<div class="grid"><div class="c12">${modeSeg()}</div>` + panel('c12', t('nav.topn'), '', `<label>${t('nav.topn')} <select id="topDim">${DIMS.map(k => `<option value="${k}" ${dim === k ? 'selected' : ''}>${dimLabel(k)}</option>`).join('')}</select></label>
  <table><thead><tr><th>${dimLabel(dim)}</th><th>${t('col.traffic')}</th><th>${t('col.pkts')}</th><th>${t('col.flows')}</th></tr></thead><tbody>
- ${rows.map(r => `<tr><td>${dim === 'proto' ? esc(proto(r.key)) : dim === 'app' ? esc(r.key) : ipCell(r.key)}</td><td>${fmtBytes(r.wire)}</td><td>${nf(r.pkts || 0)}</td><td>${nf(r.flows || 0)}</td></tr>`).join('') || `<tr><td colspan="4" class="empty">${emptyText()}</td></tr>`}</tbody></table>`) + '</div>';
+ ${rows.map(r => `<tr><td>${dim === 'proto' ? esc(proto(r.key)) : dim === 'app' ? esc(r.key) : dim === 'as' ? 'AS' + esc(r.key) : ipCell(r.key)}</td><td>${fmtBytes(r.wire)}</td><td>${nf(r.pkts || 0)}</td><td>${nf(r.flows || 0)}</td></tr>`).join('') || `<tr><td colspan="4" class="empty">${emptyText()}</td></tr>`}</tbody></table>`) + '</div>';
  $('#topDim').onchange = e => { state.dim = e.target.value; render(true); };
  bindMode(el);
 }
