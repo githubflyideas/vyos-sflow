@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.1
 
 - The History page ranks the last 3, 4 or 5 days by host, application, protocol or AS number, with three buttons and nothing else, when `retention-days 5` is set. The rankings are built from hourly totals, so they are quick and light on a small box, and no filter applies. The TOP page stays capped at 48 hours; asking it for more is refused.
 - The 3/4/5-day stacked chart is gone; the long chart now shows 120 days (kept 125).
