@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.3
 
 - The History page's day-by-day rankings now look like the TOP page's: hosts are the two lists, clients and servers, 33 each, with the rank; application, protocol and AS are its table, up to 66. They were one merged list of ten. Clients and servers can now be ranked from the hourly totals.
 
