@@ -15,7 +15,7 @@ Local sFlow traffic analysis for VyOS and Linux. View bandwidth, top talkers and
 | --- | --- |
 | Web | Bandwidth, interface traffic from the device’s own counters, client/server rankings and flow records; five themes from light to dark |
 | TUI | One command for a temporary view over SSH |
-| History | The latest 48 hours, stored with DuckDB™ |
+| History | Flow detail for up to 5 days (less when the disk runs short), hourly totals by port service for 100 days, stored with DuckDB™ |
 | UI text | 15 interface languages |
 | Build | Linux amd64, including VyOS |
 
@@ -42,11 +42,11 @@ exit
 In a writable directory on the router:
 
 ```sh
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.3.7/vyos-sflow-1.3.7-linux-amd64.tar.gz &&
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.3.7/SHA256SUMS &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.4.1/vyos-sflow-1.4.1-linux-amd64.tar.gz &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.4.1/SHA256SUMS &&
 sha256sum --ignore-missing -c SHA256SUMS &&
-tar -xzf vyos-sflow-1.3.7-linux-amd64.tar.gz &&
-cd vyos-sflow-1.3.7-linux-amd64 &&
+tar -xzf vyos-sflow-1.4.1-linux-amd64.tar.gz &&
+cd vyos-sflow-1.4.1-linux-amd64 &&
 ./vyos-sflow serve
 ```
 
@@ -73,7 +73,7 @@ docker run -d --name vyos-sflow \
   ghcr.io/githubflyideas/vyos-sflow:latest
 ```
 
-Open `http://HOST_IP:8066` and sign in as `admin` with the password you set. The password needs at least 12 characters and only applies to a fresh volume; an existing volume keeps its accounts. Point any sFlow exporter at UDP 6343 on the host. The database is embedded in the data volume, so there is no separate database server to install or run. Pin a release instead of `latest` if you prefer, for example `ghcr.io/githubflyideas/vyos-sflow:1.3.7`.
+Open `http://HOST_IP:8066` and sign in as `admin` with the password you set. The password needs at least 12 characters and only applies to a fresh volume; an existing volume keeps its accounts. Point any sFlow exporter at UDP 6343 on the host. The database is embedded in the data volume, so there is no separate database server to install or run. Pin a release instead of `latest` if you prefer, for example `ghcr.io/githubflyideas/vyos-sflow:1.4.1`.
 
 ## Temporary terminal view (TUI)
 

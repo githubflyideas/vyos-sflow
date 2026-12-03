@@ -428,7 +428,10 @@
         "1h",
         "6h",
         "24h",
-        "48h"
+        "48h",
+        "3d",
+        "4d",
+        "5d"
        ]
       }
      },
@@ -436,7 +439,7 @@
       "name": "from",
       "in": "query",
       "required": false,
-      "description": "Start, Unix milliseconds; with to, a period within the last 48 hours.",
+      "description": "Start, Unix milliseconds; with to, a period within the last 5 days.",
       "schema": {
        "type": "integer"
       }
@@ -535,7 +538,10 @@
         "1h",
         "6h",
         "24h",
-        "48h"
+        "48h",
+        "3d",
+        "4d",
+        "5d"
        ]
       }
      },
@@ -543,7 +549,7 @@
       "name": "from",
       "in": "query",
       "required": false,
-      "description": "Start, Unix milliseconds; with to, a period within the last 48 hours.",
+      "description": "Start, Unix milliseconds; with to, a period within the last 5 days.",
       "schema": {
        "type": "integer"
       }
@@ -682,7 +688,10 @@
         "1h",
         "6h",
         "24h",
-        "48h"
+        "48h",
+        "3d",
+        "4d",
+        "5d"
        ]
       }
      },
@@ -690,7 +699,7 @@
       "name": "from",
       "in": "query",
       "required": false,
-      "description": "Start, Unix milliseconds; with to, a period within the last 48 hours.",
+      "description": "Start, Unix milliseconds; with to, a period within the last 5 days.",
       "schema": {
        "type": "integer"
       }
@@ -795,6 +804,34 @@
     }
    }
   },
+  "/history": {
+   "get": {
+    "summary": "The History page's fixed chart: wire bytes per hour by application for the 98 days (2,352 hours) before the current hour, the 8 largest applications of the period and the rest as __other__. An hour with nothing recorded is null.",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "The hours: step (3600), times (Unix milliseconds, the start of each hour), names, values ([series][hour] bytes or null).",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/records": {
    "get": {
     "summary": "The newest flow records, a page at a time.",
@@ -812,7 +849,10 @@
         "1h",
         "6h",
         "24h",
-        "48h"
+        "48h",
+        "3d",
+        "4d",
+        "5d"
        ]
       }
      },
@@ -820,7 +860,7 @@
       "name": "from",
       "in": "query",
       "required": false,
-      "description": "Start, Unix milliseconds; with to, a period within the last 48 hours.",
+      "description": "Start, Unix milliseconds; with to, a period within the last 5 days.",
       "schema": {
        "type": "integer"
       }

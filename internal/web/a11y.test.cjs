@@ -33,7 +33,7 @@ test('navigation labels are the full name on one line', () => {
   const dir = path.join(__dirname, 'static/i18n');
   for (const file of fs.readdirSync(dir).filter(f => f.endsWith('.json'))) {
     const code = file.slice(0, -5), cat = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
-    for (const k of ['overview', 'topn', 'records', 'sources', 'cleanup', 'help']) {
+    for (const k of ['overview', 'topn', 'records', 'history', 'sources', 'cleanup', 'help']) {
       const one = cat['nav.' + k];
       assert.ok(typeof one === 'string' && one.length > 0 && !one.includes('\n'), `${code} ${k}`);
     }

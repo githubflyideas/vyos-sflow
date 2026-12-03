@@ -9,12 +9,27 @@ import (
 	duckdb "github.com/duckdb/duckdb-go/v2"
 )
 
+// DetailDays is how long flow detail and its minute summaries are kept, at
+// most: the disk guard removes the oldest early when space runs short.
+const DetailDays = 5
+
 const retentionPolicyKey = "flow_retention_policy"
 const streamAgentKey = "flow_stream_agent"
 const streamSubAgentKey = "flow_stream_subagent"
 
 func (s *Store) policy() string {
 	return fmt.Sprintf("rolling-v1:raw=%d:rollup=%d", s.opt.RawDays, s.opt.RollupDays)
+}
+
+// lengthens reports whether the recorded policy keeps no longer than this
+// store will: then opening under this one deletes nothing that the
+// recorded one would have kept, and needs no consent.
+func (s *Store) lengthens(recorded string) bool {
+	var raw, roll int
+	if n, err := fmt.Sscanf(recorded, "rolling-v1:raw=%d:rollup=%d", &raw, &roll); err != nil || n != 2 {
+		return false
+	}
+	return raw > 0 && roll > 0 && raw <= s.opt.RawDays && roll <= s.opt.RollupDays
 }
 
 // authorizeOpen performs only reads: neither schema migrations nor retention may
@@ -64,7 +79,7 @@ func (s *Store) authorizeOpen(existed bool) error {
 				return fmt.Errorf("single-stream identity does not match this database; use a new data directory for a different agent or subagent (existing history was not changed)")
 			}
 		} else {
-			for _, table := range []string{"hot", "segments", "r_ts", "r_host", "r_dim"} {
+			for _, table := range []string{"hot", "segments", "r_ts", "r_host", "r_dim", "r_hour"} {
 				if !tables[table] {
 					continue
 				}
@@ -78,8 +93,8 @@ func (s *Store) authorizeOpen(existed bool) error {
 			}
 		}
 	}
-	if existed && meta[retentionPolicyKey] != s.policy() && !s.opt.AcceptRetentionChange {
-		return fmt.Errorf("existing database has not accepted the rolling 48-hour flow retention policy; restart with -accept-48h-retention to permanently delete flow records and flow aggregates older than 48 hours (not accounts, configuration, or unrelated legacy business data); back up the data directory first")
+	if old := meta[retentionPolicyKey]; existed && old != s.policy() && !s.lengthens(old) && !s.opt.AcceptRetentionChange {
+		return fmt.Errorf("existing database has not accepted the rolling %d-day flow retention policy; restart with -accept-48h-retention (the flag keeps its name) to permanently delete flow records and flow aggregates older than %d days (not accounts, configuration, or unrelated legacy business data); back up the data directory first", s.opt.RawDays, s.opt.RawDays)
 	}
 	return nil
 }
@@ -143,6 +158,8 @@ func (s *Store) Retain(now time.Time) (err error) {
 			return fmt.Errorf("retain: flush: %w", err)
 		}
 	}
+	s.logHistory(now, rollCut) // the hourly totals, before r_ts is cut
+	rawCut, rollCut = s.guardCuts(now, rawCut, rollCut)
 	// Read the catalog, not the filtered cache: a prior failed unlink/catalog
 	// operation must remain visible to the next cleanup attempt.
 	rows, err := s.DB.Query("SELECT path,min_ts,max_ts FROM segments WHERE min_ts < ?", rawCut)

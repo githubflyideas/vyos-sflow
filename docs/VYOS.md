@@ -9,10 +9,10 @@ Start with the README's direct-execution steps. `./vyos-sflow serve` creates `./
 Use the optional offline installer on Linux amd64 with systemd, Bash, curl, administrator access and standard file/account utilities:
 
 ```sh
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.3.7/vyos-sflow-1.3.7-linux-amd64.run &&
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.3.7/SHA256SUMS &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.4.1/vyos-sflow-1.4.1-linux-amd64.run &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.4.1/SHA256SUMS &&
 sha256sum --ignore-missing -c SHA256SUMS &&
-sudo bash vyos-sflow-1.3.7-linux-amd64.run
+sudo bash vyos-sflow-1.4.1-linux-amd64.run
 ```
 
 Confirm with `y`. The installer enables the service and checks readiness. It does not configure native sampling or firewall rules. On a separate Linux host, configure the router to send sFlow to that host's address, UDP `6343`.
@@ -28,7 +28,7 @@ docker run -d --name vyos-sflow \
   -p 8066:8066 -p 6343:6343/udp \
   -v vyos-sflow-data:/data \
   -e VYOS_SFLOW_PASSWORD='choose-a-password' \
-  ghcr.io/githubflyideas/vyos-sflow:1.3.7
+  ghcr.io/githubflyideas/vyos-sflow:1.4.1
 ```
 
 The named volume holds the data directory (`/data` in the container): accounts and the embedded DuckDB history. There is no separate database server to install or run. `VYOS_SFLOW_PASSWORD` sets the initial `admin` password on a fresh volume only and needs at least 12 characters; existing volumes keep their accounts. Point any sFlow exporter at the host's UDP 6343. The other `VYOS_SFLOW_*` variables work as container environment variables, and flags appended after the image name override the built-in `serve` defaults.
@@ -86,7 +86,7 @@ sudo systemctl start vyos-sflow.service
 
 Existing accounts and configuration remain intact. Legacy sender-selection environment variables are ignored; restrict network access using listener addresses and firewall policy. Historical stream metadata is retained, not rewritten to label old records as new data.
 
-A database without the 48-hour retention policy needs explicit `VYOS_SFLOW_ACCEPT_48H_RETENTION=true` before older flow history may expire. Review and back up before enabling it; this is not permission to clear all history. Never delete data merely to bypass an upgrade warning.
+A database without a recorded retention policy, or with one longer than 5 days, needs explicit `VYOS_SFLOW_ACCEPT_48H_RETENTION=true` (the name is kept) before older flow history may expire; one recorded under 48 hours moves to 5 days without it, as nothing is deleted. Review and back up before enabling it; this is not permission to clear all history. Never delete data merely to bypass an upgrade warning.
 
 Binary replacement does not roll back database changes. Recovery after a VyOS image upgrade is not supported; plan OS changes separately.
 
