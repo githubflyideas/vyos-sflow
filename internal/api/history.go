@@ -11,7 +11,7 @@ import (
 
 const maxHistory = store.DetailDays * 24 * time.Hour
 
-var ranges = map[string]time.Duration{"5m": 5 * time.Minute, "15m": 15 * time.Minute, "30m": 30 * time.Minute, "1h": time.Hour, "6h": 6 * time.Hour, "12h": 12 * time.Hour, "24h": 24 * time.Hour, "48h": 48 * time.Hour, "3d": 72 * time.Hour, "4d": 96 * time.Hour, "5d": maxHistory}
+var ranges = map[string]time.Duration{"5m": 5 * time.Minute, "15m": 15 * time.Minute, "30m": 30 * time.Minute, "1h": time.Hour, "6h": 6 * time.Hour, "12h": 12 * time.Hour, "24h": 24 * time.Hour, "48h": 48 * time.Hour, "3d": 72 * time.Hour, "4d": 96 * time.Hour, "5d": 120 * time.Hour}
 
 // historyWindow bounds queries, not retention; no stored data is deleted.
 func historyWindow(v url.Values, now time.Time) (from, to time.Time, err error) {
@@ -41,7 +41,7 @@ func historyWindow(v url.Values, now time.Time) (from, to time.Time, err error) 
 		from = now.Add(-d)
 	}
 	if from.Before(now.Add(-maxHistory)) || to.After(now) || to.Sub(from) > maxHistory {
-		return from, to, errors.New("history must be within the last 5 days")
+		return from, to, errors.New("history must be within the last 6 days")
 	}
 	return
 }

@@ -151,6 +151,7 @@ func (s *Server) Handler() http.Handler {
 	api("GET /api/topn", s.data((*Server).topn))
 	api("GET /api/series", s.data((*Server).series))
 	api("GET /api/history", s.data((*Server).history))
+	api("GET /api/history/day", s.data((*Server).historyDay))
 	api("GET /api/records", s.data((*Server).records))
 	api("GET /api/sources", s.sources)
 	api("POST /api/resolve", s.resolve)

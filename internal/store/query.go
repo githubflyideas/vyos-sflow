@@ -37,6 +37,11 @@ type Query struct {
 	// large dependency for the hour that a range spanning a daylight-saving
 	// change would move one boundary by.
 	ZoneOffset time.Duration
+	// Summary asks for the hourly summaries and nothing else, however short
+	// the range: whole hours, no filters. It is for days past the flow
+	// records, which have nothing left; a range they cannot answer is an
+	// error, never a slow read of the records.
+	Summary bool
 }
 
 // localTrunc truncates t down to a multiple of step on the viewer's clock.
@@ -252,6 +257,9 @@ func (s *Store) TopNBy(q Query, dim string, limit int, by string, asc ...bool) (
 	direction := "DESC"
 	if len(asc) > 0 && asc[0] {
 		direction = "ASC"
+	}
+	if q.Summary && !s.rollupOK(q, false) {
+		return nil, fmt.Errorf("the hourly summaries answer whole hours without filters")
 	}
 	// The flow records go back 48 hours; beyond that only the hourly
 	// summaries have anything, and they answer whole hours without filters.

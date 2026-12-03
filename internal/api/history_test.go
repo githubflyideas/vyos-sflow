@@ -27,8 +27,9 @@ func TestHistoryWindow(t *testing.T) {
 		{fmt.Sprintf("from=%d&to=%d", now.Add(-48*time.Hour).UnixMilli(), now.UnixMilli()), 48 * time.Hour, false},
 		{fmt.Sprintf("from=%d&to=%d", now.UnixMilli(), now.Add(time.Hour).UnixMilli()), 0, true},
 		{fmt.Sprintf("from=%d&to=%d", now.Add(-5*24*time.Hour).UnixMilli(), now.UnixMilli()), 5 * 24 * time.Hour, false},
-		{fmt.Sprintf("from=%d&to=%d", now.Add(-5*24*time.Hour-time.Millisecond).UnixMilli(), now.Add(-time.Millisecond).UnixMilli()), 0, true},
-		{fmt.Sprintf("from=%d&to=%d", now.Add(-6*24*time.Hour).UnixMilli(), now.Add(-24*time.Hour).UnixMilli()), 0, true},
+		{fmt.Sprintf("from=%d&to=%d", now.Add(-6*24*time.Hour-time.Millisecond).UnixMilli(), now.Add(-time.Millisecond).UnixMilli()), 0, true},
+		{fmt.Sprintf("from=%d&to=%d", now.Add(-6*24*time.Hour).UnixMilli(), now.Add(-24*time.Hour).UnixMilli()), 5 * 24 * time.Hour, false},
+		{fmt.Sprintf("from=%d&to=%d", now.Add(-6*24*time.Hour).UnixMilli(), now.UnixMilli()), 6 * 24 * time.Hour, false},
 		{fmt.Sprintf("range=7d&from=%d&to=%d", now.Add(-time.Hour).UnixMilli(), now.UnixMilli()), 0, true},
 	} {
 		v, _ := url.ParseQuery(tc.q)
@@ -37,7 +38,7 @@ func TestHistoryWindow(t *testing.T) {
 			t.Errorf("%q err=%v want bad=%v", tc.q, err, tc.bad)
 			continue
 		}
-		if err == nil && (to.Sub(from) != tc.span || from.Before(now.Add(-5*24*time.Hour))) {
+		if err == nil && (to.Sub(from) != tc.span || from.Before(now.Add(-6*24*time.Hour))) {
 			t.Errorf("%q range %s..%s", tc.q, from, to)
 		}
 	}
