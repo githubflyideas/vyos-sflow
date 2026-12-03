@@ -12,12 +12,12 @@ func TestListenerDefaults(t *testing.T) {
 	}
 }
 func TestEnvironmentAndFlagPrecedence(t *testing.T) {
-	env := map[string]string{"VYOS_SFLOW_ADDR": "127.0.0.1:9999", "VYOS_SFLOW_LISTEN": "127.0.0.1:9998", "VYOS_SFLOW_RETENTION_DAYS": "5", "VYOS_SFLOW_DATA": "/srv/flows"}
+	env := map[string]string{"VYOS_SFLOW_ADDR": "127.0.0.1:9999", "VYOS_SFLOW_LISTEN": "127.0.0.1:9998", "VYOS_SFLOW_RETENTION_DAYS": "6", "VYOS_SFLOW_DATA": "/srv/flows"}
 	c, err := Parse([]string{"-addr", "127.0.0.1:8888", "-listen", "127.0.0.1:8887"}, func(k string) string { return env[k] })
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Addr != "127.0.0.1:8888" || c.Listen != "127.0.0.1:8887" || c.RetentionDays != 5 || c.Data != "/srv/flows" {
+	if c.Addr != "127.0.0.1:8888" || c.Listen != "127.0.0.1:8887" || c.RetentionDays != 6 || c.Data != "/srv/flows" {
 		t.Fatalf("wrong precedence: %+v", c)
 	}
 }

@@ -439,7 +439,7 @@
       "name": "from",
       "in": "query",
       "required": false,
-      "description": "Start, Unix milliseconds; with to, a period within the last 5 days.",
+      "description": "Start, Unix milliseconds; with to, a period within the last 6 days.",
       "schema": {
        "type": "integer"
       }
@@ -549,7 +549,7 @@
       "name": "from",
       "in": "query",
       "required": false,
-      "description": "Start, Unix milliseconds; with to, a period within the last 5 days.",
+      "description": "Start, Unix milliseconds; with to, a period within the last 6 days.",
       "schema": {
        "type": "integer"
       }
@@ -699,7 +699,7 @@
       "name": "from",
       "in": "query",
       "required": false,
-      "description": "Start, Unix milliseconds; with to, a period within the last 5 days.",
+      "description": "Start, Unix milliseconds; with to, a period within the last 6 days.",
       "schema": {
        "type": "integer"
       }
@@ -806,7 +806,7 @@
   },
   "/history": {
    "get": {
-    "summary": "The History page's fixed chart: wire bytes per hour by application for the 98 days (2,352 hours) before the current hour, the 8 largest applications of the period and the rest as __other__. An hour with nothing recorded is null.",
+    "summary": "The History page's fixed chart: wire bytes per hour by application for the 120 days (2,880 hours) before the current hour, the 8 largest applications of the period and the rest as __other__. An hour with nothing recorded is null.",
     "parameters": [],
     "responses": {
      "200": {
@@ -860,7 +860,7 @@
       "name": "from",
       "in": "query",
       "required": false,
-      "description": "Start, Unix milliseconds; with to, a period within the last 5 days.",
+      "description": "Start, Unix milliseconds; with to, a period within the last 6 days.",
       "schema": {
        "type": "integer"
       }

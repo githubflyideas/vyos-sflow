@@ -516,28 +516,46 @@ const icState = r => {
  const off = [[r.est_in_bps, r.dev_in_bps], [r.est_out_bps, r.dev_out_bps]].some(([e, d]) => d > 0 && Math.abs(e / d - 1) > 0.2);
  return off ? ['warn', t('ov.if_off')] : ['', t('ov.if_ok')];
 };
-// The History page: rankings for the last 3, 4 or 5 days (where the hourly
-// totals are kept that long), and 120 days of hourly totals as a chart.
-// Neither takes the range bar or the filters. The rankings read the hourly
-// totals, never the flow records, so they cost little however busy the link.
-let histDays = '3d', histDim = 'host';
+// The History page: where the hourly totals are kept 6 days, a calendar day
+// of the viewer's from 3, 4 or 5 days ago, in two-hour stretches with the top
+// ten of each; and 120 days of hourly totals as a chart. Neither takes the
+// range bar or the filters. The rankings read the hourly totals, never the
+// flow records, so they cost little however busy the link. Today and
+// yesterday are the TOP page's, which has the records for them.
+let histAgo = 3, histDim = 'host';
 views.history = async el => {
  const st = selfStatus || await api('status', {}, []);
  const longer = (st && st.history_days || 2) > 2;
  const dim = DIMS.includes(histDim) ? histDim : 'host';
  let rank = '';
  if (longer) {
-  const rows = (await api('topn', {dim, range: histDays, limit: 66}, [])).rows || [];
+  const ago = [3, 4, 5].includes(histAgo) ? histAgo : 3, H = 36e5;
+  // the day on the browser's clock, cut to whole hours for the server
+  const d0 = new Date(); d0.setHours(0, 0, 0, 0); d0.setDate(d0.getDate() - ago);
+  const d1 = new Date(d0); d1.setDate(d1.getDate() + 1);
+  const from = Math.round(d0.getTime() / H) * H, to = Math.round(d1.getTime() / H) * H;
+  // twelve small ranking queries, one per two hours, over the hourly totals;
+  // each stretch's whole traffic is the sum of the hours the long chart has
+  await loadWeeks();
+  const wt = (weeksData && weeksData.times) || [], wv = (weeksData && weeksData.values) || [];
+  const total = (a, b) => wt.reduce((n, ms, i) => ms >= a && ms < b ? n + wv.reduce((m, v) => m + (v[i] || 0), 0) : n, 0);
+  const cuts = []; for (let f = from; f < to; f += 2 * H) cuts.push([f, Math.min(f + 2 * H, to)]);
+  const slots = await Promise.all(cuts.map(async ([f, e]) => ({from: f, to: e, wire: total(f, e), rows: (await api('topn', {dim, from: f, to: e, limit: 10}, [])).rows || []})));
+  const top = Math.max(0, ...slots.map(x => x.wire || 0)), busiest = top > 0 ? slots.findIndex(x => x.wire === top) : slots.findIndex(x => x.rows.length);
+  const hm = ms => new Date(ms).toLocaleTimeString(LANG, {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
   rank = `<div class="panel c12"><div class="ph"><h2>${esc(t('hi.days_title'))}</h2><span class="sub">${esc(t('hi.days_sub'))}</span>
-  <div class="tools" style="margin-inline-start:auto"><div class="seg" role="group">${['3d', '4d', '5d'].map(r =>
-   `<button data-hd="${r}" aria-pressed="${histDays === r}" title="${esc(t('range.' + r))}">${r.toUpperCase()}</button>`).join('')}</div></div></div>
-  <label style="display:block;margin-block:12px">${t('nav.topn')} <select id="hiDim">${DIMS.map(k => `<option value="${k}" ${dim === k ? 'selected' : ''}>${dimLabel(k)}</option>`).join('')}</select></label>
+  <div class="tools" style="margin-inline-start:auto"><div class="seg" role="group">${[3, 4, 5].map(n =>
+   `<button data-hd="${n}" aria-pressed="${ago === n}">${esc(t('hi.ago', {n}))}</button>`).join('')}</div></div></div>
+  <label style="display:block;margin-block:12px">${t('nav.topn')} <select id="hiDim">${DIMS.map(k => `<option value="${k}" ${dim === k ? 'selected' : ''}>${dimLabel(k)}</option>`).join('')}</select>
+  <span class="muted">${esc(new Date(from).toLocaleDateString(LANG, {weekday: 'short', year: 'numeric', month: 'short', day: 'numeric'}))}</span></label>
+  ${slots.map((x, i) => `<details class="slot"${i === busiest ? ' open' : ''}><summary><span class="slotT">${hm(x.from)}–${hm(x.to)}</span><span class="slotBar"><i style="width:${top ? Math.max(x.wire ? 2 : 0, Math.round(100 * x.wire / top)) : 0}%"></i></span><b>${x.wire ? fmtBytes(x.wire) : '—'}</b></summary>
   <div class="tablewrap"><table><thead><tr><th>${dimLabel(dim)}</th><th>${t('col.traffic')}</th><th>${t('col.pkts')}</th><th>${t('col.flows')}</th></tr></thead><tbody>
-  ${rows.map(r => `<tr><td>${rankCell(dim, r.key)}</td><td>${fmtBytes(r.wire)}</td><td>${nf(r.pkts || 0)}</td><td>${nf(r.flows || 0)}</td></tr>`).join('') || `<tr><td colspan="4" class="empty">${emptyText()}</td></tr>`}</tbody></table></div></div>`;
+  ${(x.rows || []).map(r => `<tr><td>${rankCell(dim, r.key)}</td><td>${fmtBytes(r.wire)}</td><td>${nf(r.pkts || 0)}</td><td>${nf(r.flows || 0)}</td></tr>`).join('') || `<tr><td colspan="4" class="empty">${emptyText()}</td></tr>`}</tbody></table></div></details>`).join('')}</div>`;
  }
+ else rank = panel('c12', esc(t('hi.days_title')), '', `<p class="muted">${esc(t('hi.need6'))}</p>`);
  el.innerHTML = `<div class="grid">${rank}
  ${panel('c12', esc(t('hi.weeks_title')), esc(t('hi.weeks_sub')), '<div class="chart" id="chWeeks"></div>')}</div>`;
- el.querySelectorAll('[data-hd]').forEach(b => b.onclick = () => { histDays = b.dataset.hd; render(true); });
+ el.querySelectorAll('[data-hd]').forEach(b => b.onclick = () => { histAgo = +b.dataset.hd; render(true); });
  if ($('#hiDim')) $('#hiDim').onchange = e => { histDim = e.target.value; render(true); };
  await drawWeeks($('#chWeeks'));
 };
@@ -546,14 +564,17 @@ views.history = async el => {
 // narrow to give each a pixel, hours are taken in groups and each group is
 // drawn as its busiest hour, so a one-hour spike stays a spike.
 let weeksData = null, weeksAt = 0;
-async function drawWeeks(el) {
- if (!el) return;
+async function loadWeeks() {
  if (!weeksData || Date.now() - weeksAt > 6e5) {
   try {
    const r = await fetch('/api/history');
    if (r.ok) { weeksData = await r.json(); weeksAt = Date.now(); }
   } catch (e) { /* the page stands without it */ }
  }
+}
+async function drawWeeks(el) {
+ if (!el) return;
+ await loadWeeks();
  if (!el.isConnected) return;
  const h = weeksData || {}, times = h.times || [], vals = h.values || [], n = times.length;
  const k = Math.max(1, Math.ceil(n / Math.max(1, (el.clientWidth - 60) / 1.5)));

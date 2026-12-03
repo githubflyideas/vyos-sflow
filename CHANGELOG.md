@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.2
+
+- The History page is day by day: tabs for 3, 4 and 5 days ago, each opening that calendar day on the browser's clock as twelve two-hour stretches with a bar for the stretch's traffic and the top ten by host, application, protocol or AS. The busiest stretch opens first. It reads the hourly totals only, so it is quick on a small box and no filter applies. This replaces the 3/4/5-day cumulative ranking of 1.5.1. Today and yesterday stay on the TOP page.
+- `retention-days` is now 2 or 6 (was 2 or 5), so that 5 days ago is a whole day. A service or container started with `retention-days 5` must be changed to 6. Going from 5 to 6 deletes nothing.
+- With 2 days kept, the History page says what the day-by-day rankings need (`retention-days 6`). No new API: the page asks `/api/topn` for each two hours, and a short range that lies past the flow records is now answered from the hourly totals.
+- Fixed in the docs: the API description of the long chart said 98 days; it is 120.
+
 ## 1.5.1
 
 - The History page ranks the last 3, 4 or 5 days by host, application, protocol or AS number, with three buttons and nothing else, when `retention-days 5` is set. The rankings are built from hourly totals, so they are quick and light on a small box, and no filter applies. The TOP page stays capped at 48 hours; asking it for more is refused.

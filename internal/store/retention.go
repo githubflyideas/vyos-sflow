@@ -18,7 +18,7 @@ const RecordDays = 2
 // behind the charts and the History rankings) can be kept: the
 // retention-days setting is 2 or this. They are small, so the disk guard
 // leaves them.
-const DetailDays = 5
+const DetailDays = 6
 
 const retentionPolicyKey = "flow_retention_policy"
 const streamAgentKey = "flow_stream_agent"
