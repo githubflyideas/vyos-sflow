@@ -43,8 +43,10 @@ type Row struct {
 	VLAN     uint16
 	Encap    uint8
 	Dir      uint8
-	// Legacy enrichment columns remain blank on new writes, preserving old
-	// DuckDB/Parquet schemas without rewriting or deleting user data.
+	// PeerASN is the AS of the external end, as the router's sFlow reports
+	// it (0 when it does not). The other legacy enrichment columns remain
+	// blank on new writes, preserving old DuckDB/Parquet schemas without
+	// rewriting or deleting user data.
 	PeerCC    string
 	PeerASN   uint32
 	PeerOrg   string

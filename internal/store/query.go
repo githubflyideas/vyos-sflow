@@ -216,7 +216,7 @@ type TopRow struct {
 }
 
 // Supported rankings are basic endpoint, port-service and IP protocol totals.
-type dimDef struct{ expr, rollup string }
+type dimDef struct{ expr, rollup, cond string }
 
 var dims = map[string]dimDef{
 	"host":   {expr: "unnest(list_distinct([client, server]))"},
@@ -224,6 +224,8 @@ var dims = map[string]dimDef{
 	"server": {expr: "server"},
 	"app":    {expr: "app", rollup: "app"},
 	"proto":  {expr: "CAST(proto AS VARCHAR)", rollup: "proto"},
+	// the external end's AS, for flows whose router reported one
+	"as": {expr: "CAST(peer_asn AS VARCHAR)", rollup: "as", cond: "peer_asn<>0"},
 }
 var topOrder = map[string]string{"wire": "wire", "bytes": "bytes", "pkts": "pkts", "flows": "flows"}
 
@@ -254,6 +256,9 @@ func (s *Store) TopNBy(q Query, dim string, limit int, by string, asc ...bool) (
 		return nil, err
 	}
 	inner := fmt.Sprintf("SELECT %s AS k, bytes, wire, pkts, flows FROM %s WHERE %s", d.expr, s.Source(q.From, q.To), where)
+	if d.cond != "" {
+		inner += " AND " + d.cond
+	}
 	if dim == "host" {
 		// each end of a flow once: the client's rows and the server's rows,
 		// the server's only where it is not the client. The same as

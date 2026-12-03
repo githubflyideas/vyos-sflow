@@ -9,10 +9,10 @@ Start with the README's direct-execution steps. `./vyos-sflow serve` creates `./
 Use the optional offline installer on Linux amd64 with systemd, Bash, curl, administrator access and standard file/account utilities:
 
 ```sh
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.3.6/vyos-sflow-1.3.6-linux-amd64.run &&
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.3.6/SHA256SUMS &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.3.7/vyos-sflow-1.3.7-linux-amd64.run &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.3.7/SHA256SUMS &&
 sha256sum --ignore-missing -c SHA256SUMS &&
-sudo bash vyos-sflow-1.3.6-linux-amd64.run
+sudo bash vyos-sflow-1.3.7-linux-amd64.run
 ```
 
 Confirm with `y`. The installer enables the service and checks readiness. It does not configure native sampling or firewall rules. On a separate Linux host, configure the router to send sFlow to that host's address, UDP `6343`.
@@ -28,7 +28,7 @@ docker run -d --name vyos-sflow \
   -p 8066:8066 -p 6343:6343/udp \
   -v vyos-sflow-data:/data \
   -e VYOS_SFLOW_PASSWORD='choose-a-password' \
-  ghcr.io/githubflyideas/vyos-sflow:1.3.6
+  ghcr.io/githubflyideas/vyos-sflow:1.3.7
 ```
 
 The named volume holds the data directory (`/data` in the container): accounts and the embedded DuckDB history. There is no separate database server to install or run. `VYOS_SFLOW_PASSWORD` sets the initial `admin` password on a fresh volume only and needs at least 12 characters; existing volumes keep their accounts. Point any sFlow exporter at the host's UDP 6343. The other `VYOS_SFLOW_*` variables work as container environment variables, and flags appended after the image name override the built-in `serve` defaults.

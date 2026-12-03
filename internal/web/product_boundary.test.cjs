@@ -8,7 +8,7 @@ test('only basic product views, dimensions and assets ship', () => {
  const html = fs.readFileSync(path.join(root,'index.html'),'utf8');
  assert.deepEqual([...html.matchAll(/id="v-([^"]+)"/g)].map(m=>m[1]).sort(), ['account','cleanup','help','overview','records','sources','topn']);
  assert.doesNotMatch(js, /api\(['"](?:ifaces|findings|geo|rings|sankey|threats|recon)|\/api\/(?:embeds|syslog|report)|views\.(?:detail|names|racks)/);
- assert.match(js, /const DIMS = \['host', 'app', 'proto'\]/);
+ assert.match(js, /const DIMS = \['host', 'app', 'proto', 'as'\]/);
  assert.doesNotMatch(js, /7d|30d|datetime-local|state\.r = 'custom'/);
  assert.match(js, /const RANGES = \['15m', '30m', '1h', '6h', '12h', '24h', '48h'\]/);
  assert.match(js, /'48h': 1728e5/);
