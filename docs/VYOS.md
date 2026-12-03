@@ -6,6 +6,8 @@ Start with the README's direct-execution steps. `./vyos-sflow serve` creates `./
 
 ## Install for automatic startup
 
+> **Small VyOS devices:** this version keeps up to 5 days of flow detail and adds a History page, which takes more disk than 48 hours; how much depends on the traffic and the router's sampling rate. On a small or low-storage VyOS box, stay on release 1.3.7 (48 hours of detail), which has everything else.
+
 Use the optional offline installer on Linux amd64 with systemd, Bash, curl, administrator access and standard file/account utilities:
 
 ```sh

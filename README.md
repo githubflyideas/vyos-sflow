@@ -39,6 +39,8 @@ exit
 
 ### 2. Download and run
 
+> **Small VyOS devices:** this version keeps up to 5 days of flow detail and adds a History page, which takes more disk than 48 hours; how much depends on the traffic and the router's sampling rate. On a small or low-storage VyOS box, stay on release 1.3.7 (48 hours of detail), which has everything else.
+
 In a writable directory on the router:
 
 ```sh
