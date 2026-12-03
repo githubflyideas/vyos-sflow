@@ -35,7 +35,6 @@ function payloads() {
     '/api/overview': {totals: {wire: 9.8e11, pkts: 7.7e8, flows: 123456}, now_bps: 3.2e8, series, dir_series: series, dir_iface: '192.0.2.1/2'},
     '/api/series': series,
     '/api/history': history,
-    '/api/history/day': {dim: 'host', slots: Array.from({length: 12}, (_, k) => ({from: 1e12 + k * 72e5, to: 1e12 + (k + 1) * 72e5, wire: k === 5 ? 0 : 9e9 / (k + 1), rows: k === 5 ? [] : Array.from({length: 10}, (_, i) => ({key: '203.0.113.' + i, wire: 1e9 / (i + 1), pkts: 1e6, flows: 100}))}))},
     '/api/topn': {rows: Array.from({length: 12}, (_, i) => ({key: '203.0.113.' + i, wire: 1e9 / (i + 1), pkts: 1e6, flows: 100}))},
     '/api/records': {rows: Array.from({length: 20}, (_, i) => ({ts: now - i * 1000, client: '192.0.2.' + i, cport: 50000 + i, server: '203.0.113.9', port: 443, proto: 6, app: 'https', wire: 1500 * i, pkts: i, in_if: 1, out_if: 2, mult: 1000})), from: new Date(now - 3600e3).toISOString(), to: new Date(now).toISOString(), limit: 500, more: false},
     '/api/sources': {stream, sources: [{exporter: '192.0.2.1', proto: 'sFlow v5', rec_per_sec: 12.5, sampling: '1:1000', effective: 1000, lost_pct: 0.1, status: 'ok', issues: []}, {exporter: '198.51.100.7', proto: 'sFlow v5', rec_per_sec: 3.2, sampling: '1:2000', lost_pct: 2.4, status: 'warn', issues: ['loss']}], listeners: [{addr: '0.0.0.0:6343', proto: 'sflow', packets: 9999}], stale: [], ifaces},

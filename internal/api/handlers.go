@@ -397,30 +397,6 @@ func (s *Server) history(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, h)
 }
 
-// historyDay is one calendar day of the viewer's, from the day before the
-// last few: from and to (milliseconds) are the day's ends on the viewer's
-// clock, whole hours, and the answer is its two-hour stretches with the top
-// ten of each by dim. It reads the hourly summaries only.
-func (s *Server) historyDay(w http.ResponseWriter, r *http.Request) {
-	v := r.URL.Query()
-	fm, e1 := strconv.ParseInt(v.Get("from"), 10, 64)
-	tm, e2 := strconv.ParseInt(v.Get("to"), 10, 64)
-	from, to := time.UnixMilli(fm).UTC(), time.UnixMilli(tm).UTC()
-	now := time.Now().UTC()
-	if e1 != nil || e2 != nil || !to.After(from) || to.Sub(from) > 26*time.Hour ||
-		from != from.Truncate(time.Hour) || to != to.Truncate(time.Hour) ||
-		from.Before(now.Add(-store.DetailDays*24*time.Hour)) || to.After(now) {
-		fail(w, errors.New("bad day: whole hours, within the last 6 days"))
-		return
-	}
-	slots, err := s.Store.DaySlots(from, to, 2*time.Hour, v.Get("dim"), 10)
-	if err != nil {
-		fail(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"dim": v.Get("dim"), "from": from, "to": to, "slots": slots})
-}
-
 // certDownload serves the certificate the web UI is using, so it can be
 // checked or added to a trust store. It needs no sign-in: the same bytes
 // are handed to anyone who opens the page, and somebody who does not

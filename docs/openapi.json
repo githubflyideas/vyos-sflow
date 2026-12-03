@@ -832,68 +832,6 @@
     }
    }
   },
-  "/history/day": {
-   "get": {
-    "summary": "One calendar day of the viewer's, from the hourly summaries only: its two-hour stretches, each with the top ten by dim and the stretch's whole wire bytes. The day is from and to, whole hours at most 26 hours apart, within the last 6 days.",
-    "parameters": [
-     {
-      "name": "dim",
-      "in": "query",
-      "required": true,
-      "description": "What to rank: host, app, proto or as.",
-      "schema": {
-       "type": "string",
-       "enum": [
-        "host",
-        "app",
-        "proto",
-        "as"
-       ]
-      }
-     },
-     {
-      "name": "from",
-      "in": "query",
-      "required": true,
-      "description": "Start of the day, Unix milliseconds, a whole hour.",
-      "schema": {
-       "type": "integer"
-      }
-     },
-     {
-      "name": "to",
-      "in": "query",
-      "required": true,
-      "description": "End of the day, Unix milliseconds, a whole hour.",
-      "schema": {
-       "type": "integer"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "dim, from, to, and slots: each with from, to, wire and rows (key, bytes, wire, pkts, flows).",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object"
-        }
-       }
-      }
-     },
-     "default": {
-      "description": "An error.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
   "/records": {
    "get": {
     "summary": "The newest flow records, a page at a time.",

@@ -534,8 +534,14 @@ views.history = async el => {
   const d0 = new Date(); d0.setHours(0, 0, 0, 0); d0.setDate(d0.getDate() - ago);
   const d1 = new Date(d0); d1.setDate(d1.getDate() + 1);
   const from = Math.round(d0.getTime() / H) * H, to = Math.round(d1.getTime() / H) * H;
-  const slots = (await api('history/day', {dim, from, to}, [])).slots || [];
-  const top = Math.max(0, ...slots.map(x => x.wire || 0)), busiest = top > 0 ? slots.findIndex(x => x.wire === top) : -1;
+  // twelve small ranking queries, one per two hours, over the hourly totals;
+  // each stretch's whole traffic is the sum of the hours the long chart has
+  await loadWeeks();
+  const wt = (weeksData && weeksData.times) || [], wv = (weeksData && weeksData.values) || [];
+  const total = (a, b) => wt.reduce((n, ms, i) => ms >= a && ms < b ? n + wv.reduce((m, v) => m + (v[i] || 0), 0) : n, 0);
+  const cuts = []; for (let f = from; f < to; f += 2 * H) cuts.push([f, Math.min(f + 2 * H, to)]);
+  const slots = await Promise.all(cuts.map(async ([f, e]) => ({from: f, to: e, wire: total(f, e), rows: (await api('topn', {dim, from: f, to: e, limit: 10}, [])).rows || []})));
+  const top = Math.max(0, ...slots.map(x => x.wire || 0)), busiest = top > 0 ? slots.findIndex(x => x.wire === top) : slots.findIndex(x => x.rows.length);
   const hm = ms => new Date(ms).toLocaleTimeString(LANG, {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
   rank = `<div class="panel c12"><div class="ph"><h2>${esc(t('hi.days_title'))}</h2><span class="sub">${esc(t('hi.days_sub'))}</span>
   <div class="tools" style="margin-inline-start:auto"><div class="seg" role="group">${[3, 4, 5].map(n =>
@@ -546,6 +552,7 @@ views.history = async el => {
   <div class="tablewrap"><table><thead><tr><th>${dimLabel(dim)}</th><th>${t('col.traffic')}</th><th>${t('col.pkts')}</th><th>${t('col.flows')}</th></tr></thead><tbody>
   ${(x.rows || []).map(r => `<tr><td>${rankCell(dim, r.key)}</td><td>${fmtBytes(r.wire)}</td><td>${nf(r.pkts || 0)}</td><td>${nf(r.flows || 0)}</td></tr>`).join('') || `<tr><td colspan="4" class="empty">${emptyText()}</td></tr>`}</tbody></table></div></details>`).join('')}</div>`;
  }
+ else rank = panel('c12', esc(t('hi.days_title')), '', `<p class="muted">${esc(t('hi.need6'))}</p>`);
  el.innerHTML = `<div class="grid">${rank}
  ${panel('c12', esc(t('hi.weeks_title')), esc(t('hi.weeks_sub')), '<div class="chart" id="chWeeks"></div>')}</div>`;
  el.querySelectorAll('[data-hd]').forEach(b => b.onclick = () => { histAgo = +b.dataset.hd; render(true); });
@@ -557,14 +564,17 @@ views.history = async el => {
 // narrow to give each a pixel, hours are taken in groups and each group is
 // drawn as its busiest hour, so a one-hour spike stays a spike.
 let weeksData = null, weeksAt = 0;
-async function drawWeeks(el) {
- if (!el) return;
+async function loadWeeks() {
  if (!weeksData || Date.now() - weeksAt > 6e5) {
   try {
    const r = await fetch('/api/history');
    if (r.ok) { weeksData = await r.json(); weeksAt = Date.now(); }
   } catch (e) { /* the page stands without it */ }
  }
+}
+async function drawWeeks(el) {
+ if (!el) return;
+ await loadWeeks();
  if (!el.isConnected) return;
  const h = weeksData || {}, times = h.times || [], vals = h.values || [], n = times.length;
  const k = Math.max(1, Math.ceil(n / Math.max(1, (el.clientWidth - 60) / 1.5)));
