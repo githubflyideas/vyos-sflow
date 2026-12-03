@@ -516,19 +516,23 @@ const icState = r => {
  const off = [[r.est_in_bps, r.dev_in_bps], [r.est_out_bps, r.dev_out_bps]].some(([e, d]) => d > 0 && Math.abs(e / d - 1) > 0.2);
  return off ? ['warn', t('ov.if_off')] : ['', t('ov.if_ok')];
 };
-// The History page: the last days of detail, and fourteen weeks of hourly
-// totals. Neither takes the range bar or the filters.
+// The History page: the last 3 to 5 days of detail (when kept that long), and
+// fourteen weeks of hourly totals. Neither takes the range bar or the filters.
 let histDays = '3d';
 views.history = async el => {
- el.innerHTML = `<div class="grid">
+ // The 3, 4 and 5 day chart needs the longer retention, which is opt-in;
+ // with two days kept the range bar already shows all there is.
+ const st = selfStatus || await api('status', {}, []);
+ const longer = (st && st.retention_days || 2) > 2;
+ el.innerHTML = `<div class="grid">${longer ? `
  <div class="panel c12"><div class="ph"><h2>${esc(t('hi.days_title'))}</h2><span class="sub">${esc(t('hi.days_sub'))}</span>
   <div class="tools" style="margin-inline-start:auto"><div class="seg" role="group">${['3d', '4d', '5d'].map(r =>
    `<button data-hd="${r}" aria-pressed="${histDays === r}" title="${esc(t('range.' + r))}">${r.toUpperCase()}</button>`).join('')}</div></div></div>
-  <div class="chart" id="chDays"></div></div>
+  <div class="chart" id="chDays"></div></div>` : ''}
  ${panel('c12', esc(t('hi.weeks_title')), esc(t('hi.weeks_sub')), '<div class="chart" id="chWeeks"></div>')}</div>`;
  el.querySelectorAll('[data-hd]').forEach(b => b.onclick = () => { histDays = b.dataset.hd; render(true); });
- const [days] = await Promise.all([api('series', {range: histDays, by: 'app'}, []), drawWeeks($('#chWeeks'))]);
- drawSeries($('#chDays'), days);
+ const [days] = await Promise.all([longer ? api('series', {range: histDays, by: 'app'}, []) : null, drawWeeks($('#chWeeks'))]);
+ if (longer) drawSeries($('#chDays'), days);
 };
 // The 98-day chart. It changes once an hour, so it is fetched at most every
 // ten minutes. One point an hour is 2,352 points; where the chart is too

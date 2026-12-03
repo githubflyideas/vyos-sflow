@@ -14,7 +14,7 @@ func TestProductionUnrestrictedStreamAndRetentionWiring(t *testing.T) {
 		t.Fatal(err)
 	}
 	src := string(b)
-	for _, required := range []string{"AcceptRetentionChange: cfg.Accept48hRetention", "RawDays: store.DetailDays", "RollupDays: store.DetailDays"} {
+	for _, required := range []string{"AcceptRetentionChange: cfg.Accept48hRetention", "RawDays: cfg.RetentionDays", "RollupDays: cfg.RetentionDays"} {
 		if !strings.Contains(src, required) {
 			t.Errorf("missing retention boundary: %s", required)
 		}
