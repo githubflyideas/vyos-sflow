@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The History page's day-by-day rankings now look like the TOP page's: hosts are the two lists, clients and servers, 33 each, with the rank; application, protocol and AS are its table, up to 66. They were one merged list of ten. Clients and servers can now be ranked from the hourly totals.
+
 ## 1.5.2
 
 - The History page is day by day: tabs for 3, 4 and 5 days ago, each opening that calendar day on the browser's clock as twelve two-hour stretches with a bar for the stretch's traffic and the top ten by host, application, protocol or AS. The busiest stretch opens first. It reads the hourly totals only, so it is quick on a small box and no filter applies. This replaces the 3/4/5-day cumulative ranking of 1.5.1. Today and yesterday stay on the TOP page.

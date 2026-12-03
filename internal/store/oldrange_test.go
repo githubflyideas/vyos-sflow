@@ -21,6 +21,18 @@ func TestShortRangePastTheRecordsUsesSummaries(t *testing.T) {
 	if err != nil || len(rows) != 2 || rows[0].Key != "10.0.0.2" || rows[0].Wire != 200 {
 		t.Fatalf("old two hours: %+v %v", rows, err)
 	}
+	// the two sides are listed apart, as the TOP page has them
+	if _, err := s.DB.Exec(`INSERT INTO r_host VALUES (?, '198.51.100.7', 2, false, 5, 700, 1, 1)`, h); err != nil {
+		t.Fatal(err)
+	}
+	cl, err := s.TopNBy(Query{From: h, To: h.Add(2 * time.Hour)}, "client", 33, "wire")
+	if err != nil || len(cl) != 2 || cl[0].Key != "10.0.0.2" {
+		t.Fatalf("clients: %+v %v", cl, err)
+	}
+	sv, err := s.TopNBy(Query{From: h, To: h.Add(2 * time.Hour)}, "server", 33, "wire")
+	if err != nil || len(sv) != 1 || sv[0].Key != "198.51.100.7" || sv[0].Wire != 700 {
+		t.Fatalf("servers: %+v %v", sv, err)
+	}
 	if _, err := s.DB.Exec(`INSERT INTO r_host VALUES (?, '10.0.0.9', 1, true, 5, 900, 1, 1)`, now.Add(-3*time.Hour)); err != nil {
 		t.Fatal(err)
 	}

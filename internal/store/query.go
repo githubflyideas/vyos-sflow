@@ -222,8 +222,8 @@ var dims = map[string]dimDef{
 	// the hourly summary counts an address once as the client and once as the
 	// server, so a flow from a host to itself is counted twice there
 	"host":   {expr: "unnest(list_distinct([client, server]))", rollup: "host"},
-	"client": {expr: "client"},
-	"server": {expr: "server"},
+	"client": {expr: "client", rollup: "client"},
+	"server": {expr: "server", rollup: "server"},
 	"app":    {expr: "app", rollup: "app"},
 	"proto":  {expr: "CAST(proto AS VARCHAR)", rollup: "proto"},
 	// the external end's AS, for flows whose router reported one
@@ -280,6 +280,10 @@ func (s *Store) TopNBy(q Query, dim string, limit int, by string, asc ...bool) (
 		if dim == "host" {
 			inner = "SELECT ip AS k, bytes, wire, pkts, flows FROM r_host WHERE ts>=? AND ts<?"
 			args = []any{q.From.UTC(), q.To.UTC()}
+		} else if dim == "client" || dim == "server" {
+			// one side of the flows, as the TOP page's two lists have it
+			inner = "SELECT ip AS k, bytes, wire, pkts, flows FROM r_host WHERE ts>=? AND ts<? AND role=?"
+			args = []any{q.From.UTC(), q.To.UTC(), map[string]int{"client": 1, "server": 2}[dim]}
 		} else {
 			inner = "SELECT val AS k, bytes, wire, pkts, flows FROM r_dim WHERE ts>=? AND ts<? AND dim=?"
 			args = []any{q.From.UTC(), q.To.UTC(), d.rollup}

@@ -61,7 +61,7 @@
   "hi.days_title": "Rankings by day",
   "hi.ago": "{n} days ago",
   "hi.need6": "Day-by-day rankings (3, 4 and 5 days ago) need the hourly totals kept 6 days: start with retention-days 6 (VYOS_SFLOW_RETENTION_DAYS=6).",
-  "hi.days_sub": "Two hours at a time, top 10, from the hourly totals; the filters do not apply",
+  "hi.days_sub": "Two hours at a time, from the hourly totals; the filters do not apply",
   "hi.weeks_title": "Last 120 days by port service, per hour",
   "hi.weeks_sub": "Hourly totals are kept 125 days; the range bar and filters do not apply",
   "hi.weeks_empty": "Hourly totals are collected from now on; the chart fills hour by hour",

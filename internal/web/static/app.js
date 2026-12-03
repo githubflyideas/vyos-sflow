@@ -523,6 +523,9 @@ const icState = r => {
 // flow records, so they cost little however busy the link. Today and
 // yesterday are the TOP page's, which has the records for them.
 let histAgo = 3, histDim = 'host';
+// one side of a stretch, laid out as on the TOP page
+const twoWay = (rows, head, title) => `<div class="tablewrap"><h3 class="slotH">${esc(t(title))}</h3><table><thead><tr><th><span class="vh">#</span></th><th>${t(head)}</th><th>${t('col.traffic')}</th><th>${t('col.pkts')}</th><th>${t('col.flows')}</th></tr></thead><tbody>
+  ${rows.map((r, i) => `<tr><td class="rank">${i + 1}</td><td>${ipCell(r.key)}</td><td>${fmtBytes(r.wire)}</td><td>${nf(r.pkts || 0)}</td><td>${nf(r.flows || 0)}</td></tr>`).join('') || `<tr><td colspan="5" class="empty">${emptyText()}</td></tr>`}</tbody></table></div>`;
 views.history = async el => {
  const st = selfStatus || await api('status', {}, []);
  const longer = (st && st.history_days || 2) > 2;
@@ -540,8 +543,17 @@ views.history = async el => {
   const wt = (weeksData && weeksData.times) || [], wv = (weeksData && weeksData.values) || [];
   const total = (a, b) => wt.reduce((n, ms, i) => ms >= a && ms < b ? n + wv.reduce((m, v) => m + (v[i] || 0), 0) : n, 0);
   const cuts = []; for (let f = from; f < to; f += 2 * H) cuts.push([f, Math.min(f + 2 * H, to)]);
-  const slots = await Promise.all(cuts.map(async ([f, e]) => ({from: f, to: e, wire: total(f, e), rows: (await api('topn', {dim, from: f, to: e, limit: 10}, [])).rows || []})));
-  const top = Math.max(0, ...slots.map(x => x.wire || 0)), busiest = top > 0 ? slots.findIndex(x => x.wire === top) : slots.findIndex(x => x.rows.length);
+  // as on the TOP page: hosts are its two lists, who sent and fetched the most
+  // and who served the most, 33 each; the other dimensions are its table, 66
+  const ask = (d, f, e, limit) => api('topn', {dim: d, from: f, to: e, limit}, []).then(r => r.rows || []);
+  const slots = await Promise.all(cuts.map(async ([f, e]) => {
+   const x = {from: f, to: e, wire: total(f, e)};
+   if (dim === 'host') [x.cl, x.sv] = await Promise.all([ask('client', f, e, TALKERS), ask('server', f, e, TALKERS)]);
+   else x.rows = await ask(dim, f, e, 66);
+   x.n = dim === 'host' ? x.cl.length + x.sv.length : x.rows.length;
+   return x;
+  }));
+  const top = Math.max(0, ...slots.map(x => x.wire || 0)), busiest = top > 0 ? slots.findIndex(x => x.wire === top) : slots.findIndex(x => x.n);
   const hm = ms => new Date(ms).toLocaleTimeString(LANG, {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
   rank = `<div class="panel c12"><div class="ph"><h2>${esc(t('hi.days_title'))}</h2><span class="sub">${esc(t('hi.days_sub'))}</span>
   <div class="tools" style="margin-inline-start:auto"><div class="seg" role="group">${[3, 4, 5].map(n =>
@@ -549,8 +561,8 @@ views.history = async el => {
   <label style="display:block;margin-block:12px">${t('nav.topn')} <select id="hiDim">${DIMS.map(k => `<option value="${k}" ${dim === k ? 'selected' : ''}>${dimLabel(k)}</option>`).join('')}</select>
   <span class="muted">${esc(new Date(from).toLocaleDateString(LANG, {weekday: 'short', year: 'numeric', month: 'short', day: 'numeric'}))}</span></label>
   ${slots.map((x, i) => `<details class="slot"${i === busiest ? ' open' : ''}><summary><span class="slotT">${hm(x.from)}–${hm(x.to)}</span><span class="slotBar"><i style="width:${top ? Math.max(x.wire ? 2 : 0, Math.round(100 * x.wire / top)) : 0}%"></i></span><b>${x.wire ? fmtBytes(x.wire) : '—'}</b></summary>
-  <div class="tablewrap"><table><thead><tr><th>${dimLabel(dim)}</th><th>${t('col.traffic')}</th><th>${t('col.pkts')}</th><th>${t('col.flows')}</th></tr></thead><tbody>
-  ${(x.rows || []).map(r => `<tr><td>${rankCell(dim, r.key)}</td><td>${fmtBytes(r.wire)}</td><td>${nf(r.pkts || 0)}</td><td>${nf(r.flows || 0)}</td></tr>`).join('') || `<tr><td colspan="4" class="empty">${emptyText()}</td></tr>`}</tbody></table></div></details>`).join('')}</div>`;
+  ${dim === 'host' ? `<div class="pair">${twoWay(x.cl, 'col.client', 'ov.top_clients')}${twoWay(x.sv, 'col.server', 'topn.top_servers')}</div>` : `<div class="tablewrap"><table><thead><tr><th>${dimLabel(dim)}</th><th>${t('col.traffic')}</th><th>${t('col.pkts')}</th><th>${t('col.flows')}</th></tr></thead><tbody>
+  ${x.rows.map(r => `<tr><td>${rankCell(dim, r.key)}</td><td>${fmtBytes(r.wire)}</td><td>${nf(r.pkts || 0)}</td><td>${nf(r.flows || 0)}</td></tr>`).join('') || `<tr><td colspan="4" class="empty">${emptyText()}</td></tr>`}</tbody></table></div>`}</details>`).join('')}</div>`;
  }
  else rank = panel('c12', esc(t('hi.days_title')), '', `<p class="muted">${esc(t('hi.need6'))}</p>`);
  el.innerHTML = `<div class="grid">${rank}

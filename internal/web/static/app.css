@@ -342,3 +342,5 @@ header.nms nav.dash button{line-height:1.2}
 .slotBar i{display:block;height:100%;border-radius:4px;background:var(--accent)}
 .slot>summary b{flex:none;font-variant-numeric:tabular-nums}
 .slot td:nth-child(2){white-space:nowrap}
+.slot .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
+.slotH{font-size:13.5px;margin:8px 0 4px}

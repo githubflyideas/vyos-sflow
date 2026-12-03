@@ -61,7 +61,7 @@
   "hi.days_title": "Rangliste nach Tag",
   "hi.ago": "vor {n} Tagen",
   "hi.need6": "Die Rangliste nach Tag (vor 3, 4 und 5 Tagen) braucht Stundensummen, die 6 Tage aufbewahrt werden: mit retention-days 6 (VYOS_SFLOW_RETENTION_DAYS=6) starten.",
-  "hi.days_sub": "Je zwei Stunden, die ersten 10, aus den Stundensummen; Filter gelten nicht",
+  "hi.days_sub": "Je zwei Stunden, aus den Stundensummen; Filter gelten nicht",
   "hi.weeks_title": "Letzte 120 Tage nach Port-Dienst, stündlich",
   "hi.weeks_sub": "Stundensummen werden 125 Tage aufbewahrt; Zeitraum und Filter gelten nicht",
   "hi.weeks_empty": "Stundensummen werden ab jetzt gesammelt; das Diagramm füllt sich Stunde um Stunde",
