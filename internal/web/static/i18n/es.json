@@ -61,7 +61,7 @@
   "hi.days_title": "Clasificación por día",
   "hi.ago": "hace {n} días",
   "hi.need6": "La clasificación por día (hace 3, 4 y 5 días) necesita guardar los totales por hora 6 días: inicie con retention-days 6 (VYOS_SFLOW_RETENTION_DAYS=6).",
-  "hi.days_sub": "De dos en dos horas, los 10 primeros, según los totales por hora; los filtros no se aplican",
+  "hi.days_sub": "De dos en dos horas, según los totales por hora; los filtros no se aplican",
   "hi.weeks_title": "Últimos 120 días por servicio de puerto, por hora",
   "hi.weeks_sub": "Los totales por hora se conservan 125 días; no aplican el periodo ni los filtros",
   "hi.weeks_empty": "Los totales por hora se recogen desde ahora; el gráfico se llena hora a hora",
