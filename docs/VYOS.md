@@ -44,7 +44,7 @@ The named volume holds the data directory (`/data` in the container): accounts a
 
 For direct use, override paths/listeners with `-data`, `-addr` and `-listen`. Explicit options suppress the Web address prompt; noninteractive startup never waits for input.
 
-Flow records are kept 48 hours always. The hourly rankings behind the History page are kept 2 days by default, or 3 to 7 days with `-retention-days 7` (for example) for direct use, `VYOS_SFLOW_RETENTION_DAYS=7` added as a line to the service environment file shown below (the installed file does not have it; add it, then restart the service), or `-e VYOS_SFLOW_RETENTION_DAYS=7` for the container. They are small, one row per hour, and the disk guard only trims flow records. Only 2 to 7 are accepted.
+Flow records are kept 48 hours always. The hourly rankings behind the History page are kept 2 days by default, or 3 to 7 days with `-retention-days 7` (for example) for direct use, `VYOS_SFLOW_RETENTION_DAYS=7` in the service environment file shown below (change the 2 on that line, then restart the service), or `-e VYOS_SFLOW_RETENTION_DAYS=7` for the container. They are small, one row per hour, and the disk guard only trims flow records. Only 2 to 7 are accepted.
 
 For the installed service, edit `/config/vyos-sflow/service.env`:
 
@@ -53,10 +53,10 @@ VYOS_SFLOW_ADDR=0.0.0.0:8066
 VYOS_SFLOW_LISTEN=0.0.0.0:6343
 VYOS_SFLOW_DATA=/config/vyos-sflow/data
 VYOS_SFLOW_DB_THREADS=1
-VYOS_SFLOW_RETENTION_DAYS=7
+VYOS_SFLOW_RETENTION_DAYS=2
 ```
 
-The last line is the one to add for day-by-day History rankings (any of 3 to 7); leave it out for the default 2.
+`VYOS_SFLOW_RETENTION_DAYS` is 2 by default; set it to 3 to 7 for day-by-day History rankings.
 
 This is a systemd EnvironmentFile, not a shell script. Restart after editing:
 

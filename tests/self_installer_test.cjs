@@ -122,7 +122,7 @@ for(const [label,options] of [['start failure',{start:false}],['inactive service
  const f=wizardFixture(t,options),r=f.run();assert.notEqual(r.status,0);assert.match(r.stderr,label==='start failure'?/Service start failed/:/NOT verified/);assert.doesNotMatch(r.stdout,/loopback \/healthz verified|tryvyossflow66/);assert.doesNotMatch(fs.readFileSync(f.trace,'utf8'),/^curl /m);
 });
 test('defaults accept all senders without automatic destructive retention consent',()=>{
- const env=fs.readFileSync(path.join(REPO,'packaging/service.env.example'),'utf8');assert.match(env,/VYOS_SFLOW_ADDR=0\.0\.0\.0:8066\r?\n/);assert.match(env,/VYOS_SFLOW_LISTEN=0\.0\.0\.0:6343\r?\n/);assert.doesNotMatch(env,/^VYOS_SFLOW_(?:AGENT|SUB_AGENT|RETENTION_DAYS)=/m);assert.doesNotMatch(env,/^VYOS_SFLOW_ACCEPT_48H_RETENTION=true/m);
+ const env=fs.readFileSync(path.join(REPO,'packaging/service.env.example'),'utf8');assert.match(env,/VYOS_SFLOW_ADDR=0\.0\.0\.0:8066\r?\n/);assert.match(env,/VYOS_SFLOW_LISTEN=0\.0\.0\.0:6343\r?\n/);assert.doesNotMatch(env,/^VYOS_SFLOW_(?:AGENT|SUB_AGENT)=/m);assert.deepEqual(env.match(/^VYOS_SFLOW_RETENTION_DAYS=.*$/gm),['VYOS_SFLOW_RETENTION_DAYS=2'],'the template keeps the default, 48 hours, and only that');assert.doesNotMatch(env,/^VYOS_SFLOW_ACCEPT_48H_RETENTION=true/m);
  assert.doesNotMatch(env,/Initialize admin with the passwd/);assert.doesNotMatch(fs.readFileSync(path.join(REPO,'packaging/install.sh'),'utf8'),/initialize admin with passwd/);
 });
 test('self-installer migration leaves no Python test or builder',()=>{

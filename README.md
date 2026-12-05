@@ -85,7 +85,7 @@ Flow records are always kept 2 days (48 hours). The History page can also rank h
 ./vyos-sflow serve -retention-days 7
 ```
 
-**Installed as a service** ([docs/VYOS.md](docs/VYOS.md)): add the line `VYOS_SFLOW_RETENTION_DAYS=7` to `/config/vyos-sflow/service.env`, then run `sudo systemctl restart vyos-sflow.service`.
+**Installed as a service** ([docs/VYOS.md](docs/VYOS.md)): in `/config/vyos-sflow/service.env`, change `VYOS_SFLOW_RETENTION_DAYS=2` to `VYOS_SFLOW_RETENTION_DAYS=7` (add the line if your file does not have it), then run `sudo systemctl restart vyos-sflow.service`.
 
 **Docker:** add `-e VYOS_SFLOW_RETENTION_DAYS=7`, as in the second command under [Run with Docker](#run-with-docker).
 
