@@ -7,6 +7,8 @@
 
 Local sFlow traffic analysis for VyOS and Linux. View bandwidth, top talkers and recent flow records in your browser or over SSH.
 
+**▶ [Try the live demo (read-only, simulated traffic)](https://githubflyideas.github.io/vyos-sflow/)**
+
 [Quick start](#quick-start) · [More settings](#more-settings) · [Terminal view](#temporary-terminal-view-tui) · [Screenshots](#screenshots) · [User manual](docs/MANUAL.md) · [Service installation](docs/VYOS.md)
 
 [Buy Me a Coffee](https://www.buymeacoffee.com/route66traffic66) — if vyos-sflow is useful to you, you can support the project here.
