@@ -7,7 +7,7 @@
 
 Local sFlow traffic analysis for VyOS and Linux. View bandwidth, top talkers and recent flow records in your browser or over SSH.
 
-[Quick start](#get-started-in-3-steps) · [Terminal view](#temporary-terminal-view-tui) · [Screenshots](#screenshots) · [User manual](docs/MANUAL.md) · [Service installation](docs/VYOS.md)
+[Quick start](#quick-start) · [More settings](#more-settings) · [Terminal view](#temporary-terminal-view-tui) · [Screenshots](#screenshots) · [User manual](docs/MANUAL.md) · [Service installation](docs/VYOS.md)
 
 [Buy Me a Coffee](https://www.buymeacoffee.com/route66traffic66) — if vyos-sflow is useful to you, you can support the project here.
 
@@ -19,7 +19,11 @@ Local sFlow traffic analysis for VyOS and Linux. View bandwidth, top talkers and
 | UI text | 15 interface languages |
 | Build | Linux amd64, including VyOS |
 
-## Get started in 3 steps
+## Quick start
+
+New here? These three steps are all you need. Everything else on this page is optional and sits below the line.
+
+<img width="1280" height="720" alt="Quick start: download and unpack" src="docs/images/vyos-sflow-quickstart.gif" />
 
 ### 1. Enable traffic sampling
 
@@ -42,15 +46,36 @@ exit
 In a writable directory on the router:
 
 ```sh
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.5/vyos-sflow-1.5.5-linux-amd64.tar.gz &&
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.5/SHA256SUMS &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.6/vyos-sflow-1.5.6-linux-amd64.tar.gz &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.6/SHA256SUMS &&
 sha256sum --ignore-missing -c SHA256SUMS &&
-tar -xzf vyos-sflow-1.5.5-linux-amd64.tar.gz &&
-cd vyos-sflow-1.5.5-linux-amd64 &&
+tar -xzf vyos-sflow-1.5.6-linux-amd64.tar.gz &&
+cd vyos-sflow-1.5.6-linux-amd64 &&
 ./vyos-sflow serve
 ```
 
 At the Web address prompt, type this router's private LAN IP (for example `192.168.1.1`) to open the dashboard from your network. Press **Enter** to keep it on this machine only (`127.0.0.1`); type `0.0.0.0` only if you really want every interface. Without a terminal (scripts, pipes) there is no prompt and the Web UI stays on `127.0.0.1`.
+
+### 3. Open the dashboard
+
+Open **`http://ROUTER_IP:8066`** in your browser, using the IP you typed. If you kept `127.0.0.1`, first open an SSH tunnel on your computer with `ssh -N -L 8066:127.0.0.1:8066 SSH_USER@ROUTER_IP`, then open `http://127.0.0.1:8066`. Sign in with **`admin` / `tryvyossflow66`**, change the password, then open **Overview** or **Top**. Charts fill as sampled traffic arrives; **Sources** helps diagnose an empty chart.
+
+That is all: you now have traffic charts, top clients and servers, and flow records. Keep the terminal open while it runs; press `Ctrl+C` to stop.
+
+---
+
+## More settings
+
+For when you want more than the quick start: how long history is kept, stopping and restarting, security, and Docker.
+
+### Stop and restart, where the data lives
+
+**Stop and restart:** keep this terminal or SSH session open while running. Press `Ctrl+C` to stop; run `./vyos-sflow serve` from the same directory to continue. Accounts and history are stored in `./vyso_sflow_data` — keep this folder. (The spelling `vyso` is historical and kept on purpose so existing data is found after an upgrade.)
+
+> [!WARNING]
+> The Web UI (TCP `8066`) listens on `127.0.0.1` unless you choose an address at the prompt or with `-addr`/`VYOS_SFLOW_ADDR`. sFlow UDP `6343` listens on all interfaces so exporters on other hosts can reach it; when the exporter is this router, use `-listen 127.0.0.1:6343`, otherwise restrict UDP with your firewall. Change the default password before exposing the Web UI anywhere. HTTP is unencrypted; [TLS is optional](docs/VYOS.md). Releases up to 1.2.5 bound the Web UI to all interfaces by default; see the [changelog](CHANGELOG.md).
+
+### How many days the History page ranks
 
 Flow records are kept for 2 days (48 hours). To also rank hosts, applications, protocols and AS numbers for each two hours of the days 3 to 7 days ago on the History page, set `retention-days` to how many days back you want, 3 to 7 (the hourly totals behind them are small: one row per hour, not per flow):
 
@@ -60,16 +85,7 @@ Flow records are kept for 2 days (48 hours). To also rank hosts, applications, p
 
 The default is 2 (48 hours); 3 to 7 are accepted, and the number is the oldest day tab (5 gives the days 3, 4 and 5 days ago). Flow records stay 48 hours either way. A database that keeps more days than you set needs `-accept-48h-retention` to cut it back (see [docs/VYOS.md](docs/VYOS.md)).
 
-### 3. Open the dashboard
-
-Open **`http://ROUTER_IP:8066`** in your browser, using the IP you typed. If you kept `127.0.0.1`, first open an SSH tunnel on your computer with `ssh -N -L 8066:127.0.0.1:8066 SSH_USER@ROUTER_IP`, then open `http://127.0.0.1:8066`. Sign in with **`admin` / `tryvyossflow66`**, change the password, then open **Overview** or **Top**. Charts fill as sampled traffic arrives; **Sources** helps diagnose an empty chart.
-
-**Stop and restart:** keep this terminal or SSH session open while running. Press `Ctrl+C` to stop; run `./vyos-sflow serve` from the same directory to continue. Accounts and history are stored in `./vyso_sflow_data` — keep this folder. (The spelling `vyso` is historical and kept on purpose so existing data is found after an upgrade.)
-
-> [!WARNING]
-> The Web UI (TCP `8066`) listens on `127.0.0.1` unless you choose an address at the prompt or with `-addr`/`VYOS_SFLOW_ADDR`. sFlow UDP `6343` listens on all interfaces so exporters on other hosts can reach it; when the exporter is this router, use `-listen 127.0.0.1:6343`, otherwise restrict UDP with your firewall. Change the default password before exposing the Web UI anywhere. HTTP is unencrypted; [TLS is optional](docs/VYOS.md). Releases up to 1.2.5 bound the Web UI to all interfaces by default; see the [changelog](CHANGELOG.md).
-
-## Run with Docker
+### Run with Docker
 
 The official container image is published on the GitHub Container Registry. It runs the same static Linux amd64 binary, with accounts and history kept in a named volume so they survive container replacement.
 
@@ -96,9 +112,9 @@ docker run -d --name vyos-sflow \
 
 Run one of the two. Only 2 to 7 are accepted. To change an existing container, remove it (`docker rm -f vyos-sflow`) and run the other command with the same volume: going to more days keeps everything; going to fewer days needs `-e VYOS_SFLOW_ACCEPT_48H_RETENTION=true` as well, because hourly rankings older than 2 days are then deleted for good (back up the volume first).
 
-Open `http://HOST_IP:8066` and sign in as `admin` with the password you set. The password needs at least 12 characters and only applies to a fresh volume; an existing volume keeps its accounts. Point any sFlow exporter at UDP 6343 on the host. The database is embedded in the data volume, so there is no separate database server to install or run. Pin a release instead of `latest` if you prefer, for example `ghcr.io/githubflyideas/vyos-sflow:1.5.5`.
+Open `http://HOST_IP:8066` and sign in as `admin` with the password you set. The password needs at least 12 characters and only applies to a fresh volume; an existing volume keeps its accounts. Point any sFlow exporter at UDP 6343 on the host. The database is embedded in the data volume, so there is no separate database server to install or run. Pin a release instead of `latest` if you prefer, for example `ghcr.io/githubflyideas/vyos-sflow:1.5.6`.
 
-## Temporary terminal view (TUI)
+### Temporary terminal view (TUI)
 
 For a quick look over SSH, run one command:
 
