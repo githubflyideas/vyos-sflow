@@ -19,6 +19,7 @@ site/
   assets/site.css       styles shared by every page (light and dark)
   assets/logo-mark.svg  icon
 docs/images/            screenshots, published as assets/img/
+scripts/demo/           the live demo, built into demo/ (see scripts/demo/build.sh)
 ```
 
 In fragments, `{root}` is the relative way back to the site root, so links

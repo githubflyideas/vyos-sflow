@@ -16,3 +16,4 @@ __pycache__/
 /service.env
 /vyos-sflow-*.run
 dist-demo/
+/_site/
