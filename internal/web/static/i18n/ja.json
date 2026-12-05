@@ -60,7 +60,7 @@
   "ov.bw_title": "ポートサービス別の帯域幅",
   "hi.days_title": "日ごとのランキング",
   "hi.ago": "{n} 日前",
-  "hi.need_long": "日ごとのランキング（3〜7 日前）には、時間別集計を 8 日間保存する設定が必要です：retention-days 8（VYOS_SFLOW_RETENTION_DAYS=8）で起動してください。",
+  "hi.need_long": "日ごとのランキングには retention-days を 3〜7 に設定する必要があります（例：retention-days 7、VYOS_SFLOW_RETENTION_DAYS=7）。既定は 2 です。",
   "hi.days_sub": "2 時間ごと。時間別の集計から。フィルタは効きません",
   "hi.weeks_title": "過去 120 日のトラフィック（ポートサービス別・1 時間ごと）",
   "hi.weeks_sub": "時間ごとの合計は 125 日間保存。期間とフィルターは適用されません",

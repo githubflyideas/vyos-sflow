@@ -15,7 +15,7 @@ Local sFlow traffic analysis for VyOS and Linux. View bandwidth, top talkers and
 | --- | --- |
 | Web | Bandwidth, interface traffic from the device’s own counters, client/server rankings and flow records; five themes from light to dark |
 | TUI | One command for a temporary view over SSH |
-| History | Flow records for 2 days (48 hours); less when the disk runs short. Rankings by host, application, protocol and AS for each two hours of the days 3 to 7 days ago when you ask for 6 days (from hourly totals), and hourly totals by port service for 120 days. Stored with DuckDB™ |
+| History | Flow records for 2 days (48 hours); less when the disk runs short. Rankings by host, application, protocol and AS for each two hours of the days 3 to 7 days ago when you set `retention-days` (from hourly totals), and hourly totals by port service for 120 days. Stored with DuckDB™ |
 | UI text | 15 interface languages |
 | Build | Linux amd64, including VyOS |
 
@@ -52,13 +52,13 @@ cd vyos-sflow-1.5.3-linux-amd64 &&
 
 At the Web address prompt, type this router's private LAN IP (for example `192.168.1.1`) to open the dashboard from your network. Press **Enter** to keep it on this machine only (`127.0.0.1`); type `0.0.0.0` only if you really want every interface. Without a terminal (scripts, pipes) there is no prompt and the Web UI stays on `127.0.0.1`.
 
-Flow records are kept for 2 days (48 hours). To also rank hosts, applications, protocols and AS numbers for each two hours of the days 3 to 7 days ago on the History page, keep the hourly totals behind them for 6 days instead (small: one row per hour, not per flow):
+Flow records are kept for 2 days (48 hours). To also rank hosts, applications, protocols and AS numbers for each two hours of the days 3 to 7 days ago on the History page, set `retention-days` to how many days back you want, 3 to 7 (the hourly totals behind them are small: one row per hour, not per flow):
 
 ```sh
-./vyos-sflow serve -retention-days 8
+./vyos-sflow serve -retention-days 7
 ```
 
-Only 2 and 8 are accepted. Flow records stay 48 hours either way. A database that already keeps 5 or 6 days needs `-retention-days 8` again, or `-accept-48h-retention` to cut it back to 2 days (see [docs/VYOS.md](docs/VYOS.md)).
+The default is 2 (48 hours); 3 to 7 are accepted, and the number is the oldest day tab (5 gives the days 3, 4 and 5 days ago). Flow records stay 48 hours either way. A database that keeps more days than you set needs `-accept-48h-retention` to cut it back (see [docs/VYOS.md](docs/VYOS.md)).
 
 ### 3. Open the dashboard
 
@@ -83,18 +83,18 @@ docker run -d --name vyos-sflow \
   ghcr.io/githubflyideas/vyos-sflow:latest
 ```
 
-**8 days of hourly rankings**, for the day-by-day rankings on the History page. The only difference is the `VYOS_SFLOW_RETENTION_DAYS=8` line; flow records stay 48 hours:
+**day-by-day rankings on the History page**, here for 7 days back. The only difference is the `VYOS_SFLOW_RETENTION_DAYS=7` line (any of 3 to 7); flow records stay 48 hours:
 
 ```sh
 docker run -d --name vyos-sflow \
   -p 8066:8066 -p 6343:6343/udp \
   -v vyos-sflow-data:/data \
   -e VYOS_SFLOW_PASSWORD='choose-a-password' \
-  -e VYOS_SFLOW_RETENTION_DAYS=8 \
+  -e VYOS_SFLOW_RETENTION_DAYS=7 \
   ghcr.io/githubflyideas/vyos-sflow:latest
 ```
 
-Run one of the two. Only 2 and 8 are accepted. To change an existing container, remove it (`docker rm -f vyos-sflow`) and run the other command with the same volume: going from 2 to 8 days keeps everything; going from 8 back to 2 days needs `-e VYOS_SFLOW_ACCEPT_48H_RETENTION=true` as well, because hourly rankings older than 2 days are then deleted for good (back up the volume first).
+Run one of the two. Only 2 to 7 are accepted. To change an existing container, remove it (`docker rm -f vyos-sflow`) and run the other command with the same volume: going to more days keeps everything; going to fewer days needs `-e VYOS_SFLOW_ACCEPT_48H_RETENTION=true` as well, because hourly rankings older than 2 days are then deleted for good (back up the volume first).
 
 Open `http://HOST_IP:8066` and sign in as `admin` with the password you set. The password needs at least 12 characters and only applies to a fresh volume; an existing volume keeps its accounts. Point any sFlow exporter at UDP 6343 on the host. The database is embedded in the data volume, so there is no separate database server to install or run. Pin a release instead of `latest` if you prefer, for example `ghcr.io/githubflyideas/vyos-sflow:1.5.3`.
 

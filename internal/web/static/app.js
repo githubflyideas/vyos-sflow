@@ -516,8 +516,8 @@ const icState = r => {
  const off = [[r.est_in_bps, r.dev_in_bps], [r.est_out_bps, r.dev_out_bps]].some(([e, d]) => d > 0 && Math.abs(e / d - 1) > 0.2);
  return off ? ['warn', t('ov.if_off')] : ['', t('ov.if_ok')];
 };
-// The History page: where the hourly totals are kept 8 days, a calendar day
-// of the viewer's from 3 to 7 days ago, in two-hour stretches with the top
+// The History page: where the hourly totals are kept for it, a calendar day
+// of the viewer's from 3 days ago back as far as retention-days (up to 7) says, in two-hour stretches with the top
 // ten of each; and 120 days of hourly totals as a chart. Neither takes the
 // range bar or the filters. The rankings read the hourly totals, never the
 // flow records, so they cost little however busy the link. Today and
@@ -528,11 +528,13 @@ const twoWay = (rows, head, title) => `<div class="tablewrap"><h3 class="slotH">
   ${rows.map((r, i) => `<tr><td class="rank">${i + 1}</td><td>${ipCell(r.key)}</td><td>${fmtBytes(r.wire)}</td><td>${nf(r.pkts || 0)}</td><td>${nf(r.flows || 0)}</td></tr>`).join('') || `<tr><td colspan="5" class="empty">${emptyText()}</td></tr>`}</tbody></table></div>`;
 views.history = async el => {
  const st = selfStatus || await api('status', {}, []);
- const longer = (st && st.history_days || 2) > 2;
+ const reach = (st && st.history_days) || 2, longer = reach > 2;
  const dim = DIMS.includes(histDim) ? histDim : 'host';
  let rank = '';
  if (longer) {
-  const ago = [3, 4, 5, 6, 7].includes(histAgo) ? histAgo : 3, H = 36e5;
+  // one tab for each day from 3 days ago back to the reach that retention-days sets
+  const tabs = Array.from({length: reach - 2}, (_, i) => i + 3);
+  const ago = tabs.includes(histAgo) ? histAgo : 3, H = 36e5;
   // the day on the browser's clock, cut to whole hours for the server
   const d0 = new Date(); d0.setHours(0, 0, 0, 0); d0.setDate(d0.getDate() - ago);
   const d1 = new Date(d0); d1.setDate(d1.getDate() + 1);
@@ -556,7 +558,7 @@ views.history = async el => {
   const top = Math.max(0, ...slots.map(x => x.wire || 0)), busiest = top > 0 ? slots.findIndex(x => x.wire === top) : slots.findIndex(x => x.n);
   const hm = ms => new Date(ms).toLocaleTimeString(LANG, {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
   rank = `<div class="panel c12"><div class="ph"><h2>${esc(t('hi.days_title'))}</h2><span class="sub">${esc(t('hi.days_sub'))}</span>
-  <div class="tools" style="margin-inline-start:auto"><div class="seg" role="group">${[3, 4, 5, 6, 7].map(n =>
+  <div class="tools" style="margin-inline-start:auto"><div class="seg" role="group">${tabs.map(n =>
    `<button data-hd="${n}" aria-pressed="${ago === n}">${esc(t('hi.ago', {n}))}</button>`).join('')}</div></div></div>
   <label style="display:block;margin-block:12px">${t('nav.topn')} <select id="hiDim">${DIMS.map(k => `<option value="${k}" ${dim === k ? 'selected' : ''}>${dimLabel(k)}</option>`).join('')}</select>
   <span class="muted">${esc(new Date(from).toLocaleDateString(LANG, {weekday: 'short', year: 'numeric', month: 'short', day: 'numeric'}))}</span></label>

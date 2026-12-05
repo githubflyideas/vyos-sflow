@@ -60,7 +60,7 @@
   "ov.bw_title": "Bandwidth menurut layanan port",
   "hi.days_title": "Peringkat per hari",
   "hi.ago": "{n} hari lalu",
-  "hi.need_long": "Peringkat per hari (3 sampai 7 hari lalu) memerlukan total per jam disimpan 8 hari: mulai dengan retention-days 8 (VYOS_SFLOW_RETENTION_DAYS=8).",
+  "hi.need_long": "Peringkat per hari memerlukan retention-days 3 sampai 7 (misalnya retention-days 7, VYOS_SFLOW_RETENTION_DAYS=7); bawaannya 2.",
   "hi.days_sub": "Per dua jam, dari total per jam; filter tidak berlaku",
   "hi.weeks_title": "120 hari terakhir menurut layanan port, per jam",
   "hi.weeks_sub": "Total per jam disimpan 125 hari; rentang waktu dan filter tidak berlaku",

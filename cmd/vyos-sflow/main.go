@@ -116,7 +116,7 @@ func serveConfigured(ctx context.Context, cfg settings.Config, initialPassword s
 		}
 		debug.SetMemoryLimit(lim)
 	}
-	st, err := store.Open(store.Options{Dir: cfg.Data, MemoryFraction: cfg.MemoryFraction, Threads: cfg.DBThreads, RawDays: store.RecordDays, RollupDays: cfg.RetentionDays, AcceptRetentionChange: cfg.Accept48hRetention})
+	st, err := store.Open(store.Options{Dir: cfg.Data, MemoryFraction: cfg.MemoryFraction, Threads: cfg.DBThreads, RawDays: store.RecordDays, RollupDays: cfg.RollupDays(), AcceptRetentionChange: cfg.Accept48hRetention})
 	if err != nil {
 		return err
 	}

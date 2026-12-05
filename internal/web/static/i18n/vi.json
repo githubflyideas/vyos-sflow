@@ -60,7 +60,7 @@
   "ov.bw_title": "Băng thông theo dịch vụ cổng",
   "hi.days_title": "Xếp hạng theo ngày",
   "hi.ago": "{n} ngày trước",
-  "hi.need_long": "Xếp hạng theo ngày (3 đến 7 ngày trước) cần giữ tổng theo giờ 8 ngày: khởi động với retention-days 8 (VYOS_SFLOW_RETENTION_DAYS=8).",
+  "hi.need_long": "Xếp hạng theo ngày cần đặt retention-days từ 3 đến 7 (ví dụ retention-days 7, VYOS_SFLOW_RETENTION_DAYS=7); mặc định là 2.",
   "hi.days_sub": "Mỗi hai giờ, từ tổng theo giờ; bộ lọc không áp dụng",
   "hi.weeks_title": "120 ngày qua theo dịch vụ cổng, theo giờ",
   "hi.weeks_sub": "Tổng theo giờ được lưu 125 ngày; không áp dụng khoảng thời gian và bộ lọc",

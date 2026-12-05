@@ -60,7 +60,7 @@
   "ov.bw_title": "Débit par service de port",
   "hi.days_title": "Classement par jour",
   "hi.ago": "il y a {n} jours",
-  "hi.need_long": "Le classement par jour (il y a 3 à 7 jours) demande de garder les totaux horaires 8 jours : démarrez avec retention-days 8 (VYOS_SFLOW_RETENTION_DAYS=8).",
+  "hi.need_long": "Le classement par jour demande retention-days de 3 à 7 (par exemple retention-days 7, VYOS_SFLOW_RETENTION_DAYS=7) ; la valeur par défaut est 2.",
   "hi.days_sub": "Par tranche de deux heures, d’après les totaux horaires ; les filtres ne s’appliquent pas",
   "hi.weeks_title": "120 derniers jours par service de port, par heure",
   "hi.weeks_sub": "Totaux horaires conservés 125 jours ; la période et les filtres ne s'appliquent pas",

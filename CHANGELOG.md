@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The History page's day-by-day rankings now reach 3 to 7 days ago (were 3 to 5). `retention-days` is now 2 or 8 (was 2 or 6) so that 7 days ago is a whole day. A service or container still set to 5 (1.5.1) or 6 (1.5.2 and 1.5.3) starts as before, with 8 days. Going to 8 deletes nothing.
+- `retention-days` is now any number from 2 to 7 (2, the 48 hours, stays the default). The History page's day-by-day rankings get one tab for each day from 3 days ago back to the number you set (they were fixed at 3 to 5). Settings of 5 (1.5.1) and 6 (1.5.2, 1.5.3) still start and now mean 5 and 6 days back; nothing is deleted when you raise the number. Hourly totals are kept one day more than the number, so the oldest tab is a whole day.
 
 ## 1.5.3
 
