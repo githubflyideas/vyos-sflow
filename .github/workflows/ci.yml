@@ -46,6 +46,13 @@ jobs:
           go vet ./...
           go test -count=1 ./...
           go test -race ./internal/collector ./internal/decode/sflow ./internal/auth ./internal/bootstrap ./internal/settings ./internal/pipeline
+      - name: Disk guard on a real 32 MB file system
+        run: |
+          sudo mkdir -p /mnt/smalldisk
+          sudo mount -t tmpfs -o size=32m tmpfs /mnt/smalldisk
+          sudo chmod 777 /mnt/smalldisk
+          VYOS_REALDISK=/mnt/smalldisk go test -count=1 -run TestGuardOnARealSmallDisk -v ./internal/store
+          sudo umount /mnt/smalldisk
       - name: Frontend regression and installer staging tests
         run: |
           node --check internal/web/static/app.js
@@ -93,7 +100,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for v in 1.3.6 1.5.3; do
+          latest="$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" -q .tag_name)"
+          for v in 1.3.6 "${latest#v}"; do
             mkdir -p "old/$v"
             id="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/v$v" -q ".assets[]|select(.name==\"vyos-sflow-$v-linux-amd64.tar.gz\")|.id")"
             gh api -H "Accept: application/octet-stream" "repos/${GITHUB_REPOSITORY}/releases/assets/$id" > "old/$v/pkg.tar.gz"

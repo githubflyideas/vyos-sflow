@@ -3,7 +3,8 @@
 // Real upgrade drill: a database written by an earlier release's own binary
 // (not a seeded fixture) is opened by the binary under test.
 // usage: node tests/upgrade-real.cjs OLD_BINARY OLD_LABEL NEW_BINARY
-//   OLD_LABEL is "1.3.6" (can only run the default) or "1.5.3" (also takes retention-days 2 or 6).
+//   OLD_LABEL is "1.3.6" (can only run the default) or the version of any release from 1.5.1 on
+//   (it also takes retention-days 2 or 6, which every one of them accepts).
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -21,14 +22,14 @@ function matrix(label) {
     {name: '1.3.6 -> retention-days 3', old: [], now: ['-retention-days', '3'], expect: 'ok'},
   ];
   return [
-    {name: '1.5.3 default -> default', old: [], now: [], expect: 'ok'},
-    {name: '1.5.3 default -> retention-days 4', old: [], now: ['-retention-days', '4'], expect: 'ok'},
-    {name: '1.5.3 days 6 -> days 6', old: ['-retention-days', '6'], now: ['-retention-days', '6'], expect: 'ok'},
-    {name: '1.5.3 days 6 -> days 7', old: ['-retention-days', '6'], now: ['-retention-days', '7'], expect: 'ok'},
-    {name: '1.5.3 days 6 -> days 3 needs consent', old: ['-retention-days', '6'], now: ['-retention-days', '3'], expect: 'refuse'},
-    {name: '1.5.3 days 6 -> days 3 with consent', old: ['-retention-days', '6'], now: ['-retention-days', '3', '-accept-48h-retention'], expect: 'ok'},
-    {name: '1.5.3 days 6 -> default needs consent', old: ['-retention-days', '6'], now: [], expect: 'refuse'},
-    {name: '1.5.3 days 6 -> days 8 is rejected', old: ['-retention-days', '6'], now: ['-retention-days', '8'], expect: 'refuse'},
+    {name: `${label} default -> default`, old: [], now: [], expect: 'ok'},
+    {name: `${label} default -> retention-days 4`, old: [], now: ['-retention-days', '4'], expect: 'ok'},
+    {name: `${label} days 6 -> days 6`, old: ['-retention-days', '6'], now: ['-retention-days', '6'], expect: 'ok'},
+    {name: `${label} days 6 -> days 7`, old: ['-retention-days', '6'], now: ['-retention-days', '7'], expect: 'ok'},
+    {name: `${label} days 6 -> days 3 needs consent`, old: ['-retention-days', '6'], now: ['-retention-days', '3'], expect: 'refuse'},
+    {name: `${label} days 6 -> days 3 with consent`, old: ['-retention-days', '6'], now: ['-retention-days', '3', '-accept-48h-retention'], expect: 'ok'},
+    {name: `${label} days 6 -> default needs consent`, old: ['-retention-days', '6'], now: [], expect: 'refuse'},
+    {name: `${label} days 6 -> days 8 is rejected`, old: ['-retention-days', '6'], now: ['-retention-days', '8'], expect: 'refuse'},
   ];
 }
 
