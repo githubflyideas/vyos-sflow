@@ -439,7 +439,7 @@
       "name": "from",
       "in": "query",
       "required": false,
-      "description": "Start, Unix milliseconds; with to, a period within the last 6 days.",
+      "description": "Start, Unix milliseconds; with to, a period within the last 8 days.",
       "schema": {
        "type": "integer"
       }
@@ -549,7 +549,7 @@
       "name": "from",
       "in": "query",
       "required": false,
-      "description": "Start, Unix milliseconds; with to, a period within the last 6 days.",
+      "description": "Start, Unix milliseconds; with to, a period within the last 8 days.",
       "schema": {
        "type": "integer"
       }
@@ -699,7 +699,7 @@
       "name": "from",
       "in": "query",
       "required": false,
-      "description": "Start, Unix milliseconds; with to, a period within the last 6 days.",
+      "description": "Start, Unix milliseconds; with to, a period within the last 8 days.",
       "schema": {
        "type": "integer"
       }
@@ -860,7 +860,7 @@
       "name": "from",
       "in": "query",
       "required": false,
-      "description": "Start, Unix milliseconds; with to, a period within the last 6 days.",
+      "description": "Start, Unix milliseconds; with to, a period within the last 8 days.",
       "schema": {
        "type": "integer"
       }

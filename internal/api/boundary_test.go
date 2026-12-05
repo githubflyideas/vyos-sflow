@@ -28,7 +28,7 @@ func TestRemovedProductRoutes(t *testing.T) {
 func TestHistoryBoundary(t *testing.T) {
 	now := time.Now().UTC()
 	explicit := func(a, b time.Time) string { return fmt.Sprintf("from=%d&to=%d", a.UnixMilli(), b.UnixMilli()) }
-	for _, params := range []string{"range=30d", "range=8d", "range=garbage", "from=1", "to=1", explicit(now.Add(-8*24*time.Hour), now), explicit(now.Add(-9*24*time.Hour), now.Add(-8*24*time.Hour))} {
+	for _, params := range []string{"range=30d", "range=9d", "range=garbage", "from=1", "to=1", explicit(now.Add(-9*24*time.Hour), now), explicit(now.Add(-10*24*time.Hour), now.Add(-9*24*time.Hour))} {
 		if _, err := parseQuery(httptest.NewRequest("GET", "/api/overview?"+params, nil)); err == nil {
 			t.Errorf("accepted %s", params)
 		}

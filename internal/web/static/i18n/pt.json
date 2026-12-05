@@ -60,7 +60,7 @@
   "ov.bw_title": "Largura de banda por serviço de porta",
   "hi.days_title": "Classificação por dia",
   "hi.ago": "há {n} dias",
-  "hi.need6": "A classificação por dia (há 3, 4 e 5 dias) precisa de totais por hora guardados por 6 dias: inicie com retention-days 6 (VYOS_SFLOW_RETENTION_DAYS=6).",
+  "hi.need_long": "A classificação por dia (há 3 a 7 dias) precisa de totais por hora guardados por 8 dias: inicie com retention-days 8 (VYOS_SFLOW_RETENTION_DAYS=8).",
   "hi.days_sub": "De duas em duas horas, a partir dos totais por hora; os filtros não se aplicam",
   "hi.weeks_title": "Últimos 120 dias por serviço de porta, por hora",
   "hi.weeks_sub": "Totais por hora guardados 125 dias; o período e os filtros não se aplicam",

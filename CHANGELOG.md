@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The History page's day-by-day rankings now reach 3 to 7 days ago (were 3 to 5). `retention-days` is now 2 or 8 (was 2 or 6) so that 7 days ago is a whole day. A service or container still set to 5 (1.5.1) or 6 (1.5.2 and 1.5.3) starts as before, with 8 days. Going to 8 deletes nothing.
+
 ## 1.5.3
 
 - The History page's day-by-day rankings now look like the TOP page's: hosts are the two lists, clients and servers, 33 each, with the rank; application, protocol and AS are its table, up to 66. They were one merged list of ten. Clients and servers can now be ranked from the hourly totals.

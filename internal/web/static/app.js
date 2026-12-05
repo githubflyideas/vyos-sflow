@@ -516,8 +516,8 @@ const icState = r => {
  const off = [[r.est_in_bps, r.dev_in_bps], [r.est_out_bps, r.dev_out_bps]].some(([e, d]) => d > 0 && Math.abs(e / d - 1) > 0.2);
  return off ? ['warn', t('ov.if_off')] : ['', t('ov.if_ok')];
 };
-// The History page: where the hourly totals are kept 6 days, a calendar day
-// of the viewer's from 3, 4 or 5 days ago, in two-hour stretches with the top
+// The History page: where the hourly totals are kept 8 days, a calendar day
+// of the viewer's from 3 to 7 days ago, in two-hour stretches with the top
 // ten of each; and 120 days of hourly totals as a chart. Neither takes the
 // range bar or the filters. The rankings read the hourly totals, never the
 // flow records, so they cost little however busy the link. Today and
@@ -532,7 +532,7 @@ views.history = async el => {
  const dim = DIMS.includes(histDim) ? histDim : 'host';
  let rank = '';
  if (longer) {
-  const ago = [3, 4, 5].includes(histAgo) ? histAgo : 3, H = 36e5;
+  const ago = [3, 4, 5, 6, 7].includes(histAgo) ? histAgo : 3, H = 36e5;
   // the day on the browser's clock, cut to whole hours for the server
   const d0 = new Date(); d0.setHours(0, 0, 0, 0); d0.setDate(d0.getDate() - ago);
   const d1 = new Date(d0); d1.setDate(d1.getDate() + 1);
@@ -556,7 +556,7 @@ views.history = async el => {
   const top = Math.max(0, ...slots.map(x => x.wire || 0)), busiest = top > 0 ? slots.findIndex(x => x.wire === top) : slots.findIndex(x => x.n);
   const hm = ms => new Date(ms).toLocaleTimeString(LANG, {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
   rank = `<div class="panel c12"><div class="ph"><h2>${esc(t('hi.days_title'))}</h2><span class="sub">${esc(t('hi.days_sub'))}</span>
-  <div class="tools" style="margin-inline-start:auto"><div class="seg" role="group">${[3, 4, 5].map(n =>
+  <div class="tools" style="margin-inline-start:auto"><div class="seg" role="group">${[3, 4, 5, 6, 7].map(n =>
    `<button data-hd="${n}" aria-pressed="${ago === n}">${esc(t('hi.ago', {n}))}</button>`).join('')}</div></div></div>
   <label style="display:block;margin-block:12px">${t('nav.topn')} <select id="hiDim">${DIMS.map(k => `<option value="${k}" ${dim === k ? 'selected' : ''}>${dimLabel(k)}</option>`).join('')}</select>
   <span class="muted">${esc(new Date(from).toLocaleDateString(LANG, {weekday: 'short', year: 'numeric', month: 'short', day: 'numeric'}))}</span></label>
@@ -564,7 +564,7 @@ views.history = async el => {
   ${dim === 'host' ? `<div class="pair">${twoWay(x.cl, 'col.client', 'ov.top_clients')}${twoWay(x.sv, 'col.server', 'topn.top_servers')}</div>` : `<div class="tablewrap"><table><thead><tr><th>${dimLabel(dim)}</th><th>${t('col.traffic')}</th><th>${t('col.pkts')}</th><th>${t('col.flows')}</th></tr></thead><tbody>
   ${x.rows.map(r => `<tr><td>${rankCell(dim, r.key)}</td><td>${fmtBytes(r.wire)}</td><td>${nf(r.pkts || 0)}</td><td>${nf(r.flows || 0)}</td></tr>`).join('') || `<tr><td colspan="4" class="empty">${emptyText()}</td></tr>`}</tbody></table></div>`}</details>`).join('')}</div>`;
  }
- else rank = panel('c12', esc(t('hi.days_title')), '', `<p class="muted">${esc(t('hi.need6'))}</p>`);
+ else rank = panel('c12', esc(t('hi.days_title')), '', `<p class="muted">${esc(t('hi.need_long'))}</p>`);
  el.innerHTML = `<div class="grid">${rank}
  ${panel('c12', esc(t('hi.weeks_title')), esc(t('hi.weeks_sub')), '<div class="chart" id="chWeeks"></div>')}</div>`;
  el.querySelectorAll('[data-hd]').forEach(b => b.onclick = () => { histAgo = +b.dataset.hd; render(true); });

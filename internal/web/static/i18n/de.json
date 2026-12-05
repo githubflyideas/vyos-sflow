@@ -60,7 +60,7 @@
   "ov.bw_title": "Bandbreite nach Port-Dienst",
   "hi.days_title": "Rangliste nach Tag",
   "hi.ago": "vor {n} Tagen",
-  "hi.need6": "Die Rangliste nach Tag (vor 3, 4 und 5 Tagen) braucht Stundensummen, die 6 Tage aufbewahrt werden: mit retention-days 6 (VYOS_SFLOW_RETENTION_DAYS=6) starten.",
+  "hi.need_long": "Die Rangliste nach Tag (vor 3 bis 7 Tagen) braucht Stundensummen, die 8 Tage aufbewahrt werden: mit retention-days 8 (VYOS_SFLOW_RETENTION_DAYS=8) starten.",
   "hi.days_sub": "Je zwei Stunden, aus den Stundensummen; Filter gelten nicht",
   "hi.weeks_title": "Letzte 120 Tage nach Port-Dienst, stündlich",
   "hi.weeks_sub": "Stundensummen werden 125 Tage aufbewahrt; Zeitraum und Filter gelten nicht",

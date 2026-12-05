@@ -14,14 +14,14 @@ import (
 )
 
 // The hourly rankings behind the History page are kept 2 days by default;
-// 6 days is opt-in (the History page's day-by-day rankings reach back to
-// 5 days ago, a whole calendar day of it). The flow records themselves
+// 8 days is opt-in (the History page's day-by-day rankings reach back to
+// 7 days ago, a whole calendar day of it). The flow records themselves
 // stay 48 hours either way.
 // maxDetailDays must equal store.DetailDays (the store tests that it does);
 // settings does not import the store.
 const (
 	defaultDetailDays = 2
-	maxDetailDays     = 6
+	maxDetailDays     = 8
 )
 
 // DefaultData keeps its historical spelling ("vyso") on purpose: existing
@@ -61,7 +61,7 @@ func Parse(args []string, getenv func(string) string) (Config, error) {
 	fs.StringVar(&c.User, "user", c.User, "initial administrator")
 	fs.StringVar(&c.TLSCert, "tls-cert", "", "TLS certificate PEM")
 	fs.StringVar(&c.TLSKey, "tls-key", "", "TLS private key PEM")
-	fs.IntVar(&c.RetentionDays, "retention-days", c.RetentionDays, "days the hourly rankings behind the History page are kept: 2 (the default) or 6; flow records stay 48 hours")
+	fs.IntVar(&c.RetentionDays, "retention-days", c.RetentionDays, "days the hourly rankings behind the History page are kept: 2 (the default) or 8; flow records stay 48 hours")
 	fs.IntVar(&c.DBThreads, "db-threads", c.DBThreads, "DuckDB query threads")
 	fs.Float64Var(&c.MemoryFraction, "memory", c.MemoryFraction, "database memory fraction; Go uses a separate soft budget")
 	fs.BoolVar(&c.AllowRemoteHTTP, "allow-remote-http", false, "deprecated no-op; HTTP is allowed on any configured interface")
@@ -84,6 +84,11 @@ func Parse(args []string, getenv func(string) string) (Config, error) {
 		}
 	})
 
+	// 1.5.1 took 5 and 1.5.2 took 6 for the longer keep; a service set up for
+	// either still starts, with the 8 days the History page now needs.
+	if c.RetentionDays == 5 || c.RetentionDays == 6 {
+		c.RetentionDays = maxDetailDays
+	}
 	if c.RetentionDays != defaultDetailDays && c.RetentionDays != maxDetailDays {
 		return c, fmt.Errorf("retention-days must be %d or %d", defaultDetailDays, maxDetailDays)
 	}
