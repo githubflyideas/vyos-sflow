@@ -46,6 +46,13 @@ jobs:
           go vet ./...
           go test -count=1 ./...
           go test -race ./internal/collector ./internal/decode/sflow ./internal/auth ./internal/bootstrap ./internal/settings ./internal/pipeline
+      - name: Disk guard on a real 32 MB file system
+        run: |
+          sudo mkdir -p /mnt/smalldisk
+          sudo mount -t tmpfs -o size=32m tmpfs /mnt/smalldisk
+          sudo chmod 777 /mnt/smalldisk
+          VYOS_REALDISK=/mnt/smalldisk go test -count=1 -run TestGuardOnARealSmallDisk -v ./internal/store
+          sudo umount /mnt/smalldisk
       - name: Frontend regression and installer staging tests
         run: |
           node --check internal/web/static/app.js
