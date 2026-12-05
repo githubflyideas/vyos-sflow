@@ -3,7 +3,7 @@
 </p>
 
 # vyos-sflow
-<img width="1280" height="720" alt="vyos-sflow web UI demo" src="docs/images/vyos-sflow-hero-v135.gif" />
+<img width="1280" height="720" alt="vyos-sflow: download, run and open the dashboard" src="docs/images/vyos-sflow-quickstart.gif" />
 
 Local sFlow traffic analysis for VyOS and Linux. View bandwidth, top talkers and recent flow records in your browser or over SSH.
 
@@ -22,8 +22,6 @@ Local sFlow traffic analysis for VyOS and Linux. View bandwidth, top talkers and
 ## Quick start
 
 New here? These three steps are all you need. Everything else on this page is optional and sits below the line.
-
-<img width="1280" height="720" alt="Quick start: download and unpack" src="docs/images/vyos-sflow-quickstart.gif" />
 
 ### 1. Enable traffic sampling
 
