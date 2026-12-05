@@ -9,10 +9,10 @@ Start with the README's direct-execution steps. `./vyos-sflow serve` creates `./
 Use the optional offline installer on Linux amd64 with systemd, Bash, curl, administrator access and standard file/account utilities:
 
 ```sh
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.6/vyos-sflow-1.5.6-linux-amd64.run &&
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.6/SHA256SUMS &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.5/vyos-sflow-1.5.5-linux-amd64.run &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.5/SHA256SUMS &&
 sha256sum --ignore-missing -c SHA256SUMS &&
-sudo bash vyos-sflow-1.5.6-linux-amd64.run
+sudo bash vyos-sflow-1.5.5-linux-amd64.run
 ```
 
 Confirm with `y`. The installer enables the service and checks readiness. It does not configure native sampling or firewall rules. On a separate Linux host, configure the router to send sFlow to that host's address, UDP `6343`.
@@ -28,7 +28,7 @@ docker run -d --name vyos-sflow \
   -p 8066:8066 -p 6343:6343/udp \
   -v vyos-sflow-data:/data \
   -e VYOS_SFLOW_PASSWORD='choose-a-password' \
-  ghcr.io/githubflyideas/vyos-sflow:1.5.6
+  ghcr.io/githubflyideas/vyos-sflow:1.5.5
 ```
 
 That keeps flow records 48 hours and hourly rankings 2 days, the default. For day-by-day rankings, add one more line before the image name, for example `-e VYOS_SFLOW_RETENTION_DAYS=7 \` (any of 3 to 7), and the rest of the command stays the same; the History page then ranks each two hours of the days from 3 days ago back to the number you set. Only 2 to 7 are accepted. Going to more days keeps everything; going to fewer days needs `-e VYOS_SFLOW_ACCEPT_48H_RETENTION=true` as well, because rankings older than 2 days are then deleted (back up the volume first). To change a running container, remove it with `docker rm -f vyos-sflow` and run the new command with the same volume.

@@ -1,10 +1,5 @@
 # Changelog
 
-## 1.5.6
-
-- The README now opens with a Quick start for beginners (three steps, with a short animation); history length, stop and restart, security, Docker and the terminal view are under "More settings" below it. No change to the program.
-- Tests: a real-upgrade drill (the latest release's own binary writes the database, the new build opens it), the History rankings timed on a busy network, and the disk guard on a real 32 MB file system.
-
 ## 1.5.5
 
 - `retention-days` is now any number from 2 to 7 (2, the 48 hours, stays the default). The History page's day-by-day rankings get one tab for each day from 3 days ago back to the number you set (they were fixed at 3 to 5). Settings of 5 (1.5.1) and 6 (1.5.2, 1.5.3) still start and now mean 5 and 6 days back; nothing is deleted when you raise the number. Hourly totals are kept one day more than the number, so the oldest tab is a whole day.
