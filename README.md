@@ -42,11 +42,11 @@ exit
 In a writable directory on the router:
 
 ```sh
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.3/vyos-sflow-1.5.3-linux-amd64.tar.gz &&
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.3/SHA256SUMS &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.5/vyos-sflow-1.5.5-linux-amd64.tar.gz &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.5/SHA256SUMS &&
 sha256sum --ignore-missing -c SHA256SUMS &&
-tar -xzf vyos-sflow-1.5.3-linux-amd64.tar.gz &&
-cd vyos-sflow-1.5.3-linux-amd64 &&
+tar -xzf vyos-sflow-1.5.5-linux-amd64.tar.gz &&
+cd vyos-sflow-1.5.5-linux-amd64 &&
 ./vyos-sflow serve
 ```
 
@@ -96,7 +96,7 @@ docker run -d --name vyos-sflow \
 
 Run one of the two. Only 2 to 7 are accepted. To change an existing container, remove it (`docker rm -f vyos-sflow`) and run the other command with the same volume: going to more days keeps everything; going to fewer days needs `-e VYOS_SFLOW_ACCEPT_48H_RETENTION=true` as well, because hourly rankings older than 2 days are then deleted for good (back up the volume first).
 
-Open `http://HOST_IP:8066` and sign in as `admin` with the password you set. The password needs at least 12 characters and only applies to a fresh volume; an existing volume keeps its accounts. Point any sFlow exporter at UDP 6343 on the host. The database is embedded in the data volume, so there is no separate database server to install or run. Pin a release instead of `latest` if you prefer, for example `ghcr.io/githubflyideas/vyos-sflow:1.5.3`.
+Open `http://HOST_IP:8066` and sign in as `admin` with the password you set. The password needs at least 12 characters and only applies to a fresh volume; an existing volume keeps its accounts. Point any sFlow exporter at UDP 6343 on the host. The database is embedded in the data volume, so there is no separate database server to install or run. Pin a release instead of `latest` if you prefer, for example `ghcr.io/githubflyideas/vyos-sflow:1.5.5`.
 
 ## Temporary terminal view (TUI)
 
