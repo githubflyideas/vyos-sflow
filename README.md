@@ -3,7 +3,7 @@
 </p>
 
 # vyos-sflow
-<img width="1280" height="720" alt="vyos-sflow web UI demo" src="docs/images/vyos-sflow-hero-v135.gif" />
+<img width="1280" height="720" alt="vyos-sflow: download, run and open the dashboard" src="docs/images/vyos-sflow-quickstart.gif" />
 
 Local sFlow traffic analysis for VyOS and Linux. View bandwidth, top talkers and recent flow records in your browser or over SSH.
 
@@ -22,8 +22,6 @@ Local sFlow traffic analysis for VyOS and Linux. View bandwidth, top talkers and
 ## Quick start
 
 New here? These three steps are all you need. Everything else on this page is optional and sits below the line.
-
-<img width="1280" height="720" alt="Quick start: download and unpack" src="docs/images/vyos-sflow-quickstart.gif" />
 
 ### 1. Enable traffic sampling
 
@@ -56,6 +54,8 @@ cd vyos-sflow-1.5.5-linux-amd64 &&
 
 At the Web address prompt, type this router's private LAN IP (for example `192.168.1.1`) to open the dashboard from your network. Press **Enter** to keep it on this machine only (`127.0.0.1`); type `0.0.0.0` only if you really want every interface. Without a terminal (scripts, pipes) there is no prompt and the Web UI stays on `127.0.0.1`.
 
+Want the History page to rank each day from 3 to 7 days ago? Run `./vyos-sflow serve -retention-days 7` instead of `./vyos-sflow serve` (any of 3 to 7; see [History days](#how-many-days-the-history-page-ranks)).
+
 ### 3. Open the dashboard
 
 Open **`http://ROUTER_IP:8066`** in your browser, using the IP you typed. If you kept `127.0.0.1`, first open an SSH tunnel on your computer with `ssh -N -L 8066:127.0.0.1:8066 SSH_USER@ROUTER_IP`, then open `http://127.0.0.1:8066`. Sign in with **`admin` / `tryvyossflow66`**, change the password, then open **Overview** or **Top**. Charts fill as sampled traffic arrives; **Sources** helps diagnose an empty chart.
@@ -77,13 +77,19 @@ For when you want more than the quick start: how long history is kept, stopping 
 
 ### How many days the History page ranks
 
-Flow records are kept for 2 days (48 hours). To also rank hosts, applications, protocols and AS numbers for each two hours of the days 3 to 7 days ago on the History page, set `retention-days` to how many days back you want, 3 to 7 (the hourly totals behind them are small: one row per hour, not per flow):
+Flow records are always kept 2 days (48 hours). The History page can also rank hosts, applications, protocols and AS numbers for each two hours of the days 3 to 7 days ago; set `retention-days` to how many days back you want, 3 to 7. The default is 2, which shows no day tabs. The number is the oldest tab: 5 gives the days 3, 4 and 5 days ago. The hourly totals behind it are small (one row per hour, not per flow).
+
+**Running the binary directly** (step 2 above), 7 days back:
 
 ```sh
 ./vyos-sflow serve -retention-days 7
 ```
 
-The default is 2 (48 hours); 3 to 7 are accepted, and the number is the oldest day tab (5 gives the days 3, 4 and 5 days ago). Flow records stay 48 hours either way. A database that keeps more days than you set needs `-accept-48h-retention` to cut it back (see [docs/VYOS.md](docs/VYOS.md)).
+**Installed as a service** ([docs/VYOS.md](docs/VYOS.md)): add the line `VYOS_SFLOW_RETENTION_DAYS=7` to `/config/vyos-sflow/service.env`, then run `sudo systemctl restart vyos-sflow.service`.
+
+**Docker:** add `-e VYOS_SFLOW_RETENTION_DAYS=7`, as in the second command under [Run with Docker](#run-with-docker).
+
+Raising the number later keeps everything. Lowering it deletes the rankings older than the new number, so it asks for `-accept-48h-retention` (or `VYOS_SFLOW_ACCEPT_48H_RETENTION=true`) once; back up the data directory first.
 
 ### Run with Docker
 
