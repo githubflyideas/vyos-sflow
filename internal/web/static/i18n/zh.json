@@ -60,7 +60,7 @@
   "ov.bw_title": "按端口服务统计带宽",
   "hi.days_title": "按天的排行",
   "hi.ago": "{n} 天前",
-  "hi.need6": "按天的排行（3、4、5 天前）需要把每小时汇总保留 6 天：用 retention-days 6（VYOS_SFLOW_RETENTION_DAYS=6）启动。",
+  "hi.need_long": "按天的排行需要把 retention-days 设为 3 到 7（例如 retention-days 7，即 VYOS_SFLOW_RETENTION_DAYS=7）；默认是 2。",
   "hi.days_sub": "每两小时一格，来自每小时汇总；筛选不生效",
   "hi.weeks_title": "近 120 天流量（按端口服务，每小时）",
   "hi.weeks_sub": "每小时总量保留 125 天；不受时间范围和筛选影响",

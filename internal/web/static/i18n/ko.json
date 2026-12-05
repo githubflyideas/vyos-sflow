@@ -60,7 +60,7 @@
   "ov.bw_title": "포트 서비스별 대역폭",
   "hi.days_title": "일별 순위",
   "hi.ago": "{n}일 전",
-  "hi.need6": "일별 순위(3·4·5일 전)는 시간별 집계를 6일 보관해야 합니다: retention-days 6(VYOS_SFLOW_RETENTION_DAYS=6)으로 시작하세요.",
+  "hi.need_long": "일별 순위를 보려면 retention-days를 3~7로 설정해야 합니다(예: retention-days 7, VYOS_SFLOW_RETENTION_DAYS=7). 기본값은 2입니다.",
   "hi.days_sub": "2시간 단위, 시간별 집계 기준. 필터는 적용되지 않습니다",
   "hi.weeks_title": "최근 98일 트래픽 (포트 서비스별, 시간 단위)",
   "hi.weeks_sub": "시간별 합계는 100일 보관되며 기간과 필터는 적용되지 않습니다",

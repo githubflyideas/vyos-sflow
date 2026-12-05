@@ -53,11 +53,11 @@ func TestSettingsKeepTheStoreDays(t *testing.T) {
 	if c.RetentionDays != 2 {
 		t.Fatalf("default is %d days, want 2", c.RetentionDays)
 	}
-	c, err = settings.Parse([]string{"-retention-days", "6"}, func(string) string { return "" })
-	if err != nil || c.RetentionDays != DetailDays {
-		t.Fatalf("settings allow %d days (%v), the store %d", c.RetentionDays, err, DetailDays)
+	c, err = settings.Parse([]string{"-retention-days", "7"}, func(string) string { return "" })
+	if err != nil || c.RollupDays() != DetailDays {
+		t.Fatalf("the longest setting keeps %d days of totals (%v), the store %d", c.RollupDays(), err, DetailDays)
 	}
-	if _, err = settings.Parse([]string{"-retention-days", "7"}, func(string) string { return "" }); err == nil {
+	if _, err = settings.Parse([]string{"-retention-days", "8"}, func(string) string { return "" }); err == nil {
 		t.Fatal("settings allow more days than the store keeps")
 	}
 }

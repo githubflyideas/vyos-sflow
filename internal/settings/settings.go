@@ -13,16 +13,27 @@ import (
 	"strings"
 )
 
-// The hourly rankings behind the History page are kept 2 days by default;
-// 6 days is opt-in (the History page's day-by-day rankings reach back to
-// 5 days ago, a whole calendar day of it). The flow records themselves
-// stay 48 hours either way.
-// maxDetailDays must equal store.DetailDays (the store tests that it does);
+// retention-days is how far back the History page's day-by-day rankings
+// reach: 2 by default, which is the 48 hours the TOP page has and needs no
+// more; 3 to 7 opt in, the number being the oldest day tab (a setting of 5
+// gives the days 3, 4 and 5 days ago). A whole calendar day that far back
+// needs one more day of hourly totals, which RollupDays works out. The flow
+// records themselves stay 48 hours either way.
+// maxDetailDays is one less than store.DetailDays (the store tests that);
 // settings does not import the store.
 const (
 	defaultDetailDays = 2
-	maxDetailDays     = 6
+	maxDetailDays     = 7
 )
+
+// RollupDays is how many days of hourly totals the setting needs: the day
+// 5 days ago is whole only if 6 days are kept.
+func (c Config) RollupDays() int {
+	if c.RetentionDays > defaultDetailDays {
+		return c.RetentionDays + 1
+	}
+	return c.RetentionDays
+}
 
 // DefaultData keeps its historical spelling ("vyso") on purpose: existing
 // direct-execution installs store accounts and history there, and renaming
@@ -61,7 +72,7 @@ func Parse(args []string, getenv func(string) string) (Config, error) {
 	fs.StringVar(&c.User, "user", c.User, "initial administrator")
 	fs.StringVar(&c.TLSCert, "tls-cert", "", "TLS certificate PEM")
 	fs.StringVar(&c.TLSKey, "tls-key", "", "TLS private key PEM")
-	fs.IntVar(&c.RetentionDays, "retention-days", c.RetentionDays, "days the hourly rankings behind the History page are kept: 2 (the default) or 6; flow records stay 48 hours")
+	fs.IntVar(&c.RetentionDays, "retention-days", c.RetentionDays, "how far back the History page ranks, in days: 2 (the default), or 3 to 7 for the days 3 to that many days ago; flow records stay 48 hours")
 	fs.IntVar(&c.DBThreads, "db-threads", c.DBThreads, "DuckDB query threads")
 	fs.Float64Var(&c.MemoryFraction, "memory", c.MemoryFraction, "database memory fraction; Go uses a separate soft budget")
 	fs.BoolVar(&c.AllowRemoteHTTP, "allow-remote-http", false, "deprecated no-op; HTTP is allowed on any configured interface")
@@ -84,8 +95,8 @@ func Parse(args []string, getenv func(string) string) (Config, error) {
 		}
 	})
 
-	if c.RetentionDays != defaultDetailDays && c.RetentionDays != maxDetailDays {
-		return c, fmt.Errorf("retention-days must be %d or %d", defaultDetailDays, maxDetailDays)
+	if c.RetentionDays < defaultDetailDays || c.RetentionDays > maxDetailDays {
+		return c, fmt.Errorf("retention-days must be from %d to %d", defaultDetailDays, maxDetailDays)
 	}
 	if c.DBThreads < 1 || c.DBThreads > 256 {
 		return c, fmt.Errorf("db-threads must be between 1 and 256")

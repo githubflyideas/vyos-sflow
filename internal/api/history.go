@@ -41,7 +41,7 @@ func historyWindow(v url.Values, now time.Time) (from, to time.Time, err error) 
 		from = now.Add(-d)
 	}
 	if from.Before(now.Add(-maxHistory)) || to.After(now) || to.Sub(from) > maxHistory {
-		return from, to, errors.New("history must be within the last 6 days")
+		return from, to, errors.New("history must be within the last 8 days")
 	}
 	return
 }

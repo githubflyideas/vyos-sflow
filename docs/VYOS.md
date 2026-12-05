@@ -9,10 +9,10 @@ Start with the README's direct-execution steps. `./vyos-sflow serve` creates `./
 Use the optional offline installer on Linux amd64 with systemd, Bash, curl, administrator access and standard file/account utilities:
 
 ```sh
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.3/vyos-sflow-1.5.3-linux-amd64.run &&
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.3/SHA256SUMS &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.5/vyos-sflow-1.5.5-linux-amd64.run &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.5/SHA256SUMS &&
 sha256sum --ignore-missing -c SHA256SUMS &&
-sudo bash vyos-sflow-1.5.3-linux-amd64.run
+sudo bash vyos-sflow-1.5.5-linux-amd64.run
 ```
 
 Confirm with `y`. The installer enables the service and checks readiness. It does not configure native sampling or firewall rules. On a separate Linux host, configure the router to send sFlow to that host's address, UDP `6343`.
@@ -28,10 +28,10 @@ docker run -d --name vyos-sflow \
   -p 8066:8066 -p 6343:6343/udp \
   -v vyos-sflow-data:/data \
   -e VYOS_SFLOW_PASSWORD='choose-a-password' \
-  ghcr.io/githubflyideas/vyos-sflow:1.5.3
+  ghcr.io/githubflyideas/vyos-sflow:1.5.5
 ```
 
-That keeps flow records 48 hours and hourly rankings 2 days, the default. For 6 days of rankings, add one more line before the image name, `-e VYOS_SFLOW_RETENTION_DAYS=6 \`, and the rest of the command stays the same; the History page then ranks each two hours of the days 3, 4 and 5 days ago. Only 2 and 6 are accepted. Going from 2 to 6 days keeps everything; going back from 6 to 2 days needs `-e VYOS_SFLOW_ACCEPT_48H_RETENTION=true` as well, because rankings older than 2 days are then deleted (back up the volume first). To change a running container, remove it with `docker rm -f vyos-sflow` and run the new command with the same volume.
+That keeps flow records 48 hours and hourly rankings 2 days, the default. For day-by-day rankings, add one more line before the image name, for example `-e VYOS_SFLOW_RETENTION_DAYS=7 \` (any of 3 to 7), and the rest of the command stays the same; the History page then ranks each two hours of the days from 3 days ago back to the number you set. Only 2 to 7 are accepted. Going to more days keeps everything; going to fewer days needs `-e VYOS_SFLOW_ACCEPT_48H_RETENTION=true` as well, because rankings older than 2 days are then deleted (back up the volume first). To change a running container, remove it with `docker rm -f vyos-sflow` and run the new command with the same volume.
 
 The named volume holds the data directory (`/data` in the container): accounts and the embedded DuckDB history. There is no separate database server to install or run. `VYOS_SFLOW_PASSWORD` sets the initial `admin` password on a fresh volume only and needs at least 12 characters; existing volumes keep their accounts. Point any sFlow exporter at the host's UDP 6343. The other `VYOS_SFLOW_*` variables work as container environment variables, and flags appended after the image name override the built-in `serve` defaults.
 
@@ -44,7 +44,7 @@ The named volume holds the data directory (`/data` in the container): accounts a
 
 For direct use, override paths/listeners with `-data`, `-addr` and `-listen`. Explicit options suppress the Web address prompt; noninteractive startup never waits for input.
 
-Flow records are kept 48 hours always. The hourly rankings behind the History page are kept 2 days by default, or 6 days with `-retention-days 6` for direct use, `VYOS_SFLOW_RETENTION_DAYS=6` in the service environment file shown below (remove the `#` from the line, then restart the service), or `-e VYOS_SFLOW_RETENTION_DAYS=6` for the container. They are small, one row per hour, and the disk guard only trims flow records. Only 2 and 6 are accepted.
+Flow records are kept 48 hours always. The hourly rankings behind the History page are kept 2 days by default, or 3 to 7 days with `-retention-days 7` (for example) for direct use, `VYOS_SFLOW_RETENTION_DAYS=7` in the service environment file shown below (remove the `#` from the line, then restart the service), or `-e VYOS_SFLOW_RETENTION_DAYS=7` for the container. They are small, one row per hour, and the disk guard only trims flow records. Only 2 to 7 are accepted.
 
 For the installed service, edit `/config/vyos-sflow/service.env`:
 
@@ -53,7 +53,7 @@ VYOS_SFLOW_ADDR=0.0.0.0:8066
 VYOS_SFLOW_LISTEN=0.0.0.0:6343
 VYOS_SFLOW_DATA=/config/vyos-sflow/data
 VYOS_SFLOW_DB_THREADS=1
-# VYOS_SFLOW_RETENTION_DAYS=6
+# VYOS_SFLOW_RETENTION_DAYS=7
 ```
 
 This is a systemd EnvironmentFile, not a shell script. Restart after editing:
@@ -91,7 +91,7 @@ sudo systemctl start vyos-sflow.service
 
 Existing accounts and configuration remain intact. Legacy sender-selection environment variables are ignored; restrict network access using listener addresses and firewall policy. Historical stream metadata is retained, not rewritten to label old records as new data.
 
-A database without a recorded retention policy, or with one longer than the days now set (2 by default, 6 with `retention-days`), needs explicit `VYOS_SFLOW_ACCEPT_48H_RETENTION=true` (the name is kept) before older flow records or hourly rankings may expire; one recorded shorter moves up to the days set without it, as nothing is deleted. A database that ran on 1.4.1 or 1.5.0 with 5 days of flow records needs that consent once, even with `VYOS_SFLOW_RETENTION_DAYS=6`, because flow records now stay 48 hours and the older ones expire; without `-retention-days 6` it also cuts the rankings back to 2 days. Review and back up before enabling it; this is not permission to clear all history. Never delete data merely to bypass an upgrade warning.
+A database without a recorded retention policy, or with one longer than the days now set (2 by default, up to 7 with `retention-days`), needs explicit `VYOS_SFLOW_ACCEPT_48H_RETENTION=true` (the name is kept) before older flow records or hourly rankings may expire; one recorded shorter moves up to the days set without it, as nothing is deleted. A database that ran on 1.4.1 or 1.5.0 with 5 days of flow records needs that consent once, even with `VYOS_SFLOW_RETENTION_DAYS=7`, because flow records now stay 48 hours and the older ones expire; without `-retention-days` it also cuts the rankings back to 2 days. Review and back up before enabling it; this is not permission to clear all history. Never delete data merely to bypass an upgrade warning.
 
 Binary replacement does not roll back database changes. Recovery after a VyOS image upgrade is not supported; plan OS changes separately.
 

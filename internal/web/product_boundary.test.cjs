@@ -10,7 +10,7 @@ test('only basic product views, dimensions and assets ship', () => {
  assert.doesNotMatch(js, /api\(['"](?:ifaces|findings|geo|rings|sankey|threats|recon)|\/api\/(?:embeds|syslog|report)|views\.(?:detail|names|racks)/);
  assert.match(js, /const DIMS = \['host', 'app', 'proto', 'as'\]/);
  assert.doesNotMatch(js, /7d|30d|datetime-local|state\.r = 'custom'/);
- // the 3, 4 and 5 day chart is drawn only where the longer retention is on
+ // the day-by-day rankings is drawn only where the longer retention is on
  assert.match(js, /views\.history = [\s\S]*?history_days[\s\S]*?> 2[\s\S]*?data-hd/);
  assert.match(js, /const RANGES = \['15m', '30m', '1h', '6h', '12h', '24h', '48h'\]/);
  assert.match(js, /'48h': 1728e5/);

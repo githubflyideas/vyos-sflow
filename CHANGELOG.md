@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.5
+
+- `retention-days` is now any number from 2 to 7 (2, the 48 hours, stays the default). The History page's day-by-day rankings get one tab for each day from 3 days ago back to the number you set (they were fixed at 3 to 5). Settings of 5 (1.5.1) and 6 (1.5.2, 1.5.3) still start and now mean 5 and 6 days back; nothing is deleted when you raise the number. Hourly totals are kept one day more than the number, so the oldest tab is a whole day.
+
 ## 1.5.3
 
 - The History page's day-by-day rankings now look like the TOP page's: hosts are the two lists, clients and servers, 33 each, with the rank; application, protocol and AS are its table, up to 66. They were one merged list of ten. Clients and servers can now be ranked from the hourly totals.

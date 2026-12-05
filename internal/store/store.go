@@ -512,6 +512,12 @@ func TotalMemory() uint64 { return totalMemory() }
 // RetentionDays is how many days of flow records are kept.
 func (s *Store) RetentionDays() int { return s.opt.RawDays }
 
-// SummaryDays is how many days of hourly totals (host, application,
-// protocol, AS) are kept, which the History rankings read.
-func (s *Store) SummaryDays() int { return s.opt.RollupDays }
+// SummaryDays is how far back the History rankings reach, in days: the
+// hourly totals (host, application, protocol, AS) they read are kept one
+// more day than that, so that the oldest day is whole. 2 means none.
+func (s *Store) SummaryDays() int {
+	if s.opt.RollupDays > 2 {
+		return s.opt.RollupDays - 1
+	}
+	return s.opt.RollupDays
+}

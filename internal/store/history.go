@@ -9,7 +9,7 @@ import (
 )
 
 // The long history: wire bytes per UTC hour and application, nothing else.
-// The summaries are kept up to six days; this table keeps 125 days of
+// The summaries are kept up to eight days; this table keeps 125 days of
 // hourly totals for the History page's 120-day chart, stacked by
 // application like every other. No hosts, no clients, no filters: long-term
 // detail is out of scope for this project.
