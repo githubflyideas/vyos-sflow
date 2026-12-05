@@ -89,6 +89,17 @@ jobs:
           node tests/first-login-browser.cjs dist/vyos-sflow-1.5.3-linux-amd64/vyos-sflow
           node tests/network-defaults.cjs dist/vyos-sflow-1.5.3-linux-amd64/vyos-sflow
           node tests/browser-no-registration.cjs dist/vyos-sflow-1.5.3-linux-amd64/vyos-sflow
+      - name: Upgrade from real earlier releases (their own binaries write the database)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for v in 1.3.6 1.5.3; do
+            mkdir -p "old/$v"
+            id="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/v$v" -q ".assets[]|select(.name==\"vyos-sflow-$v-linux-amd64.tar.gz\")|.id")"
+            gh api -H "Accept: application/octet-stream" "repos/${GITHUB_REPOSITORY}/releases/assets/$id" > "old/$v/pkg.tar.gz"
+            tar xzf "old/$v/pkg.tar.gz" -C "old/$v"
+            node tests/upgrade-real.cjs "old/$v/vyos-sflow-$v-linux-amd64/vyos-sflow" "$v" dist/vyos-sflow-1.5.3-linux-amd64/vyos-sflow
+          done
       - name: Package tested binary
         run: |
           target=dist/vyos-sflow-1.5.3-linux-amd64
