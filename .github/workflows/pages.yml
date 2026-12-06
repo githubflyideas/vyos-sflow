@@ -2,13 +2,13 @@ name: pages
 
 # The project website on GitHub Pages: site/ built by site/build.py, with
 # the screenshots from docs/images. Published on every change to them,
-# every hour (a post waits for 07:00 Tokyo time on its date), or by hand
+# the live demo at demo/ (scripts/demo), every hour (a post waits for 07:00 Tokyo time on its date), or by hand
 # from the Actions page. It runs on main, the default branch: the
 # github-pages environment only accepts deployments from the default branch.
 on:
   push:
     branches: [main]
-    paths: ["site/**", "docs/images/**", ".github/workflows/pages.yml"]
+    paths: ["site/**", "docs/images/**", "docs/MANUAL.md", "internal/web/static/**", "scripts/demo/**", ".github/workflows/pages.yml"]
   # every hour: a post dated today goes out with the first build after
   # 07:00 Tokyo time. Hourly because GitHub starts scheduled jobs late
   # (hours, at busy times) and sometimes skips them.
@@ -35,6 +35,9 @@ jobs:
       - uses: actions/checkout@v5
       - name: Build
         run: python3 site/build.py
+      # the live demo: the web UI answering from a recording, at /demo/
+      - name: Build the demo
+        run: sh scripts/demo/build.sh _site/demo
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site

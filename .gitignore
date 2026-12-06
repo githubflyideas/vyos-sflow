@@ -15,3 +15,5 @@ __pycache__/
 /.tui-token
 /service.env
 /vyos-sflow-*.run
+dist-demo/
+/_site/
