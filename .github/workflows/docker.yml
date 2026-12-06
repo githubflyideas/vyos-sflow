@@ -89,7 +89,7 @@ jobs:
         with:
           username: ${{ vars.DOCKERHUB_USER || 'githubflyideas' }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           push: true
