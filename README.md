@@ -17,7 +17,7 @@ Local sFlow traffic analysis for VyOS and Linux. View bandwidth, top talkers and
 | --- | --- |
 | Web | Bandwidth, interface traffic from the device’s own counters, client/server rankings and flow records; five themes from light to dark |
 | TUI | One command for a temporary view over SSH |
-| History | Flow records for 2 days (48 hours); less when the disk runs short. Rankings by host, application, protocol and AS for each two hours of the days 3 to 7 days ago when you set `retention-days` (from hourly totals), and hourly totals by port service for 120 days. Stored with DuckDB™ |
+| History | Flow records for 2 days (48 hours); less when the disk runs short. Rankings by host, application, protocol and AS for each of the days 3 to 7 days ago when you set `retention-days`, and hourly totals by port service for 120 days. The summaries behind them are bounded in size, so the database cannot fill the disk. Stored with DuckDB™ |
 | UI text | 15 interface languages |
 | Build | Linux amd64, including VyOS |
 
@@ -46,11 +46,11 @@ exit
 In a writable directory on the router:
 
 ```sh
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.7/vyos-sflow-1.5.7-linux-amd64.tar.gz &&
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.7/SHA256SUMS &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.8/vyos-sflow-1.5.8-linux-amd64.tar.gz &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.8/SHA256SUMS &&
 sha256sum --ignore-missing -c SHA256SUMS &&
-tar -xzf vyos-sflow-1.5.7-linux-amd64.tar.gz &&
-cd vyos-sflow-1.5.7-linux-amd64 &&
+tar -xzf vyos-sflow-1.5.8-linux-amd64.tar.gz &&
+cd vyos-sflow-1.5.8-linux-amd64 &&
 ./vyos-sflow serve
 ```
 
@@ -75,11 +75,11 @@ For when you want more than the quick start: how long history is kept, stopping 
 **Stop and restart:** keep this terminal or SSH session open while running. Press `Ctrl+C` to stop; run `./vyos-sflow serve` from the same directory to continue. Accounts and history are stored in `./vyso_sflow_data` — keep this folder. (The spelling `vyso` is historical and kept on purpose so existing data is found after an upgrade.)
 
 > [!WARNING]
-> The Web UI (TCP `8066`) listens on `127.0.0.1` unless you choose an address at the prompt or with `-addr`/`VYOS_SFLOW_ADDR`. sFlow UDP `6343` listens on all interfaces so a router on another host can reach it; when the exporter is this router, use `-listen 127.0.0.1:6343`, otherwise restrict UDP with your firewall. sFlow is taken from **one device**: the first address that sends it (`127.0.0.1` for this router itself). Datagrams from any other address are dropped and counted on the Sources page. To switch to another device, use **Accept another device** on the Data cleanup page. Change the default password before exposing the Web UI anywhere. HTTP is unencrypted; [TLS is optional](docs/VYOS.md). Releases up to 1.2.5 bound the Web UI to all interfaces by default; see the [changelog](CHANGELOG.md).
+> The Web UI (TCP `8066`) listens on `127.0.0.1` unless you choose an address at the prompt or with `-addr`/`VYOS_SFLOW_ADDR`. sFlow UDP `6343` listens on all interfaces so a router on another host can reach it; when the exporter is this router, use `-listen 127.0.0.1:6343`, otherwise restrict UDP with your firewall. sFlow is taken from **one device**: the first address that sends it (`127.0.0.1` for this router itself). Datagrams from any other address are dropped and counted on the Sources page. To switch to another device, use **Accept another UDP source** on the Data cleanup page. The place is never freed on its own: if the accepted source goes silent for over an hour while other sources are being turned away, the pages warn about it instead of leaving collection silently dead. Change the default password before exposing the Web UI anywhere. HTTP is unencrypted; [TLS is optional](docs/VYOS.md). Releases up to 1.2.5 bound the Web UI to all interfaces by default; see the [changelog](CHANGELOG.md).
 
 ### How many days the History page ranks
 
-Flow records are always kept 2 days (48 hours). The History page can also rank hosts, applications, protocols and AS numbers for each two hours of the days 3 to 7 days ago; set `retention-days` to how many days back you want, 3 to 7. The default is 2, which shows no day tabs. The number is the oldest tab: 5 gives the days 3, 4 and 5 days ago. The hourly totals behind it are small: a few rows per host, application, protocol and AS each hour, not one per flow.
+Flow records are always kept 2 days (48 hours). The History page can also rank hosts, applications, protocols and AS numbers for each of the days 3 to 7 days ago; set `retention-days` to how many days back you want, 3 to 7. The default is 2, which shows no day tabs. The number is the oldest tab: 5 gives the days 3, 4 and 5 days ago. The hourly totals behind it are small: a few rows per host, application, protocol and AS each hour, not one per flow.
 
 **Running the binary directly** (step 2 above), 7 days back:
 
@@ -120,7 +120,7 @@ docker run -d --name vyos-sflow \
 
 Run one of the two. Only 2 to 7 are accepted. To change an existing container, remove it (`docker rm -f vyos-sflow`) and run the other command with the same volume: going to more days keeps everything; going to fewer days needs `-e VYOS_SFLOW_ACCEPT_48H_RETENTION=true` as well, because hourly rankings older than 2 days are then deleted for good (back up the volume first).
 
-Open `http://HOST_IP:8066` and sign in as `admin` with the password you set. The password needs at least 12 characters and only applies to a fresh volume; an existing volume keeps its accounts. Point your router's sFlow at UDP 6343 on the host; the first device that sends is the only one accepted. The database is embedded in the data volume, so there is no separate database server to install or run. Pin a release instead of `latest` if you prefer, for example `ghcr.io/githubflyideas/vyos-sflow:1.5.7`.
+Open `http://HOST_IP:8066` and sign in as `admin` with the password you set. The password needs at least 12 characters and only applies to a fresh volume; an existing volume keeps its accounts. Point your router's sFlow at UDP 6343 on the host; the first device that sends is the only one accepted. The database is embedded in the data volume, so there is no separate database server to install or run. Pin a release instead of `latest` if you prefer, for example `ghcr.io/githubflyideas/vyos-sflow:1.5.8`.
 
 ### Temporary terminal view (TUI)
 
@@ -142,7 +142,7 @@ Press `?` for keyboard help. The terminal view runs on the router itself, over S
 
 | View | What the numbers mean |
 | --- | --- |
-| Overview | Top indicators cover all traffic in the selected range. Inbound/outbound chart directions are relative to the displayed exporter and interface, not automatically a WAN link. Interface traffic comes from the device’s own interface counters (the same values SNMP reads). |
+| Overview | Top indicators cover all traffic in the selected range. Minutes with no recorded data are left as gaps in the chart, not drawn as zero, and totals over a period with such minutes are marked *partial data*. Inbound/outbound chart directions are relative to the displayed exporter and interface, not automatically a WAN link. Interface traffic comes from the device’s own interface counters (the same values SNMP reads). |
 | TOP | The top 33 clients and top 33 servers are two perspectives on the same traffic. Roles are inferred; do not add the two lists together. The all-traffic total also includes entries outside the ranking. |
 | Flow records | The newest records first, 100 to a page, over at most 24 hours, even with a global 48-hour selection. The page shows the effective window. The estimated multiplier is the measured effective sampling rate; it is not the router's configured sampling ratio. |
 | Diagnostics | Interface reconciliation compares each interface’s own counters with what the samples add up to; a direction far from 100% is usually not sampled on the device. |

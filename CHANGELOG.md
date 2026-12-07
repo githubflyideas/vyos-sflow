@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.8
 
 - Deleting one exporter address's stored data now removes its summaries and its 120-day hourly totals as well as its flow records, and data arriving while the deletion runs does not come back afterwards. The cleanup page's stored-data list is administrator-only to read, as deleting already was, and `/api/me` now reports the local token as `local: true` with `admin: false` instead of claiming administrator.
 - Minutes with no recorded data are left as gaps in the chart instead of being drawn as zero traffic, and totals and rankings over a period with such minutes are marked *partial data*. The bandwidth figure is labelled *Bandwidth (5-min avg)*, which is what it has always been.
