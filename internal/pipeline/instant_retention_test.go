@@ -46,13 +46,23 @@ func TestInstantRawTimeAndMinuteAggregates(t *testing.T) {
 			t.Errorf("minute rollup: %+v %+v", k, c)
 		}
 	}
+	// Host and dimension summaries sit in five-minute buckets: the
+	// 12:34 records in the 12:30 bucket, the 12:35 record in its own.
 	for k, c := range p.rHost {
-		if !k.TS.Equal(at.Truncate(time.Hour)) || c.Wire != 300 {
+		want := uint64(100)
+		if k.TS.Equal(at.Truncate(store.SummaryBucket)) {
+			want = 200
+		}
+		if !k.TS.Equal(k.TS.Truncate(store.SummaryBucket)) || c.Wire != want {
 			t.Errorf("host rollup: %+v %+v", k, c)
 		}
 	}
 	for k, c := range p.rDim {
-		if !k.TS.Equal(at.Truncate(time.Hour)) || c.Wire != 300 {
+		want := uint64(100)
+		if k.TS.Equal(at.Truncate(store.SummaryBucket)) {
+			want = 200
+		}
+		if !k.TS.Equal(k.TS.Truncate(store.SummaryBucket)) || c.Wire != want {
 			t.Errorf("dimension rollup: %+v %+v", k, c)
 		}
 	}
@@ -113,12 +123,14 @@ func TestInstantRetentionCutoff(t *testing.T) {
 				}
 			}
 			for _, table := range []string{"r_ts", "r_host", "r_dim"} {
-				unit := "hour"
+				// r_ts is per minute; host and dimension summaries
+				// sit in five-minute buckets
+				unaligned := "epoch(ts)::BIGINT % 300 <> 0"
 				if table == "r_ts" {
-					unit = "minute"
+					unaligned = "ts <> date_trunc('minute', ts)"
 				}
 				var n int
-				if err := st.DB.QueryRow("SELECT count(*) FROM " + table + " WHERE ts <> date_trunc('" + unit + "', ts)").Scan(&n); err != nil || n != 0 {
+				if err := st.DB.QueryRow("SELECT count(*) FROM " + table + " WHERE " + unaligned).Scan(&n); err != nil || n != 0 {
 					t.Fatalf("unaligned %s: %d %v", table, n, err)
 				}
 			}

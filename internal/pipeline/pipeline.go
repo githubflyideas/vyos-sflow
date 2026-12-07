@@ -42,14 +42,17 @@ type Pipeline struct {
 	done     chan struct{}
 	runOnce  sync.Once
 
-	mu     sync.Mutex
-	batch  []store.Row
-	rTS    map[store.TSKey]*store.Counters
-	rHost  map[store.HostKey]*store.Counters
-	rDim   map[store.DimKey]*store.Counters
-	dedup  map[time.Time]map[uint64]uint32 // minute → 5-tuple hash → origin hash
-	newest time.Time                       // newest minute in dedup
-	seed   maphash.Seed
+	mu    sync.Mutex
+	batch []store.Row
+	rTS   map[store.TSKey]*store.Counters
+	rHost map[store.HostKey]*store.Counters
+	rDim  map[store.DimKey]*store.Counters
+	// lastRetain is when retention last ran, for the disk guard's
+	// early trigger. Only the run loop touches it.
+	lastRetain time.Time
+	dedup      map[time.Time]map[uint64]uint32 // minute → 5-tuple hash → origin hash
+	newest     time.Time                       // newest minute in dedup
+	seed       maphash.Seed
 	// expStr caches each exporter's address as text. Formatting an address
 	// allocates, and every record carries one, but an installation has tens
 	// of exporters, not millions. Capped so a forged source address cannot
@@ -215,12 +218,25 @@ func (p *Pipeline) run(ctx context.Context) {
 		case now := <-rollTick.C:
 			p.FlushRollups()
 			p.updateSettle(now)
+			// The disk guard runs hourly; a disk filling between
+			// passes is answered within the minute once space is
+			// critical, while there is still room to remove data.
+			// At most once in ten minutes: removal does not return
+			// space to the file system, so a disk that stays
+			// critical must not be answered every minute.
+			if now.Sub(p.lastRetain) >= 10*time.Minute && p.st.DiskCritical() {
+				p.lastRetain = now
+				if err := p.st.Retain(now); err != nil {
+					p.fail(err)
+				}
+			}
 		case now := <-sealTick.C:
 			p.FlushRows()
 			if err := p.st.Seal(now); err != nil {
 				p.fail(err)
 			}
 		case now := <-retainTick.C:
+			p.lastRetain = now
 			if err := p.st.Retain(now); err != nil {
 				p.fail(err)
 			}
@@ -537,8 +553,11 @@ func (p *Pipeline) rollup(r *store.Row) {
 		cc := c
 		p.rTS[tk] = &cc
 	}
-	hour := r.TS.Truncate(time.Hour)
-	for _, hk := range [...]store.HostKey{{TS: hour, IP: r.Client, Role: 1, Internal: r.CliInt}, {TS: hour, IP: r.Server, Role: 2, Internal: r.SrvInt}} {
+	// Host and dimension summaries are keyed by five-minute buckets:
+	// the shape of the hour is kept (twelve rows a host an hour, not
+	// sixty), and repeated flushes merge into the bucket's row.
+	bucket := r.TS.Truncate(store.SummaryBucket)
+	for _, hk := range [...]store.HostKey{{TS: bucket, IP: r.Client, Role: 1, Internal: r.CliInt}, {TS: bucket, IP: r.Server, Role: 2, Internal: r.SrvInt}} {
 		if v := p.rHost[hk]; v != nil {
 			v.Add(c)
 		} else {
@@ -547,14 +566,14 @@ func (p *Pipeline) rollup(r *store.Row) {
 		}
 	}
 	dims := [...]store.DimKey{
-		{TS: hour, Dim: "app", Val: r.App},
-		{TS: hour, Dim: "proto", Val: strconv.Itoa(int(r.Proto))},
+		{TS: bucket, Dim: "app", Val: r.App},
+		{TS: bucket, Dim: "proto", Val: strconv.Itoa(int(r.Proto))},
 	}
 	for _, k := range dims {
 		add(p.rDim, k)
 	}
 	if r.PeerASN != 0 {
-		add(p.rDim, store.DimKey{TS: hour, Dim: "as", Val: strconv.FormatUint(uint64(r.PeerASN), 10)})
+		add(p.rDim, store.DimKey{TS: bucket, Dim: "as", Val: strconv.FormatUint(uint64(r.PeerASN), 10)})
 	}
 }
 

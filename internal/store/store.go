@@ -14,6 +14,7 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	duckdb "github.com/duckdb/duckdb-go/v2"
@@ -78,9 +79,9 @@ const flowCols = `ts TIMESTAMP, src VARCHAR, dst VARCHAR, sport USMALLINT, dport
 var schema = []string{
 	`CREATE TABLE IF NOT EXISTS hot (` + flowCols + `)`,
 	`CREATE TABLE IF NOT EXISTS segments (path VARCHAR PRIMARY KEY, min_ts TIMESTAMP, max_ts TIMESTAMP, rows UBIGINT)`,
-	`CREATE TABLE IF NOT EXISTS r_ts (ts TIMESTAMP, app VARCHAR, bytes UBIGINT, wire UBIGINT, pkts UBIGINT, flows UBIGINT)`,
-	`CREATE TABLE IF NOT EXISTS r_host (ts TIMESTAMP, ip VARCHAR, role UTINYINT, internal BOOLEAN, bytes UBIGINT, wire UBIGINT, pkts UBIGINT, flows UBIGINT)`,
-	`CREATE TABLE IF NOT EXISTS r_dim (ts TIMESTAMP, dim VARCHAR, val VARCHAR, bytes UBIGINT, wire UBIGINT, pkts UBIGINT, flows UBIGINT)`,
+	`CREATE TABLE IF NOT EXISTS r_ts (ts TIMESTAMP, app VARCHAR, bytes UBIGINT, wire UBIGINT, pkts UBIGINT, flows UBIGINT, PRIMARY KEY (ts, app))`,
+	`CREATE TABLE IF NOT EXISTS r_host (ts TIMESTAMP, ip VARCHAR, role UTINYINT, internal BOOLEAN, bytes UBIGINT, wire UBIGINT, pkts UBIGINT, flows UBIGINT, PRIMARY KEY (ts, ip, role, internal))`,
+	`CREATE TABLE IF NOT EXISTS r_dim (ts TIMESTAMP, dim VARCHAR, val VARCHAR, bytes UBIGINT, wire UBIGINT, pkts UBIGINT, flows UBIGINT, PRIMARY KEY (ts, dim, val))`,
 	`CREATE TABLE IF NOT EXISTS meta (k VARCHAR PRIMARY KEY, v VARCHAR)`,
 	historySchema,
 }
@@ -116,6 +117,14 @@ type Store struct {
 	appTS   *duckdb.Appender
 	appHost *duckdb.Appender
 	appDim  *duckdb.Appender
+
+	// merged is whether the summary tables are keyed, so rollup rows
+	// merge on their key; adm holds the per-hour admitted summary keys
+	// and folded counts rows folded into the overflow bucket (see
+	// summaries.go). adm is guarded by wmu.
+	merged bool
+	adm    map[time.Time]*hourAdmission
+	folded atomic.Uint64
 
 	segMu    sync.RWMutex
 	segCache []segment
@@ -222,6 +231,8 @@ func Open(opt Options) (*Store, error) {
 			return nil, fmt.Errorf("schema: %w", err)
 		}
 	}
+	s.migrateSummaries()
+	s.loadSummaryGuard()
 	if err := s.openAppenders(); err != nil {
 		return nil, fmt.Errorf("cannot open the database for writing: %w", err)
 	}
@@ -258,8 +269,26 @@ func (s *Store) openAppenders() error {
 		a, err = duckdb.NewAppenderFromConn(s.wconn, "", t)
 		return a
 	}
-	s.appHot, s.appTS, s.appHost, s.appDim = open("hot"), open("r_ts"), open("r_host"), open("r_dim")
+	s.appHot = open("hot")
+	if !s.merged {
+		// Legacy append mode: keyed tables are written by merging
+		// staged rows instead (see summaries.go).
+		s.appTS, s.appHost, s.appDim = open("r_ts"), open("r_host"), open("r_dim")
+	}
 	return err
+}
+
+// flushAppenders flushes whichever appenders are open.
+func (s *Store) flushAppenders() error {
+	for _, a := range []*duckdb.Appender{s.appHot, s.appTS, s.appHost, s.appDim} {
+		if a == nil {
+			continue
+		}
+		if err := a.Flush(); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // AppendRows writes flow slices.
@@ -314,41 +343,23 @@ type DimKey struct {
 	Dim, Val string
 }
 
-// AppendRollups writes partial rollup rows; queries sum duplicates.
+// AppendRollups writes one flush of rollup rows. Rows older than the
+// summary retention, or than the disk guard's summary cut, are dropped;
+// keys past the per-hour cardinality caps fold into the overflow bucket
+// (see summaries.go), and rows merge on their key.
 func (s *Store) AppendRollups(ts map[TSKey]*Counters, host map[HostKey]*Counters, dim map[DimKey]*Counters) error {
 	s.wmu.Lock()
 	defer s.wmu.Unlock()
 	cut := s.opt.Now().UTC().Add(-time.Duration(s.opt.RollupDays) * 24 * time.Hour)
-	for k, c := range ts {
-		if k.TS.Before(cut) {
-			continue
-		}
-		if err := s.appTS.AppendRow(k.TS.UTC(), k.App, c.Bytes, c.Wire, c.Pkts, c.Flows); err != nil {
-			return err
-		}
+	if g := s.SummaryGuardCut(); g.After(cut) {
+		cut = g
 	}
-	for k, c := range host {
-		if k.TS.Before(cut) {
-			continue
-		}
-		if err := s.appHost.AppendRow(k.TS.UTC(), k.IP, k.Role, k.Internal, c.Bytes, c.Wire, c.Pkts, c.Flows); err != nil {
-			return err
-		}
+	ots, ohost, odim, err := s.foldRollups(ts, host, dim, cut)
+	if err != nil {
+		return err
 	}
-	for k, c := range dim {
-		if k.TS.Before(cut) {
-			continue
-		}
-		if err := s.appDim.AppendRow(k.TS.UTC(), k.Dim, k.Val, c.Bytes, c.Wire, c.Pkts, c.Flows); err != nil {
-			return err
-		}
-	}
-	for _, a := range []*duckdb.Appender{s.appTS, s.appHost, s.appDim} {
-		if err := a.Flush(); err != nil {
-			return err
-		}
-	}
-	return nil
+	s.evictAdmission()
+	return s.writeRollups(ots, ohost, odim)
 }
 
 // Seal moves every hot row older than the current hour (with a grace

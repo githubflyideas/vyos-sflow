@@ -58,6 +58,12 @@ func (s *Store) rollupHistory(now, rollCut time.Time) error {
 	if from.Before(safe) {
 		from = safe
 	}
+	// Nor into hours the disk guard has cut from the summaries: their
+	// r_ts rows are gone, and rewriting would shrink the hourly totals
+	// that were already taken from them.
+	if cut := s.SummaryGuardCut(); from.Before(cut) {
+		from = cut
+	}
 	tx, err := s.DB.Begin()
 	if err != nil {
 		return err

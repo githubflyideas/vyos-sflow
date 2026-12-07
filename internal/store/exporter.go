@@ -20,10 +20,8 @@ func (s *Store) PurgeExporter(exporter string) (PurgeSize, error) {
 	s.wmu.Lock()
 	defer s.wmu.Unlock()
 	var done PurgeSize
-	for _, a := range []interface{ Flush() error }{s.appHot, s.appTS, s.appHost, s.appDim} {
-		if err := a.Flush(); err != nil {
-			return done, err
-		}
+	if err := s.flushAppenders(); err != nil {
+		return done, err
 	}
 	var first, last time.Time
 	var n int64
