@@ -16,7 +16,7 @@ import (
 //
 // An hour is the same hour on every whole-hour clock, so the chart needs
 // no cutting on the viewer's clock.
-const historySchema = `CREATE TABLE IF NOT EXISTS r_hour (ts TIMESTAMP, app VARCHAR, wire UBIGINT, exporter VARCHAR)`
+const historySchema = `CREATE TABLE IF NOT EXISTS r_hour (ts TIMESTAMP, app VARCHAR, wire UBIGINT, exporter VARCHAR DEFAULT '')`
 
 const (
 	historyKeep    = 125 * 24 * time.Hour // 120 days drawn, with room

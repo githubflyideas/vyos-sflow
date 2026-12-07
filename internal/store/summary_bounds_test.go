@@ -434,7 +434,7 @@ func TestGuardCutsHourlyTotalsLast(t *testing.T) {
 	// 10 days of hourly totals, written directly
 	for h := 240; h >= 1; h-- {
 		ts := now.Add(-time.Duration(h) * time.Hour)
-		if _, err := s.DB.Exec(`INSERT INTO r_hour VALUES (?, 'HTTPS', 1000)`, ts); err != nil {
+		if _, err := s.DB.Exec(`INSERT INTO r_hour VALUES (?, 'HTTPS', 1000, '')`, ts); err != nil {
 			t.Fatal(err)
 		}
 	}
