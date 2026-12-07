@@ -124,7 +124,9 @@ func TestTokyoDayIsOneColumn(t *testing.T) {
 	for i := range se.Times {
 		var v float64
 		for _, series := range se.Values {
-			v += series[i]
+			if series[i] != nil {
+				v += *series[i]
+			}
 		}
 		if v > 0 {
 			hit = append(hit, i)

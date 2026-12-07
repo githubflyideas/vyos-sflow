@@ -64,7 +64,8 @@ For direct execution the Web UI listens on `127.0.0.1:8066` unless an address is
 - **Duplicates.** A datagram repeated straight after itself (same sequence number and pool) is dropped. A copy that arrives later, after other datagrams, is counted again: sFlow carries nothing that would tell a replay from new data.
 - **Sampling rate 0.** Treated as 1 in 1 and shown as 1:0; such an agent is misconfigured.
 - **Impossible values.** A sample with a frame larger than 65,599 bytes, a sampling rate above 1 in 16,777,216, or a record above 64 TiB is refused; the count is in the log and in the status data as `implausible`.
-- **Recent minutes.** Data for a minute keeps arriving for about a minute after it; until then the minute is shown as received so far. *Current bandwidth* is the average over the last five complete minutes, so it reads 0 for the first minutes after start.
+- **Recent minutes.** Data for a minute keeps arriving for about a minute after it; until then the minute is shown as received so far. *Bandwidth (5-min avg)* is the average over the last five complete minutes, so it reads 0 for the first minutes after start.
+- **Minutes with no data.** A minute in which nothing was recorded — the device silent, the collector down, the data deleted — is left as a gap in the chart, not drawn as zero traffic: no data is not the same as no traffic. Totals and rankings over a period that has such minutes are marked *partial data*.
 
 ## Name lookups
 

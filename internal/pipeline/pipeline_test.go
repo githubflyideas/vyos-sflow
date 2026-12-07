@@ -75,7 +75,9 @@ func TestIngestQuerySeal(t *testing.T) {
 	}
 	var sum float64
 	for _, v := range se.Values[0] {
-		sum += v * float64(se.Step) / 8
+		if v != nil {
+			sum += *v * float64(se.Step) / 8
+		}
 	}
 	// the newest minute is still arriving and is not drawn (the range ends now)
 	drawn := min(len(se.Times), 120)
@@ -400,7 +402,9 @@ func TestSeriesByBasicDimensions(t *testing.T) {
 	}
 	sum := 0.0
 	for _, v := range se.Values[0] {
-		sum += v * float64(se.Step)
+		if v != nil {
+			sum += *v * float64(se.Step)
+		}
 	}
 	if sum < 179.9 || sum > 180.1 {
 		t.Fatalf("packets per second do not add up to the total: %v", sum)
@@ -463,7 +467,9 @@ func TestSeriesNoGaps(t *testing.T) {
 			for i := range se.Times[:len(se.Times)-1] { // the last bucket is still filling
 				sum := 0.0
 				for _, v := range se.Values {
-					sum += v[i]
+					if v[i] != nil {
+						sum += *v[i]
+					}
 				}
 				if sum == 0 {
 					zero++

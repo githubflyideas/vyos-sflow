@@ -190,7 +190,7 @@ func TestInstantRetentionCutoff(t *testing.T) {
 					}
 					if check.name == "exact48h" {
 						for _, values := range se.Values {
-							if len(values) == 0 || values[len(values)-1] <= 0 {
+							if len(values) == 0 || values[len(values)-1] == nil || *values[len(values)-1] <= 0 {
 								t.Errorf("%s missing final partial bucket", dim)
 							}
 						}

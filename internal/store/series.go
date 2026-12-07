@@ -137,10 +137,9 @@ func (s *Store) SeriesBy(q Query, by, measure string, k int) (*Series, error) {
 	}
 	start := q.localTrunc(q.From, step)
 	n := bucketCount(start, q.To, step)
-	se := &Series{Step: int64(step.Seconds()), Names: names, Values: make([][]float64, len(names)), Distinct: distinct}
+	se := &Series{Step: int64(step.Seconds()), Names: names, Distinct: distinct}
 	se.SettledTo = unsettledMark(settled, q.To)
 	dataFrom := s.DataStart()
-	se.DataFrom = dataFromMark(start, dataFrom)
 	se.Totals = make([]float64, len(names))
 	for i, nm := range names {
 		se.Totals[i] = tot[nm]
@@ -148,9 +147,11 @@ func (s *Store) SeriesBy(q Query, by, measure string, k int) (*Series, error) {
 	for i := 0; i < n; i++ {
 		se.Times = append(se.Times, start.Add(time.Duration(i)*step).UnixMilli())
 	}
-	for i := range se.Values {
-		se.Values[i] = make([]float64, n)
+	vals := make([][]float64, len(names))
+	for i := range vals {
+		vals[i] = make([]float64, n)
 	}
+	present := make([]bool, n)
 	f := 8.0 // bytes to bits
 	if measure == "pkts" {
 		f = 1
@@ -160,7 +161,11 @@ func (s *Store) SeriesBy(q Query, by, measure string, k int) (*Series, error) {
 		if ti < 0 || ti >= n {
 			continue
 		}
-		se.Values[idx[p.k]][ti] += p.v * f / bucketSecs(start, ti, step, q.To, dataFrom)
+		vals[idx[p.k]][ti] += p.v * f / bucketSecs(start, ti, step, q.To, dataFrom)
+		present[ti] = true
+	}
+	if err := s.finishValues(se, q, start, step, rollup, vals, present); err != nil {
+		return nil, err
 	}
 	return se, nil
 }
