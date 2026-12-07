@@ -417,7 +417,29 @@ func WaitStep(templates int, noTemplate uint64, samplingState string) string {
 func (c *Collector) Sources() []SourceInfo {
 	var out []SourceInfo
 
+	type agentSum struct {
+		drops        uint64
+		rates        map[uint32]bool
+		effSum, effN float64
+	}
 	c.mu.Lock()
+	// one pass over the sampling states, not one per agent: with many
+	// agents (forged ones included) a pass per agent holds the lock that
+	// receiving needs for far too long
+	sums := make(map[netip.Addr]*agentSum, len(c.sfAgents))
+	for k, st := range c.sf {
+		a := sums[k.agent]
+		if a == nil {
+			a = &agentSum{rates: map[uint32]bool{}}
+			sums[k.agent] = a
+		}
+		a.drops += st.drops
+		a.rates[st.rate] = true
+		if st.eff > 0 {
+			a.effSum += st.eff
+			a.effN++
+		}
+	}
 	for _, ag := range c.sfAgents {
 		si := SourceInfo{Exporter: ag.addr.String(), Proto: flow.SrcSFlow.String(), Packets: ag.datagrams, Records: ag.samples,
 			Counters: ag.counters, DecodeErrors: ag.decodeErr, LastSeen: ag.lastSeen, FirstSeen: ag.firstSeen, SamplingState: "known"}
@@ -425,18 +447,10 @@ func (c *Collector) Sources() []SourceInfo {
 			si.Domain = c.allowedSubAgent
 		}
 		var drops uint64
-		rates := map[uint32]bool{}
+		var rates map[uint32]bool
 		var effSum, effN float64
-		for k, st := range c.sf {
-			if k.agent != ag.addr {
-				continue
-			}
-			drops += st.drops
-			rates[st.rate] = true
-			if st.eff > 0 {
-				effSum += st.eff
-				effN++
-			}
+		if a := sums[ag.addr]; a != nil {
+			drops, rates, effSum, effN = a.drops, a.rates, a.effSum, a.effN
 		}
 		// lost on the way: datagrams missing from the agent's numbering,
 		// counted as the share of datagrams; dropped by the agent: its drop

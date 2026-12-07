@@ -127,7 +127,9 @@ func (s *Server) admin(w http.ResponseWriter, r *http.Request) *auth.FileChecker
 	if a == nil {
 		return nil
 	}
-	if u := userOf(r); u == "" || u != a.Admin() {
+	// this machine's own token counts, as it does in isAdmin: /api/me
+	// reports it as the administrator, so it must not be refused here
+	if u := userOf(r); !local(r) && (u == "" || u != a.Admin()) {
 		apiError(w, http.StatusForbidden, "not_admin")
 		return nil
 	}
@@ -220,7 +222,9 @@ func (s *Server) deleteUser(w http.ResponseWriter, r *http.Request) {
 		json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&in)
 		u = in.User
 	}
-	if u == userOf(r) {
+	// the administrator is not removed, by themselves or by this
+	// machine's token acting for them
+	if u == userOf(r) || local(r) && u == a.Admin() {
 		apiError(w, http.StatusBadRequest, "self")
 		return
 	}

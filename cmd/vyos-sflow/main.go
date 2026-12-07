@@ -183,7 +183,7 @@ func serveConfigured(ctx context.Context, cfg settings.Config, initialPassword s
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 		defer cancel()
-		if st.DB.PingContext(ctx) != nil || pipe.WriteErrs.Load() != 0 {
+		if st.DB.PingContext(ctx) != nil || pipe.FailedSince(time.Now().Add(-5*time.Minute)) {
 			http.Error(w, "storage unhealthy", http.StatusServiceUnavailable)
 			return
 		}

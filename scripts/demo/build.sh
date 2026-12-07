@@ -13,6 +13,10 @@ set -e
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 out=${1:-$root/dist-demo}
+# $out is emptied first: never the root, the repository or the home directory
+case ${out%/} in
+  ""|.|..|"$root"|"${HOME%/}") echo "build.sh: refusing to empty '$out'" >&2; exit 1 ;;
+esac
 rm -rf "$out"; mkdir -p "$out/demo/manual/images"
 cp -R "$root/internal/web/static/." "$out/"
 cp "$here/demo.js" "$here/data.json" "$out/demo/"
@@ -31,10 +35,6 @@ edit('index.html', [
   ['<' + css, '<' + css + '\n<script src="demo/demo.js"></script>\n<style>.demo-ribbon{position:relative;z-index:100;padding:6px 12px;line-height:18px;text-align:center;font:13px system-ui,sans-serif;background:#2a78d6;color:#fff}.demo-ribbon a{color:#fff;text-decoration:underline}</style>'],
   ['src="/logo?wide=1"', 'src="logo-wide.svg?wide=1"'],
   ['src="/logo"', 'src="logo.svg"'],
-]);
-edit('theme.js', [
-  ["var q = '/logo?dark=' + (DARK[x] ? 1 : 0);", "var q = 'logo.svg?dark=' + (DARK[x] ? 1 : 0);"],
-  ["want = q + (w ? '&wide=1' : '')", "want = w ? 'logo-wide.svg?wide=1&dark=' + (DARK[x] ? 1 : 0) : q"],
 ]);
 JS
 touch "$out/.nojekyll"

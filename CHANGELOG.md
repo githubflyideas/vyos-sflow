@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Lighter on the router's CPU: a signed-in page no longer runs a password check with every request (each one cost a full PBKDF2 and held the session lock). The collection status reads the sampling state once rather than once per device, so many devices, forged ones included, no longer hold up receiving.
+- The disk guard checks the free space every 5 minutes, not only in its hourly pass, so a sampling rate set too low cannot fill a small disk in the hour between.
+- After a device is deleted, the hours it was in are read from the flow records only while summaries that still count it are kept; the note no longer grows with every deletion.
+- `/healthz` reports unhealthy for 5 minutes after a write error, not until a restart.
+- The overview's bandwidth figure is labelled for what it is, the average over the last 5 minutes (it was "Current bandwidth").
+- This machine's token (the terminal view) may list and manage users, as `/api/me` already said; it still cannot remove the administrator.
+- Fixed: a data race on the DNS query count; the Korean History title and the manual said 98 days (it is 120); the dark-theme logo request did nothing and is gone (the logo has its own light background); the API description listed HTTP Basic, which is not taken, missed the `30m` and `12h` ranges, and gave the wrong types for the manual.
+- Tests no longer depend on the size of the disk they run on; the demo build refuses to empty the root, the repository or the home directory; CI runs the race detector on the API and DNS packages too.
+
 ## 1.5.5
 
 - `retention-days` is now any number from 2 to 7 (2, the 48 hours, stays the default). The History page's day-by-day rankings get one tab for each day from 3 days ago back to the number you set (they were fixed at 3 to 5). Settings of 5 (1.5.1) and 6 (1.5.2, 1.5.3) still start and now mean 5 and 6 days back; nothing is deleted when you raise the number. Hourly totals are kept one day more than the number, so the oldest tab is a whole day.

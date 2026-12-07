@@ -28,7 +28,7 @@ Use `serve` or an installed service for continuous collection and rolling histor
 
 ## Clear history
 
-Administrators can clear all historical flow records and summaries through the cleanup control. Confirm both prompts. This also clears the latest records and the 98-day hourly totals. Accounts, configuration and existing metadata remain intact. Back up first: this operation cannot be undone by the application.
+Administrators can clear all historical flow records and summaries through the cleanup control. Confirm both prompts. This also clears the latest records and the 120-day hourly totals. Accounts, configuration and existing metadata remain intact. Back up first: this operation cannot be undone by the application.
 
 ## Data and accounts
 
@@ -64,7 +64,7 @@ For direct execution the Web UI listens on `127.0.0.1:8066` unless an address is
 - **Duplicates.** A datagram repeated straight after itself (same sequence number and pool) is dropped. A copy that arrives later, after other datagrams, is counted again: sFlow carries nothing that would tell a replay from new data.
 - **Sampling rate 0.** Treated as 1 in 1 and shown as 1:0; such an agent is misconfigured.
 - **Impossible values.** A sample with a frame larger than 65,599 bytes, a sampling rate above 1 in 16,777,216, or a record above 64 TiB is refused; the count is in the log and in the status data as `implausible`.
-- **Recent minutes.** Data for a minute keeps arriving for about a minute after it; until then the minute is shown as received so far. *Current bandwidth* is the average over the last five complete minutes, so it reads 0 for the first minutes after start.
+- **Recent minutes.** Data for a minute keeps arriving for about a minute after it; until then the minute is shown as received so far. *Bandwidth (last 5 min)* is the average over the last five complete minutes, so it reads 0 for the first minutes after start.
 
 ## Name lookups
 

@@ -44,7 +44,7 @@
   "field.threat": "威胁名单",
   "field.vlan": "VLAN",
   "field.iface": "接口",
-  "kpi.now": "当前带宽",
+  "kpi.now": "带宽（近 5 分钟）",
   "kpi.vs_week": "比上周同期 {p}",
   "kpi.vs_prev": "比前 {n} 天 {p}",
   "kpi.total": "{r}总流量",

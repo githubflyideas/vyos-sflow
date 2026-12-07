@@ -44,7 +44,7 @@
   "field.threat": "Daftar ancaman",
   "field.vlan": "VLAN",
   "field.iface": "Antarmuka",
-  "kpi.now": "Bandwidth saat ini",
+  "kpi.now": "Bandwidth (5 menit terakhir)",
   "kpi.vs_week": "{p} dibanding minggu lalu",
   "kpi.vs_prev": "{p} dibanding {n} hari sebelumnya",
   "kpi.total": "Trafik dalam {r}",

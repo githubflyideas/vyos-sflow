@@ -73,6 +73,7 @@ type Pipeline struct {
 	DroppedCounters atomic.Uint64
 	WriteErrs       atomic.Uint64
 	lastErr         atomic.Value
+	lastErrAt       atomic.Int64 // unix nanoseconds of the latest write error
 }
 
 type queuedRecords struct {
@@ -219,6 +220,13 @@ func (p *Pipeline) run(ctx context.Context) {
 			if err := p.st.Seal(now); err != nil {
 				p.fail(err)
 			}
+			// the disk guard runs with the hourly pass; when the disk is
+			// short it runs now rather than up to an hour later
+			if p.st.DiskShort() {
+				if err := p.st.Retain(now); err != nil {
+					p.fail(err)
+				}
+			}
 		case now := <-retainTick.C:
 			if err := p.st.Retain(now); err != nil {
 				p.fail(err)
@@ -230,7 +238,16 @@ func (p *Pipeline) run(ctx context.Context) {
 func (p *Pipeline) fail(err error) {
 	p.WriteErrs.Add(1)
 	p.lastErr.Store(err.Error())
+	p.lastErrAt.Store(time.Now().UnixNano())
 	log.Printf("pipeline: %v", err)
+}
+
+// FailedSince reports whether a write failed at or after t. A health check
+// asks about the last few minutes: one error long ago, from which writing
+// recovered, does not leave the service unhealthy until it restarts.
+func (p *Pipeline) FailedSince(t time.Time) bool {
+	at := p.lastErrAt.Load()
+	return at != 0 && at >= t.UnixNano()
 }
 
 // LastError returns the most recent write error text, if any.

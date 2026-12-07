@@ -15,9 +15,6 @@
    "session": []
   },
   {
-   "basic": []
-  },
-  {
    "local": []
   }
  ],
@@ -75,6 +72,7 @@
   "/logout": {
    "post": {
     "summary": "End this session.",
+    "security": [],
     "responses": {
      "200": {
       "description": "Signed out.",
@@ -156,7 +154,7 @@
   },
   "/manual": {
    "get": {
-    "summary": "The manual, as HTML, in the requested language.",
+    "summary": "The manual, as Markdown, in the requested language.",
     "parameters": [
      {
       "name": "lang",
@@ -172,9 +170,9 @@
      "200": {
       "description": "The manual.",
       "content": {
-       "application/json": {
+       "text/markdown": {
         "schema": {
-         "type": "object"
+         "type": "string"
         }
        }
       }
@@ -207,7 +205,15 @@
     ],
     "responses": {
      "200": {
-      "description": "The image."
+      "description": "The image, when the manual has one by that name (the current manual has none, so this is 404).",
+      "content": {
+       "image/png": {
+        "schema": {
+         "type": "string",
+         "format": "binary"
+        }
+       }
+      }
      },
      "default": {
       "description": "An error.",
@@ -425,8 +431,10 @@
        "enum": [
         "5m",
         "15m",
+        "30m",
         "1h",
         "6h",
+        "12h",
         "24h",
         "48h",
         "3d",
@@ -535,8 +543,10 @@
        "enum": [
         "5m",
         "15m",
+        "30m",
         "1h",
         "6h",
+        "12h",
         "24h",
         "48h",
         "3d",
@@ -685,8 +695,10 @@
        "enum": [
         "5m",
         "15m",
+        "30m",
         "1h",
         "6h",
+        "12h",
         "24h",
         "48h",
         "3d",
@@ -846,8 +858,10 @@
        "enum": [
         "5m",
         "15m",
+        "30m",
         "1h",
         "6h",
+        "12h",
         "24h",
         "48h",
         "3d",
@@ -1157,11 +1171,6 @@
     "in": "cookie",
     "name": "t66s",
     "description": "Set by POST /login."
-   },
-   "basic": {
-    "type": "http",
-    "scheme": "basic",
-    "description": "A user name and password, for scripts."
    },
    "local": {
     "type": "http",

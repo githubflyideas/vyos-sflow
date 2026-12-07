@@ -28,6 +28,10 @@ const (
 	guardStep  = time.Microsecond
 )
 
+// defaultDiskSpace measures the real file system; the package's tests
+// replace it, so that what they find does not depend on the disk they run on.
+var defaultDiskSpace = diskSpace
+
 type guardState struct {
 	mu    sync.Mutex
 	cut   time.Time // detail before this was removed early; zero when not
@@ -41,6 +45,19 @@ func (s *Store) GuardCut() (time.Time, bool) {
 	s.guard.mu.Lock()
 	defer s.guard.mu.Unlock()
 	return s.guard.cut, s.guard.short
+}
+
+// DiskShort reports whether the file system the data is on has less free
+// than the guard keeps. It is cheap, so it is asked every few minutes: the
+// hourly pass alone leaves an hour in which a sampling rate set too low
+// can fill a small disk.
+func (s *Store) DiskShort() bool {
+	free, total, ok := s.opt.DiskSpace(s.opt.Dir)
+	return ok && total > 0 && free < guardNeed(total)
+}
+
+func guardNeed(total uint64) uint64 {
+	return min(max(total/100*guardShare, guardMin), guardMax)
 }
 
 // guardCut moves the flow detail's cut point later when the disk is short.
@@ -57,7 +74,7 @@ func (s *Store) guardCut(now, rawCut time.Time) time.Time {
 	if !ok || total == 0 {
 		return rawCut
 	}
-	need := min(max(total/100*guardShare, guardMin), guardMax)
+	need := guardNeed(total)
 	if free >= need {
 		return rawCut
 	}
