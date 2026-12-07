@@ -21,7 +21,8 @@ async function main() {
       await h.request(base + '/api/overview?range=1h', {expected: 401});
       await h.send(Array.from({length: 10}, (_, i) => h.sflow(i + 1)), udpport);
       await h.waitFor(async () => await total() === 10 * 78 * 100, 'sFlow persisted byte total mismatch', options);
-      assert.equal((await get('/api/sources')).stream.enforced, false);
+      // the first device to send is the only one: this machine, 127.0.0.1
+      assert.deepEqual((({enforced, configured, agent}) => ({enforced, configured, agent}))((await get('/api/sources')).stream), {enforced: true, configured: true, agent: '127.0.0.1'});
       // Reuse sequence numbers across identities, with distinct flows so cross-observer dedup does not apply.
       await h.send([h.sflow(1, '192.0.2.99', 0, 40001), h.sflow(1, '127.0.0.1', 1, 40002)], udpport);
       const expected = 12 * 78 * 100;
@@ -30,6 +31,10 @@ async function main() {
       for (let i = 0; i < 5; i++) rejected.push(h.netflow(), h.ipfix(), Buffer.from([0, 0, 0, 5]));
       await h.send(rejected, udpport); await h.sleep(2000);
       assert.equal(await total(), expected, 'Malformed or non-sFlow datagrams changed totals');
+      // a second device (another source address) is refused and counted
+      await h.send([h.sflow(1, '192.0.2.77', 0, 40003)], udpport, '127.0.0.1', '127.0.0.2'); await h.sleep(1500);
+      assert.equal(await total(), expected, 'A second device was counted');
+      assert.ok((await get('/api/sources')).stream.rejected_streams >= 1, 'Refused datagrams not counted');
       if (process.argv.includes('--browser')) h.run(process.execPath, [path.join(__dirname, 'browser-e2e.cjs')], {env: {...env, E2E_URL: base, E2E_PASSWORD: password}, timeout: 120000});
       await service.stop();
       assert.ok(fs.readdirSync(tmp).some(name => name.endsWith('.duckdb')), 'DuckDB file absent');
@@ -45,8 +50,16 @@ async function main() {
       // The same account remains authorized and a new identity is still accepted after cleanup/restart.
       await h.send([h.sflow(1,'192.0.2.100',42)],udpport);
       await h.waitFor(async () => await total() === 78 * 100,'Receiver did not resume after cleanup/restart',options);
+      // freeing the place lets the next device in, and it is kept across a restart
+      assert.equal((await h.request(base + '/api/cleanup/device', {auth:h.basic(password),payload:{confirm:true}})).released, '127.0.0.1');
+      await h.send([h.sflow(2,'192.0.2.101',43,40010)],udpport,'127.0.0.1','127.0.0.2');
+      await h.waitFor(async () => await total() === 2 * 78 * 100,'The next device was not taken after release',options);
+      await service.stop(); await start();
+      assert.equal((await get('/api/sources')).stream.agent,'127.0.0.2','The device was not kept across a restart');
+      await h.send([h.sflow(3,'192.0.2.100',44,40011)],udpport); await h.sleep(1500);
+      assert.equal(await total(), 2 * 78 * 100, 'The old device was taken back after the place moved');
       await service.stop();
-      console.log('PASS real multi-identity sFlow -> DuckDB -> API; malformed/NetFlow/IPFIX/auth rejection; restart persistence' + (process.argv.includes('--browser') ? '; real browser' : ''));
+      console.log('PASS real one-device sFlow (first source taken, others refused, release, restart) -> DuckDB -> API; malformed/NetFlow/IPFIX/auth rejection; restart persistence' + (process.argv.includes('--browser') ? '; real browser' : ''));
     } finally { await service.cleanup(); }
   });
 }

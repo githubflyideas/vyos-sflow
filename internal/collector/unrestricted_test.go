@@ -13,11 +13,13 @@ type nativeHeaderSink struct{ rows []flow.Record }
 func (s *nativeHeaderSink) Submit(rows []flow.Record)      { s.rows = append(s.rows, rows...) }
 func (*nativeHeaderSink) SubmitCounters([]flow.IfCounters) {}
 
-// Production intentionally leaves SetAllowedStream unused. Native header IPs
-// need not match the peer, and the first packet must not lock later identities.
-func TestUnrestrictedRealUDPHeaders(t *testing.T) {
+// The one device is a source address. The agent addresses inside its
+// datagrams need not match it and may differ between datagrams: they are
+// kept as they are, as the device each record came from.
+func TestOneSourceAddressManyHeaderAgents(t *testing.T) {
 	sink := &nativeHeaderSink{}
 	c := New(sink)
+	c.LockFirst("")
 	l, err := c.Listen("0.0.0.0:0", "sflow")
 	if err != nil {
 		t.Fatal(err)
@@ -61,8 +63,8 @@ func TestUnrestrictedRealUDPHeaders(t *testing.T) {
 			t.Fatalf("native header replaced by UDP peer: %+v", sink.rows[i])
 		}
 	}
-	if s := c.StreamStatus(); s.Enforced || s.Configured || s.Agent != "" {
-		t.Fatalf("unexpected auto-binding: %+v", s)
+	if s := c.StreamStatus(); !s.Enforced || !s.Configured || s.Agent != "127.0.0.1" {
+		t.Fatalf("device not the source address: %+v", s)
 	}
 	if len(c.sf) != 3 || len(c.Sources()) != 2 {
 		t.Fatalf("native identities lost: states=%d sources=%+v", len(c.sf), c.Sources())

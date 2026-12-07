@@ -16,7 +16,7 @@ Select a time range from 15 minutes to 48 hours. The default is one hour. Traffi
 
 ## Receiving samples
 
-The default UDP listener is `0.0.0.0:6343`. Configure the exporter to send sFlow v5 to this machine; on the same VyOS router use `127.0.0.1:6343`. No sender-IP or sub-agent setup is required. Header identities remain available for diagnostics and do not authenticate senders. Restrict UDP access to trusted devices.
+The default UDP listener is `0.0.0.0:6343`. Configure the exporter to send sFlow v5 to this machine; on the same VyOS router use `127.0.0.1:6343`. No setup is needed to choose the device: sFlow is taken from **one device**, the first address that sends it, and kept in `sflow-device.txt` in the data directory, so a restart keeps it. On the router itself that is `127.0.0.1`. Datagrams from any other address are dropped on arrival and counted; the Sources page shows the device and the count. To use another device (the router moved to a new address, or vyos-sflow now serves a different one), open **Data cleanup** and choose **Accept another device**: the next device that sends takes the place, and stored data is kept. The device is the UDP source address; a UDP source address can be forged by anyone who can reach the port, so restrict UDP access to the device as well.
 
 ## Temporary terminal view
 
@@ -72,4 +72,4 @@ The rankings and the flow records show each address with its reverse DNS (PTR) n
 
 ## Deleting one device's data
 
-**Data cleanup** lists the devices with stored traffic. Deleting one removes all of its flow records, for a device whose traffic should not count (forged or broken exports, or a test device). If it is still sending, block it first: stop the service, add the device's address on a line of its own to `blocked.txt` in the data directory, and start the service again; its datagrams are then dropped on arrival. (The running service writes counts back into that file, so an edit made while it runs is lost.) A flow that another device also reported keeps counting through that device's copy.
+**Data cleanup** lists the devices with stored traffic. Deleting one removes all of its flow records, for a device whose traffic should not count (forged or broken exports, or a test device). With one device accepted, another device's data is stored only if it arrived before an upgrade to a version with this rule, or while that device had the place. If a device keeps sending, you can also block it: stop the service, add the device's address on a line of its own to `blocked.txt` in the data directory, and start the service again; its datagrams are then dropped on arrival. (The running service writes counts back into that file, so an edit made while it runs is lost.) A flow that another device also reported keeps counting through that device's copy.

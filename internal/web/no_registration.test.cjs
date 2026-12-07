@@ -82,18 +82,43 @@ test('unenforced receiver never demands identity even with unconfigured metadata
   }
  }
 });
-test('legacy configured stream diagnostics remain informational', async () => {
+test('the one sFlow device is shown, and before it the wait for the first', async () => {
  for (const configured of [false,true]) {
   // Synthetic payload mirrors collector.StreamStatus in status/sources.
-  const stream = {enforced:true,configured,agent:configured?'2001:db8::1':'',sub_agent:7,rejected_streams:19};
+  const stream = {enforced:true,configured,agent:configured?'2001:db8::1':'',rejected_streams:19};
   const h = harness(()=>({stream,sources:[]}));
   await h.testing.loadStatus();
   const el = h.element(); await h.testing.views.sources(el);
-  for (const html of [h.elements.get('#self').innerHTML,el.innerHTML]) {
-   if(configured) {assert.match(html,/19/); assert.match(html,/2001:db8::1/); assert.match(html,/7/);}
-   else {assert.doesNotMatch(html,/No samples are accepted|Configure -agent|One sFlow agent|stream-policy/);}
+  // said once, in the collection overview (#self), not again in the table
+  assert.doesNotMatch(el.innerHTML,/stream-policy/);
+  for (const html of [h.elements.get('#self').innerHTML]) {
+   assert.match(html,/stream-policy/);
+   if(configured) {assert.match(html,/19/); assert.match(html,/2001:db8::1/);}
+   else {assert.doesNotMatch(html,/2001:db8::1/);}
+   assert.doesNotMatch(html,/No samples are accepted|Configure -agent|sub-agent/);
   }
  }
+});
+
+test('administrator frees the sFlow device after one confirmation', async () => {
+ const stream = {enforced:true,configured:true,agent:'127.0.0.1',rejected_streams:3};
+ const h = harness(()=>({disk_bytes:0,oldest:'',exporters:[],stream})), el = h.element(), button = h.element();
+ h.testing.setAdmin(); el.querySelector=sel=>sel==='[data-cl-lock]'?button:h.element();
+ await h.testing.views.cleanup(el);
+ assert.match(el.innerHTML,/data-cl-lock/); assert.match(el.innerHTML,/127\.0\.0\.1/);
+ const before=h.requests.length;
+ h.context.confirm=()=>false;
+ await button.onclick(); assert.equal(h.requests.length,before);
+ h.context.confirm=()=>true;
+ h.context.fetch=async (url,options)=>{h.requests.push({url,options}); return {ok:true,json:async()=>({released:'127.0.0.1'})};};
+ await button.onclick();
+ const sent=h.requests.filter(r=>r.url==='/api/cleanup/device');
+ assert.equal(sent.length,1); assert.equal(sent[0].options.method,'POST'); assert.deepEqual(JSON.parse(sent[0].options.body),{confirm:true});
+ // no device yet: nothing to free, and the page says the first will be taken
+ const h2 = harness(()=>({disk_bytes:0,oldest:'',exporters:[],stream:{enforced:true,configured:false,rejected_streams:0}})), el2 = h2.element();
+ h2.testing.setAdmin(); el2.querySelector=sel=>sel==='[data-cl-lock]'?null:h2.element();
+ await h2.testing.views.cleanup(el2);
+ assert.doesNotMatch(el2.innerHTML,/data-cl-lock/); assert.match(el2.innerHTML,/first one that sends/);
 });
 
 test('administrator cleanup has only clear-all and requires two confirmations', async () => {

@@ -9,7 +9,6 @@ type streamStatus struct {
 	Enforced   bool   `json:"enforced"`
 	Configured bool   `json:"configured"`
 	Agent      string `json:"agent"`
-	SubAgent   uint32 `json:"sub_agent"`
 	Rejected   uint64 `json:"rejected_streams"`
 }
 
@@ -178,8 +177,9 @@ func (a *app) load(v view) page {
 		p.top = []line{txt(fmt.Sprintf("%s: %.1f  %s: %d", a.t("self.ingest"), st.RecordsPerSec, a.t("self.dropped"), st.Dropped)), txt(a.t("self.disk") + ": " + fmtBytes(float64(st.DiskBytes)) + "  " + a.t("self.free") + ": " + fmtBytes(float64(st.DiskFree)))}
 		p.top = append(p.top, txt(fmt.Sprintf("%s: %d  %s: %d  %s: %d", a.t("self.counter_samples"), st.CounterSamples, a.t("self.dropped_counters"), st.DroppedCounters, a.t("self.write_errors"), st.WriteErrors)))
 		if d.Stream.Enforced && d.Stream.Configured {
-			p.top = append(p.top, txt(a.t("stream.identity", "a", d.Stream.Agent, "s", fmt.Sprint(d.Stream.SubAgent))))
-			p.top = append(p.top, txt(a.t("stream.rejected", "n", fmt.Sprint(d.Stream.Rejected))))
+			p.top = append(p.top, txt(a.t("stream.identity", "a", d.Stream.Agent)+"  "+a.t("stream.rejected", "n", fmt.Sprint(d.Stream.Rejected))))
+		} else if d.Stream.Enforced {
+			p.top = append(p.top, txt(a.t("stream.waiting")))
 		}
 		if st.WriteErrors > 0 {
 			p.top = append(p.top, styled(red, fmt.Sprintf("%d: %s", st.WriteErrors, st.LastError)))

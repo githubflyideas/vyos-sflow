@@ -22,7 +22,43 @@ func (s *Server) getCleanup(w http.ResponseWriter, r *http.Request) {
 	all := s.Store.PurgeSizeBefore(time.Time{})
 	u := s.Store.Usage()
 	exps, _ := s.Store.StoredExporters()
-	writeJSON(w, http.StatusOK, map[string]any{"all": true, "estimate": all, "disk_bytes": u.DiskBytes, "oldest": u.Oldest, "exporters": exps})
+	out := map[string]any{"all": true, "estimate": all, "disk_bytes": u.DiskBytes, "oldest": u.Oldest, "exporters": exps}
+	if s.Col != nil {
+		out["stream"] = s.Col.StreamStatus()
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// postReleaseDevice frees the one device's place: the next device to send
+// sFlow becomes the one accepted. Stored data is not touched.
+func (s *Server) postReleaseDevice(w http.ResponseWriter, r *http.Request) {
+	typ, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	if typ != "application/json" {
+		apiError(w, http.StatusBadRequest, "json_required")
+		return
+	}
+	var in struct {
+		Confirm bool `json:"confirm"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 1024)).Decode(&in); err != nil || !in.Confirm {
+		apiError(w, http.StatusBadRequest, "confirm_required")
+		return
+	}
+	if s.Col == nil {
+		apiError(w, http.StatusConflict, "fixed")
+		return
+	}
+	was, err := s.Col.Release()
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	out := map[string]string{}
+	if was.IsValid() {
+		out["released"] = was.String()
+		audit(r, "sFlow device released", "device", was)
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 func (s *Server) postCleanup(w http.ResponseWriter, r *http.Request) {

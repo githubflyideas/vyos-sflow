@@ -56,7 +56,7 @@ func TestBasicPagesOnlyRequestSupportedAPI(t *testing.T) {
 							}
 						}
 					}
-					for _, want := range []string{"23", "31", "41", "disk full", "3.0%", "7.0%", "sFlow agent 192.0.2.1 / sub-agent 7", "Rejected stream datagrams: 19"} {
+					for _, want := range []string{"23", "31", "41", "disk full", "3.0%", "7.0%", "sFlow is accepted only from 192.0.2.1", "dropped from other devices: 19"} {
 						if !strings.Contains(text.String(), want) {
 							t.Fatalf("missing diagnostic %s: %s", want, text.String())
 						}
@@ -117,9 +117,13 @@ func TestUnconfiguredStreamDiagnostics(t *testing.T) {
 	for _, l := range p.top {
 		text.WriteString(l.plain())
 	}
-	for _, forbidden := range []string{"No samples are accepted", "-agent", "stream.unconfigured"} {
+	for _, forbidden := range []string{"No samples are accepted", "-agent", "stream."} {
 		if strings.Contains(text.String(), forbidden) {
 			t.Fatalf("obsolete identity requirement: %s", text.String())
 		}
+	}
+	// before the first device: says that it will take the first one
+	if !strings.Contains(text.String(), "The first device to send sFlow will be the only one accepted.") {
+		t.Fatalf("waiting for the first device not said: %s", text.String())
 	}
 }

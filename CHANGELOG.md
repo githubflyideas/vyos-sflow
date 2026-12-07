@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **sFlow is taken from one device: the first that sends it.** vyos-sflow is for the router it runs on, whose sFlow comes from `127.0.0.1`, or for one router when it runs elsewhere. The first source address to send sFlow takes the place and keeps it across restarts (`sflow-device.txt` in the data directory); datagrams from any other address are dropped before they are decoded and counted. The Sources page and the status show the device, or that the first one to send will be taken. **Accept another device** on the Data cleanup page (administrator) frees the place for the next device that sends; stored data is kept. It replaces the header-identity rule (agent and sub-agent set in the configuration), which was not used. Upgrading: the first device to send after the upgrade takes the place; a second device that was sending before is from then on refused.
 - Lighter on the router's CPU: a signed-in page no longer runs a password check with every request (each one cost a full PBKDF2 and held the session lock). The collection status reads the sampling state once rather than once per device, so many devices, forged ones included, no longer hold up receiving.
 - The disk guard checks the free space every 5 minutes, not only in its hourly pass, so a sampling rate set too low cannot fill a small disk in the hour between.
 - After a device is deleted, the hours it was in are read from the flow records only while summaries that still count it are kept; the note no longer grows with every deletion.

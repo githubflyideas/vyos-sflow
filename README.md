@@ -75,11 +75,11 @@ For when you want more than the quick start: how long history is kept, stopping 
 **Stop and restart:** keep this terminal or SSH session open while running. Press `Ctrl+C` to stop; run `./vyos-sflow serve` from the same directory to continue. Accounts and history are stored in `./vyso_sflow_data` — keep this folder. (The spelling `vyso` is historical and kept on purpose so existing data is found after an upgrade.)
 
 > [!WARNING]
-> The Web UI (TCP `8066`) listens on `127.0.0.1` unless you choose an address at the prompt or with `-addr`/`VYOS_SFLOW_ADDR`. sFlow UDP `6343` listens on all interfaces so exporters on other hosts can reach it; when the exporter is this router, use `-listen 127.0.0.1:6343`, otherwise restrict UDP with your firewall. Change the default password before exposing the Web UI anywhere. HTTP is unencrypted; [TLS is optional](docs/VYOS.md). Releases up to 1.2.5 bound the Web UI to all interfaces by default; see the [changelog](CHANGELOG.md).
+> The Web UI (TCP `8066`) listens on `127.0.0.1` unless you choose an address at the prompt or with `-addr`/`VYOS_SFLOW_ADDR`. sFlow UDP `6343` listens on all interfaces so a router on another host can reach it; when the exporter is this router, use `-listen 127.0.0.1:6343`, otherwise restrict UDP with your firewall. sFlow is taken from **one device**: the first address that sends it (`127.0.0.1` for this router itself). Datagrams from any other address are dropped and counted on the Sources page. To switch to another device, use **Accept another device** on the Data cleanup page. Change the default password before exposing the Web UI anywhere. HTTP is unencrypted; [TLS is optional](docs/VYOS.md). Releases up to 1.2.5 bound the Web UI to all interfaces by default; see the [changelog](CHANGELOG.md).
 
 ### How many days the History page ranks
 
-Flow records are always kept 2 days (48 hours). The History page can also rank hosts, applications, protocols and AS numbers for each two hours of the days 3 to 7 days ago; set `retention-days` to how many days back you want, 3 to 7. The default is 2, which shows no day tabs. The number is the oldest tab: 5 gives the days 3, 4 and 5 days ago. The hourly totals behind it are small (one row per hour, not per flow).
+Flow records are always kept 2 days (48 hours). The History page can also rank hosts, applications, protocols and AS numbers for each two hours of the days 3 to 7 days ago; set `retention-days` to how many days back you want, 3 to 7. The default is 2, which shows no day tabs. The number is the oldest tab: 5 gives the days 3, 4 and 5 days ago. The hourly totals behind it are small: a few rows per host, application, protocol and AS each hour, not one per flow.
 
 **Running the binary directly** (step 2 above), 7 days back:
 
@@ -120,7 +120,7 @@ docker run -d --name vyos-sflow \
 
 Run one of the two. Only 2 to 7 are accepted. To change an existing container, remove it (`docker rm -f vyos-sflow`) and run the other command with the same volume: going to more days keeps everything; going to fewer days needs `-e VYOS_SFLOW_ACCEPT_48H_RETENTION=true` as well, because hourly rankings older than 2 days are then deleted for good (back up the volume first).
 
-Open `http://HOST_IP:8066` and sign in as `admin` with the password you set. The password needs at least 12 characters and only applies to a fresh volume; an existing volume keeps its accounts. Point any sFlow exporter at UDP 6343 on the host. The database is embedded in the data volume, so there is no separate database server to install or run. Pin a release instead of `latest` if you prefer, for example `ghcr.io/githubflyideas/vyos-sflow:1.5.5`.
+Open `http://HOST_IP:8066` and sign in as `admin` with the password you set. The password needs at least 12 characters and only applies to a fresh volume; an existing volume keeps its accounts. Point your router's sFlow at UDP 6343 on the host; the first device that sends is the only one accepted. The database is embedded in the data volume, so there is no separate database server to install or run. Pin a release instead of `latest` if you prefer, for example `ghcr.io/githubflyideas/vyos-sflow:1.5.5`.
 
 ### Temporary terminal view (TUI)
 

@@ -39,7 +39,7 @@ async function main() {
     assert.equal((await req(403, 'tryvyossflow66')).error, 'change_password');
     await req(200, 'tryvyossflow66', {old: 'tryvyossflow66', new: password});
     await req(200, password);
-    assert.equal((await h.request(url + '/api/sources', {auth: h.basic(password)})).stream.enforced, false);
+    assert.equal((await h.request(url + '/api/sources', {auth: h.basic(password)})).stream.enforced, true);
     await h.send([...Array.from({length: 10}, (_, i) => h.sflow(i + 1)), h.sflow(1, '192.0.2.99', 0, 40001), h.sflow(1, '127.0.0.1', 1, 40002)], 6343);
     const expected = 12 * 78 * 100;
     await h.waitFor(async () => (await req(200, password)).totals.wire === expected, 'Installed service did not persist real sFlow');

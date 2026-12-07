@@ -85,7 +85,7 @@ async function freePort(udp = false) {
     assert.equal(await page.locator('#v-cleanup button').count(),1);
     assert.equal(await page.locator('#v-cleanup select, #v-cleanup input, [data-cl]').count(),0);
     const beforeStream = await page.evaluate(async ()=>(await (await fetch('/api/status')).json()).stream);
-    assert.equal(beforeStream.enforced,false);
+    assert.equal(beforeStream.enforced,true); // one device: none has sent yet
     assert.equal(beforeStream.configured,false);
     const posted = [];
     page.on('request',r=>{if(new URL(r.url()).pathname==='/api/cleanup' && r.method()==='POST') posted.push(r.postDataJSON());});

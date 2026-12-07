@@ -123,7 +123,10 @@ func serveConfigured(ctx context.Context, cfg settings.Config, initialPassword s
 	defer func() { result = errors.Join(result, st.Close()) }()
 	pipe := pipeline.New(pipeline.Config{L2Overhead: 18}, st)
 	col := collector.New(pipe)
-	log.Print("sFlow header identities are recorded without sender filtering. Restrict UDP access with a firewall when needed.")
+	// sFlow is taken from one device: the first that sends (see collector.LockFirst)
+	if err = col.LockFirst(cfg.Data); err != nil {
+		return err
+	}
 	col.Block, err = collector.NewBlocklist(cfg.Data)
 	if err != nil {
 		return err

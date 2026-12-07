@@ -116,8 +116,11 @@ async function port(kind = 'tcp') {
   await new Promise((resolve, reject) => { s.once('error', reject); kind === 'udp' ? s.bind(0, '127.0.0.1', resolve) : s.listen(0, '127.0.0.1', resolve); });
   const value = s.address().port; await new Promise(r => s.close(r)); return value;
 }
-async function send(packets, port, host = '127.0.0.1') {
+// from: the source address to send from (another loopback address stands
+// in for a second device)
+async function send(packets, port, host = '127.0.0.1', from) {
   const s = dgram.createSocket('udp4');
+  if (from) await new Promise((resolve, reject) => { s.once('error', reject); s.bind(0, from, resolve); });
   try { for (const b of packets) { await new Promise((resolve, reject) => s.send(b, port, host, e => e ? reject(e) : resolve())); await sleep(10); } }
   finally { s.close(); }
 }

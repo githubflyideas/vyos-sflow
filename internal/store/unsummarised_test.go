@@ -61,3 +61,29 @@ func TestDiskShort(t *testing.T) {
 		t.Error("short when the disk cannot be measured")
 	}
 }
+
+// A deleted device's hours that have passed out of the flow records are
+// answered from the summaries: reading the records there would show
+// nothing at all, for every device, on the History page's day tabs.
+func TestDeletedDeviceHoursPastTheRecordsUseSummaries(t *testing.T) {
+	now := time.Date(2026, 12, 7, 12, 0, 0, 0, time.UTC)
+	s, err := Open(Options{Dir: t.TempDir(), Threads: 1, RawDays: RecordDays, RollupDays: 7, Now: func() time.Time { return now }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	h := now.Add(-72 * time.Hour)
+	host := map[HostKey]*Counters{{TS: h, IP: "10.1.1.1", Role: 1, Internal: true}: {Bytes: 1000, Wire: 1000, Pkts: 1, Flows: 1}}
+	ts := map[TSKey]*Counters{{TS: h, App: "HTTPS"}: {Bytes: 1000, Wire: 1000, Pkts: 1, Flows: 1}}
+	if err := s.AppendRollups(ts, host, nil); err != nil {
+		t.Fatal(err)
+	}
+	// a device was deleted when this hour was still in the flow records
+	if err := s.noteUnsummarised(h.Add(-time.Hour), h.Add(10*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := s.TopN(Query{From: h, To: h.Add(2 * time.Hour)}, "client", 10)
+	if err != nil || len(rows) != 1 {
+		t.Fatalf("day tab after a deletion: %d rows %v", len(rows), err)
+	}
+}

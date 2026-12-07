@@ -3,87 +3,147 @@ package collector
 import (
 	"context"
 	"encoding/hex"
-	"github.com/githubflyideas/vyos-sflow/internal/encode"
 	"net"
 	"net/netip"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/githubflyideas/vyos-sflow/internal/encode"
 )
 
-// Reflection-free interface assertion lets the RED report the missing policy.
-func setStream(t *testing.T, c *Collector, agent string, sub uint32) {
-	t.Helper()
-	policy, ok := any(c).(interface{ SetAllowedStream(string, uint32) error })
-	if !ok {
-		t.Fatal("collector has no explicit single-stream admission policy")
-	}
-	if err := policy.SetAllowedStream(agent, sub); err != nil {
-		t.Fatal(err)
-	}
-}
 func streamPacket(agent string, sub, source uint32) []byte {
 	a := netip.MustParseAddr(agent)
 	hdr, size := encode.Frame(netip.MustParseAddr("10.0.0.1"), netip.MustParseAddr("10.0.0.2"), uint16(source), 443, 6, 0, 100, 0x10)
 	return encode.SFlow(a, sub, source, 1000, []encode.SFlowSample{{Seq: source, SourceID: source, Rate: 100, Pool: 100, Header: hdr, FrameLen: size}}, nil)
 }
-func TestStreamEdgeCases(t *testing.T) {
-	for _, agent := range []string{"192.0.2.1", "::ffff:192.0.2.1", "2001:db8::1"} {
-		t.Run(agent, func(t *testing.T) {
-			sink := &countSink{}
-			c := New(sink)
-			setStream(t, c, agent, 9)
-			peer := netip.MustParseAddr("127.0.0.1")
-			now := time.Now()
-			c.Handle(streamPacket("192.0.2.99", 9, 1), peer, now)
-			c.Handle(encode.SFlow(netip.MustParseAddr(agent), 8, 1, 1000, nil, []encode.SFlowCounter{{IfIndex: 1}}), peer, now)
-			good := streamPacket(agent, 9, 1)
-			if c.Handle(good[:len(good)-1], peer, now) {
-				t.Error("malformed packet accepted")
-			}
-			for _, raw := range nonSFlowFixtures {
-				b, _ := hex.DecodeString(raw)
-				if c.Handle(b, peer, now) {
-					t.Error("foreign protocol accepted")
-				}
-			}
-			if len(c.Sources()) != 0 || len(c.sf) != 0 || sink.records != 0 || sink.counters != 0 {
-				t.Fatal("rejected packet polluted state")
-			}
-			if c.RejectedStreams.Load() != 2 {
-				t.Fatalf("rejected=%d", c.RejectedStreams.Load())
-			}
-			if !c.Handle(good, peer, now) || sink.records != 1 {
-				t.Fatal("valid packet refused")
-			}
-			if !c.Handle(encode.SFlow(netip.MustParseAddr(agent), 9, 2, 1000, nil, []encode.SFlowCounter{{IfIndex: 1}}), peer, now) || sink.counters != 1 {
-				t.Fatal("valid counter refused")
-			}
-			status := c.StreamStatus()
-			if !status.Configured || status.SubAgent != 9 || status.Rejected != 2 || status.Agent != netip.MustParseAddr(agent).Unmap().String() {
-				t.Fatalf("bad status %+v", status)
-			}
-		})
-	}
-}
-func TestStreamPolicyValidation(t *testing.T) {
-	c := New(&countSink{})
-	for _, agent := range []string{"bad", "192.0.2.1:6343", "fe80::1%eth0"} {
-		if err := c.SetAllowedStream(agent, 0); err == nil {
-			t.Errorf("accepted %q", agent)
-		}
-	}
-	setStream(t, c, "", 0)
-	if s := c.StreamStatus(); !s.Enforced || s.Configured || s.Message == "" {
-		t.Fatalf("missing required diagnostic %+v", s)
-	}
-	if err := c.SetAllowedStream("192.0.2.1", 0); err == nil {
-		t.Fatal("live stream policy changed")
-	}
-}
-func TestStreamUDPPortChanges(t *testing.T) {
+
+var (
+	devA = netip.MustParseAddr("192.0.2.1")
+	devB = netip.MustParseAddr("198.51.100.2")
+)
+
+// The first device to send sFlow is the only one taken; another device's
+// datagrams are dropped before they are decoded, counted, and leave no
+// trace in the device list.
+func TestFirstDeviceIsTheOnlyOne(t *testing.T) {
 	sink := &countSink{}
 	c := New(sink)
-	setStream(t, c, "192.0.2.1", 0)
+	if err := c.LockFirst(""); err != nil {
+		t.Fatal(err)
+	}
+	if st := c.StreamStatus(); !st.Enforced || st.Configured {
+		t.Fatalf("before any device: %+v", st)
+	}
+	now := time.Now()
+	if !c.Handle(streamPacket("10.9.9.9", 0, 1), devA, now) || sink.records != 1 {
+		t.Fatal("first device refused")
+	}
+	// another device, whatever agent address it puts in its datagrams
+	for _, agent := range []string{"10.9.9.9", "198.51.100.2"} {
+		if !c.Handle(streamPacket(agent, 0, 2), devB, now) {
+			t.Fatal("a refused datagram is reported as undecoded")
+		}
+	}
+	if !c.Handle(encode.SFlow(devB, 0, 3, 1000, nil, []encode.SFlowCounter{{IfIndex: 1}}), devB, now) {
+		t.Fatal("refused counters reported as undecoded")
+	}
+	if sink.records != 1 || sink.counters != 0 || len(c.Sources()) != 1 {
+		t.Fatalf("other device counted: records %d counters %d sources %+v", sink.records, sink.counters, c.Sources())
+	}
+	if !c.Handle(streamPacket("10.9.9.9", 0, 4), devA, now) || sink.records != 2 {
+		t.Fatal("the device is refused after another one tried")
+	}
+	st := c.StreamStatus()
+	if !st.Enforced || !st.Configured || st.Agent != devA.String() || st.Rejected != 3 {
+		t.Fatalf("status %+v", st)
+	}
+}
+
+// Only sFlow takes the place: a stray packet of something else, or a
+// broken datagram, arriving first does not lock out the real device.
+func TestOnlySFlowTakesThePlace(t *testing.T) {
+	c := New(&countSink{})
+	c.LockFirst("")
+	now := time.Now()
+	for _, raw := range nonSFlowFixtures {
+		b, _ := hex.DecodeString(raw)
+		c.Handle(b, devB, now)
+	}
+	good := streamPacket("192.0.2.1", 0, 1)
+	c.Handle(good[:len(good)-1], devB, now)
+	if c.StreamStatus().Configured {
+		t.Fatalf("taken by a datagram that is not sFlow: %+v", c.StreamStatus())
+	}
+	if !c.Handle(good, devA, now) || c.StreamStatus().Agent != devA.String() {
+		t.Fatalf("real device not taken: %+v", c.StreamStatus())
+	}
+}
+
+// The device is kept in the data directory: after a restart another device
+// still cannot take its place. Release frees it for the next one.
+func TestDeviceSurvivesRestartUntilReleased(t *testing.T) {
+	dir := t.TempDir()
+	start := func() (*Collector, *countSink) {
+		sink := &countSink{}
+		c := New(sink)
+		if err := c.LockFirst(dir); err != nil {
+			t.Fatal(err)
+		}
+		return c, sink
+	}
+	now := time.Now()
+	c, _ := start()
+	c.Handle(streamPacket("192.0.2.1", 0, 1), netip.MustParseAddr("::ffff:192.0.2.1").Unmap(), now)
+	if b, err := os.ReadFile(filepath.Join(dir, LockFile)); err != nil || strings.TrimSpace(string(b)) != devA.String() {
+		t.Fatalf("not kept: %q %v", b, err)
+	}
+	c, sink := start() // restart
+	if st := c.StreamStatus(); st.Agent != devA.String() {
+		t.Fatalf("after restart: %+v", st)
+	}
+	c.Handle(streamPacket("198.51.100.2", 0, 1), devB, now)
+	if sink.records != 0 {
+		t.Fatal("another device took the place at restart")
+	}
+	was, err := c.Release()
+	if err != nil || was != devA {
+		t.Fatalf("release: %v %v", was, err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, LockFile)); !os.IsNotExist(err) {
+		t.Fatalf("file left: %v", err)
+	}
+	c.Handle(streamPacket("198.51.100.2", 0, 2), devB, now)
+	if sink.records != 1 || c.StreamStatus().Agent != devB.String() {
+		t.Fatalf("next device not taken: %+v", c.StreamStatus())
+	}
+	c, _ = start()
+	if c.StreamStatus().Agent != devB.String() {
+		t.Fatal("new device not kept")
+	}
+}
+
+func TestBrokenDeviceFile(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, LockFile), []byte("not-an-address\n"), 0600)
+	if err := New(nil).LockFirst(dir); err == nil || !strings.Contains(err.Error(), "delete the file") {
+		t.Fatalf("broken file: %v", err)
+	}
+	os.WriteFile(filepath.Join(dir, LockFile), []byte("\n"), 0600)
+	c := New(nil)
+	if err := c.LockFirst(dir); err != nil || c.StreamStatus().Configured {
+		t.Fatalf("empty file: %v %+v", err, c.StreamStatus())
+	}
+}
+
+// One device is one address, not one socket: its datagrams may come from
+// several source ports (a restart of its agent, or one per sampler).
+func TestDeviceIsAnAddressNotAPort(t *testing.T) {
+	sink := &countSink{}
+	c := New(sink)
+	c.LockFirst("")
 	l, err := c.Listen("127.0.0.1:0", "sflow")
 	if err != nil {
 		t.Fatal(err)
@@ -92,7 +152,6 @@ func TestStreamUDPPortChanges(t *testing.T) {
 	done := make(chan struct{})
 	go func() { defer close(done); c.Serve(ctx, l) }()
 	defer func() { cancel(); <-done }()
-	// Keep both sockets open to prove distinct peer ports, same header identity.
 	for _, source := range []uint32{1, 2} {
 		conn, err := net.Dial("udp", l.LocalAddr())
 		if err != nil {
@@ -105,49 +164,48 @@ func TestStreamUDPPortChanges(t *testing.T) {
 	}
 	deadline := time.Now().Add(3 * time.Second)
 	for time.Now().Before(deadline) {
-		ss := c.Sources()
-		if len(ss) == 1 && ss[0].Records == 2 {
+		if ss := c.Sources(); len(ss) == 1 && ss[0].Records == 2 {
 			break
 		}
 		time.Sleep(time.Millisecond)
 	}
 	cancel()
 	<-done
-	if sink.records != 2 || c.RejectedStreams.Load() != 0 {
-		t.Fatalf("UDP acceptance records=%d", sink.records)
+	if sink.records != 2 || c.RejectedStreams.Load() != 0 || c.StreamStatus().Agent != "127.0.0.1" {
+		t.Fatalf("records %d rejected %d status %+v", sink.records, c.RejectedStreams.Load(), c.StreamStatus())
 	}
 }
-func TestExplicitSingleStream(t *testing.T) {
-	sink := &countSink{}
-	c := New(sink)
-	setStream(t, c, "::ffff:192.0.2.1", 7)
-	peer := netip.MustParseAddr("127.0.0.1")
-	for _, b := range [][]byte{streamPacket("192.0.2.2", 7, 1), streamPacket("192.0.2.1", 8, 1)} {
-		c.Handle(b, peer, time.Now())
+
+// A blocked address never becomes the device: it is dropped before the
+// rule is asked.
+func TestBlockedAddressDoesNotTakeThePlace(t *testing.T) {
+	c := New(&countSink{})
+	c.LockFirst("")
+	b, _ := NewBlocklist("")
+	if err := b.Add(netip.MustParseAddr("127.0.0.1"), "", time.Now()); err != nil {
+		t.Fatal(err)
 	}
-	if sink.records != 0 || len(c.Sources()) != 0 || len(c.sf) != 0 {
-		t.Fatal("foreign streams polluted sink/state")
+	c.Block = b
+	l, err := c.Listen("127.0.0.1:0", "sflow")
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, source := range []uint32{1, 2} {
-		if !c.Handle(streamPacket("192.0.2.1", 7, source), peer, time.Now()) {
-			t.Fatal("configured stream rejected")
-		}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { defer close(done); c.Serve(ctx, l) }()
+	conn, err := net.Dial("udp", l.LocalAddr())
+	if err != nil {
+		t.Fatal(err)
 	}
-	if c.Sources()[0].Domain != 7 {
-		t.Fatalf("wrong sub-agent diagnostic: %+v", c.Sources())
+	conn.Write(streamPacket("192.0.2.1", 0, 1))
+	conn.Close()
+	deadline := time.Now().Add(3 * time.Second)
+	for l.Dropped.Load() == 0 && time.Now().Before(deadline) {
+		time.Sleep(time.Millisecond)
 	}
-	if sink.records != 2 || len(c.sf) != 2 || len(c.Sources()) != 1 {
-		t.Fatalf("multi-interface stream lost: %+v", c.Sources())
-	}
-}
-func TestUnconfiguredStreamFailsClosed(t *testing.T) {
-	for i := 0; i < 2; i++ { // fresh/restarted collectors must not bind the first packet
-		sink := &countSink{}
-		c := New(sink)
-		setStream(t, c, "", 0)
-		c.Handle(streamPacket("192.0.2.1", 0, 1), netip.MustParseAddr("127.0.0.1"), time.Now())
-		if sink.records != 0 || len(c.Sources()) != 0 || len(c.sf) != 0 {
-			t.Fatal("unconfigured collector accepted first packet")
-		}
+	cancel()
+	<-done
+	if l.Dropped.Load() != 1 || c.StreamStatus().Configured {
+		t.Fatalf("dropped %d status %+v", l.Dropped.Load(), c.StreamStatus())
 	}
 }
