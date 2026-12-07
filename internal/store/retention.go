@@ -5,8 +5,6 @@ import (
 	"os"
 	"strconv"
 	"time"
-
-	duckdb "github.com/duckdb/duckdb-go/v2"
 )
 
 // RecordDays is how long the flow records (the detail behind the Records
@@ -16,8 +14,9 @@ const RecordDays = 2
 
 // DetailDays is the longest that the summaries (the minute and hourly totals
 // behind the charts and the History rankings) can be kept: the
-// retention-days setting is 2 or this. They are small, so the disk guard
-// leaves them.
+// retention-days setting is 2 or this. They are bounded (see
+// summaries.go); the disk guard removes the oldest only when space is
+// critically low.
 const DetailDays = 8 // 7 days back and the day that makes the oldest whole
 
 const retentionPolicyKey = "flow_retention_policy"
@@ -160,10 +159,8 @@ func (s *Store) Retain(now time.Time) (err error) {
 	}()
 	rawCut := now.UTC().Add(-time.Duration(s.opt.RawDays) * 24 * time.Hour)
 	rollCut := now.UTC().Add(-time.Duration(s.opt.RollupDays) * 24 * time.Hour)
-	for _, a := range []*duckdb.Appender{s.appHot, s.appTS, s.appHost, s.appDim} {
-		if err = a.Flush(); err != nil {
-			return fmt.Errorf("retain: flush: %w", err)
-		}
+	if err = s.flushAppenders(); err != nil {
+		return fmt.Errorf("retain: flush: %w", err)
 	}
 	s.logHistory(now, rollCut) // the hourly totals, before r_ts is cut
 	rawCut = s.guardCut(now, rawCut)
@@ -227,6 +224,19 @@ func (s *Store) Retain(now time.Time) (err error) {
 	// checkpoint failed. Logical deletion does not promise disk-file shrinking.
 	if _, err = s.DB.Exec("CHECKPOINT"); err != nil {
 		return fmt.Errorf("retain: checkpoint: %w", err)
+	}
+	// With the detail cut and the write-ahead log folded, the free space
+	// is what it is: if it is critically low, the oldest summaries go
+	// too (see guard.go), and are checkpointed so their space is
+	// reusable inside the database file.
+	cut, err := s.cutSummaries(now)
+	if err != nil {
+		return fmt.Errorf("retain: summaries: %w", err)
+	}
+	if cut {
+		if _, err = s.DB.Exec("CHECKPOINT"); err != nil {
+			return fmt.Errorf("retain: checkpoint: %w", err)
+		}
 	}
 	s.dsMu.Lock()
 	s.dsTS = time.Time{}

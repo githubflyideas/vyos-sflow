@@ -7,8 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"time"
-
-	duckdb "github.com/duckdb/duckdb-go/v2"
 )
 
 // PurgeSize is what deleting the data before a time would remove.
@@ -75,10 +73,8 @@ func (s *Store) PurgeBefore(before time.Time) (PurgeSize, error) {
 	defer s.wmu.Unlock()
 	all := before.IsZero()
 	var done PurgeSize
-	for _, a := range []*duckdb.Appender{s.appHot, s.appTS, s.appHost, s.appDim} {
-		if err := a.Flush(); err != nil {
-			return done, err
-		}
+	if err := s.flushAppenders(); err != nil {
+		return done, err
 	}
 	// Include missing files in the catalog: a full clear must remove their
 	// metadata too, and must not silently skip a failed prior deletion.

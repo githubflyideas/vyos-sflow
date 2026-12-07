@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The summaries behind the charts and the History rankings are now bounded in size. Host and dimension totals are kept in five-minute buckets and merge into one row per bucket instead of a row per flush. Each hour names at most a fixed number of hosts, applications and AS numbers; anything past that is counted in an `__other__` row, so totals stay exact. The disk guard still removes only flow records when space runs short, but when free space is critically low it now also removes the oldest summaries, and then the oldest hourly totals, so the database cannot fill the disk. The status JSON gets `summary_guard_cut` and `summary_folded`. Upgrading merges duplicate summary rows once, at the first start.
+
 ## 1.5.7
 
 - The Sources page no longer stalls the collector when many agents are listed: the sampling states are grouped in one pass instead of being scanned again for every agent (10,000 agents with 65,536 states took about 9 seconds with the lock held; it is now instant). The page and the status asked for it every few seconds.
