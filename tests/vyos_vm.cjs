@@ -763,10 +763,13 @@ function parseArgs(argv) {
     a["iso-sha256"] = ISO_SHA256;
   return a;
 }
+// sFlow is taken from one device, the first that sends: on the router
+// itself, its own hsflowd. After native traffic the place is taken, and it
+// stays taken across a restart of the service.
 function requireStream(value) {
   const stream = value?.sources?.stream;
-  if (stream?.enforced !== false)
-    throw new Error("sender restriction unexpectedly enforced");
+  if (stream?.enforced !== true || stream?.configured !== true || !stream?.agent)
+    throw new Error("one-device rule not in force after native traffic");
 }
 async function main(argv) {
   if (argv.includes("--help")) {
@@ -983,7 +986,7 @@ async function main(argv) {
       await console.run("/tmp/vyos-vm-helper history", 150),
     );
     // No exporter is restarted before exact persisted-history comparison.
-    // The product must remain unrestricted after reopening.
+    // The device that took the place keeps it after reopening.
     result.checks.reopened_stream = JSON.parse(
       await console.run("/tmp/vyos-vm-helper stream", 150),
     );
