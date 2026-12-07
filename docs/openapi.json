@@ -230,14 +230,37 @@
   },
   "/me": {
    "get": {
-    "summary": "The signed-in user, whether they are the administrator and whether they must change the password.",
+    "summary": "The caller, whether a signed-in user is the administrator, whether this machine's token is in use, and whether the password must be changed.",
     "responses": {
      "200": {
-      "description": "The user.",
+      "description": "The caller.",
       "content": {
        "application/json": {
         "schema": {
-         "type": "object"
+         "type": "object",
+         "properties": {
+          "user": {
+           "type": "string",
+           "description": "The signed-in user, or empty for this machine's token."
+          },
+          "admin": {
+           "type": "boolean",
+           "description": "True only for the signed-in administrator; this machine's token reports false."
+          },
+          "local": {
+           "type": "boolean",
+           "description": "True when this machine's token is in use."
+          },
+          "must_change": {
+           "type": "boolean"
+          },
+          "fixed": {
+           "type": "boolean"
+          },
+          "ldap": {
+           "type": "boolean"
+          }
+         }
         }
        }
       }
@@ -1042,7 +1065,7 @@
   },
   "/cleanup": {
    "get": {
-    "summary": "Stored data per device, for the cleanup page.",
+    "summary": "Stored data per device, for the cleanup page (administrator).",
     "responses": {
      "200": {
       "description": "The devices.",
@@ -1225,7 +1248,7 @@
    "local": {
     "type": "http",
     "scheme": "bearer",
-    "description": "This machine's own token from the data directory's .tui-token; it changes at every start and acts as the administrator."
+    "description": "This machine's own token from the data directory's .tui-token; it changes at every start. It may read and call the administrator data/device endpoints, but it is not a signed-in user: /me reports admin:false and local:true, and password and user management require the signed-in administrator and a writable password file."
    }
   },
   "schemas": {

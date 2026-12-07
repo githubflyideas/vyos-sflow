@@ -31,12 +31,16 @@ func (s *Server) loginHint(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
-// me describes the signed-in user: whether they manage the others, whether
-// they must change the default password, and whether passwords can be
-// changed here at all (not when given with -password).
+// me describes the caller: whether a signed-in user manages the others,
+// whether they must change the default password, and whether passwords can
+// be changed here at all (not when given with -password). This machine's
+// token is marked local instead of being reported as the administrator: it
+// may use the administrator data calls, but it is not a signed-in user and
+// cannot manage accounts or passwords.
 func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 	u := userOf(r)
-	out := map[string]any{"user": u, "admin": s.isAdmin(r), "must_change": false, "fixed": true, "ldap": false}
+	isLocal := local(r)
+	out := map[string]any{"user": u, "admin": !isLocal && s.isAdmin(r), "local": isLocal, "must_change": false, "fixed": true, "ldap": false}
 	if s.Accounts != nil {
 		out["fixed"] = s.Accounts.Fixed()
 	}

@@ -154,7 +154,7 @@ func (s *Server) Handler() http.Handler {
 	api("GET /api/records", s.data((*Server).records))
 	api("GET /api/sources", s.sources)
 	api("POST /api/resolve", s.resolve)
-	api("GET /api/cleanup", s.getCleanup)
+	adminAPI("GET /api/cleanup", s.getCleanup)
 	adminAPI("POST /api/cleanup", s.postCleanup)
 	adminAPI("POST /api/cleanup/exporter", s.postPurgeExporter)
 	adminAPI("POST /api/cleanup/device", s.postReleaseDevice)
