@@ -32,7 +32,6 @@ type Resolver struct {
 	last     time.Time
 	running  int
 
-	// counters, guarded by mu: read them with QueryCount
 	Queries, Hits, Skipped uint64
 }
 
@@ -75,13 +74,6 @@ func New(o Options) *Resolver {
 		}}
 	}
 	return res
-}
-
-// QueryCount returns how many queries were sent upstream.
-func (r *Resolver) QueryCount() uint64 {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	return r.Queries
 }
 
 // Upstream describes where queries go.

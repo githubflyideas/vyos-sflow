@@ -46,7 +46,7 @@
   "field.threat": "Danh sách đe dọa",
   "field.vlan": "VLAN",
   "field.iface": "Giao diện",
-  "kpi.now": "Băng thông (5 phút gần nhất)",
+  "kpi.now": "Băng thông hiện tại",
   "kpi.vs_week": "{p} so với cùng giờ tuần trước",
   "kpi.vs_prev": "{p} so với {n} ngày trước đó",
   "kpi.total": "Lưu lượng trong {r}",

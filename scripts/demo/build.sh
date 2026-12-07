@@ -36,6 +36,10 @@ edit('index.html', [
   ['src="/logo?wide=1"', 'src="logo-wide.svg?wide=1"'],
   ['src="/logo"', 'src="logo.svg"'],
 ]);
+edit('theme.js', [
+  ["var q = '/logo?dark=' + (DARK[x] ? 1 : 0);", "var q = 'logo.svg?dark=' + (DARK[x] ? 1 : 0);"],
+  ["want = q + (w ? '&wide=1' : '')", "want = w ? 'logo-wide.svg?wide=1&dark=' + (DARK[x] ? 1 : 0) : q"],
+]);
 JS
 touch "$out/.nojekyll"
 echo "demo built in $out"

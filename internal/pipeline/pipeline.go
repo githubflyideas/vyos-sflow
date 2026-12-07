@@ -220,13 +220,6 @@ func (p *Pipeline) run(ctx context.Context) {
 			if err := p.st.Seal(now); err != nil {
 				p.fail(err)
 			}
-			// the disk guard runs with the hourly pass; when the disk is
-			// short it runs now rather than up to an hour later
-			if p.st.DiskShort() {
-				if err := p.st.Retain(now); err != nil {
-					p.fail(err)
-				}
-			}
 		case now := <-retainTick.C:
 			if err := p.st.Retain(now); err != nil {
 				p.fail(err)

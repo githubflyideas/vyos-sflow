@@ -47,19 +47,6 @@ func (s *Store) GuardCut() (time.Time, bool) {
 	return s.guard.cut, s.guard.short
 }
 
-// DiskShort reports whether the file system the data is on has less free
-// than the guard keeps. It is cheap, so it is asked every few minutes: the
-// hourly pass alone leaves an hour in which a sampling rate set too low
-// can fill a small disk.
-func (s *Store) DiskShort() bool {
-	free, total, ok := s.opt.DiskSpace(s.opt.Dir)
-	return ok && total > 0 && free < guardNeed(total)
-}
-
-func guardNeed(total uint64) uint64 {
-	return min(max(total/100*guardShare, guardMin), guardMax)
-}
-
 // guardCut moves the flow detail's cut point later when the disk is short.
 // It is called by Retain, which holds the write lock.
 func (s *Store) guardCut(now, rawCut time.Time) time.Time {
@@ -74,7 +61,7 @@ func (s *Store) guardCut(now, rawCut time.Time) time.Time {
 	if !ok || total == 0 {
 		return rawCut
 	}
-	need := guardNeed(total)
+	need := min(max(total/100*guardShare, guardMin), guardMax)
 	if free >= need {
 		return rawCut
 	}

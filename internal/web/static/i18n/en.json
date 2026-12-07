@@ -46,7 +46,7 @@
   "field.threat": "Threat list",
   "field.vlan": "VLAN",
   "field.iface": "Interface",
-  "kpi.now": "Bandwidth (last 5 min)",
+  "kpi.now": "Current bandwidth",
   "kpi.vs_week": "{p} vs same time last week",
   "kpi.vs_prev": "{p} vs the {n} days before",
   "kpi.total": "Traffic in {r}",

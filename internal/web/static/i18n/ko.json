@@ -46,7 +46,7 @@
   "field.threat": "위협 목록",
   "field.vlan": "VLAN",
   "field.iface": "인터페이스",
-  "kpi.now": "대역폭 (최근 5분)",
+  "kpi.now": "현재 대역폭",
   "kpi.vs_week": "지난주 같은 시간 대비 {p}",
   "kpi.vs_prev": "그 전 {n}일 대비 {p}",
   "kpi.total": "{r} 동안의 트래픽",

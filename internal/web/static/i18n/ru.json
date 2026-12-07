@@ -46,7 +46,7 @@
   "field.threat": "Список угроз",
   "field.vlan": "VLAN",
   "field.iface": "Интерфейс",
-  "kpi.now": "Загрузка (за 5 мин)",
+  "kpi.now": "Текущая загрузка",
   "kpi.vs_week": "{p} к прошлой неделе",
   "kpi.vs_prev": "{p} к предыдущим {n} дн.",
   "kpi.total": "Трафик за {r}",

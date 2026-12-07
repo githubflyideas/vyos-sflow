@@ -223,13 +223,6 @@ func (s *Store) Retain(now time.Time) (err error) {
 	if err = tx.Commit(); err != nil {
 		return err
 	}
-	// once the summaries that still counted a deleted device are gone,
-	// the hours they covered can be answered from the summaries again
-	if _, to, ok := s.unsummarised(); ok && !to.After(rollCut) {
-		if err = s.SetMeta(unsummarisedKey, ""); err != nil {
-			return err
-		}
-	}
 	// Always checkpoint, including a retry after deletes committed but the prior
 	// checkpoint failed. Logical deletion does not promise disk-file shrinking.
 	if _, err = s.DB.Exec("CHECKPOINT"); err != nil {

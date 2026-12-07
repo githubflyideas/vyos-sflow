@@ -331,7 +331,7 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 		"counter_samples": s.Pipe.CounterSamples.Load(), "dropped_counters": s.Pipe.DroppedCounters.Load(), "history_days": s.Store.SummaryDays(), "write_errors": s.Pipe.WriteErrs.Load(), "implausible": s.Pipe.Implausible.Load(), "last_error": s.Pipe.LastError(),
 		"disk_bytes": u.DiskBytes, "disk_free": free, "disk_need": need, "retention_days": s.Store.RetentionDays(), "oldest": u.Oldest.UnixMilli(), "guard_cut": guardMs, "disk_short": diskShort,
 		"hot_rows": u.HotRows, "segments": u.Segments, "segment_rows": u.SegmentRows,
-		"dns_upstream": s.DNS.Upstream(), "dns_queries": s.DNS.QueryCount(),
+		"dns_upstream": s.DNS.Upstream(), "dns_queries": s.DNS.Queries,
 		"waiting": s.waitingOn(), "source_warnings": warn, "skewed": s.Col.Skewed.Load(), "go": runtime.Version(),
 		"sources": len(srcs), "listen": s.Listen, "addrs": LocalIPs(), "stream": s.Col.StreamStatus(),
 	})

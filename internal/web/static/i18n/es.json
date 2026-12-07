@@ -46,7 +46,7 @@
   "field.threat": "Lista de amenazas",
   "field.vlan": "VLAN",
   "field.iface": "Interfaz",
-  "kpi.now": "Ancho de banda (últimos 5 min)",
+  "kpi.now": "Ancho de banda actual",
   "kpi.vs_week": "{p} frente a la semana pasada",
   "kpi.vs_prev": "{p} frente a los {n} días anteriores",
   "kpi.total": "Tráfico en {r}",

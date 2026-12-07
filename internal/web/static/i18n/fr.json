@@ -46,7 +46,7 @@
   "field.threat": "Liste de menaces",
   "field.vlan": "VLAN",
   "field.iface": "Interface",
-  "kpi.now": "Débit (5 dernières min)",
+  "kpi.now": "Débit actuel",
   "kpi.vs_week": "{p} par rapport à la semaine dernière",
   "kpi.vs_prev": "{p} par rapport aux {n} jours précédents",
   "kpi.total": "Trafic sur {r}",

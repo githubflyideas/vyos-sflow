@@ -46,7 +46,7 @@
   "field.threat": "Bedrohungsliste",
   "field.vlan": "VLAN",
   "field.iface": "Schnittstelle",
-  "kpi.now": "Bandbreite (letzte 5 Min.)",
+  "kpi.now": "Aktuelle Bandbreite",
   "kpi.vs_week": "{p} ggü. gleicher Zeit letzte Woche",
   "kpi.vs_prev": "{p} ggü. den {n} Tagen davor",
   "kpi.total": "Traffic in {r}",
