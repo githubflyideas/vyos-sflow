@@ -193,10 +193,13 @@ func srcKey(si collector.SourceInfo) string {
 
 // sampleSources updates per-exporter record rates; called every few seconds.
 func (s *Server) sampleSources(now time.Time) {
+	// List the sources before taking s.mu: that lock also guards the
+	// sessions, and a full table must not keep sign-ins waiting.
+	srcs := s.Col.Sources()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	dt := now.Sub(srcRate.at).Seconds()
-	for _, si := range s.Col.Sources() {
+	for _, si := range srcs {
 		k := srcKey(si)
 		if last, ok := srcRate.last[k]; ok && dt > 0.5 {
 			r := float64(si.Records-last) / dt
@@ -212,11 +215,19 @@ func (s *Server) sampleSources(now time.Time) {
 
 func (s *Server) sources(w http.ResponseWriter, r *http.Request) {
 	now := time.Now()
-	s.mu.Lock()
 	var out []sourceOut
 	var stale []map[string]any
 	srcs := s.Col.Sources()
-	agrees := countersAgree(s.Col.IfaceChecks(now))
+	ifaces := s.Col.IfaceChecks(now)
+	agrees := countersAgree(ifaces)
+	// s.mu guards the sessions as well as these rates; hold it only to
+	// read the rates out, not for the whole listing.
+	s.mu.Lock()
+	recPS := make(map[string]float64, len(srcs))
+	for _, si := range srcs {
+		recPS[srcKey(si)] = srcRate.ps[srcKey(si)]
+	}
+	s.mu.Unlock()
 	active := map[string]bool{}
 	for _, si := range srcs {
 		if now.Sub(si.LastSeen) < 2*time.Minute {
@@ -225,7 +236,7 @@ func (s *Server) sources(w http.ResponseWriter, r *http.Request) {
 	}
 	for _, si := range srcs {
 		o := sourceOut{SourceInfo: si, Status: "ok"}
-		o.RecPS = srcRate.ps[srcKey(si)]
+		o.RecPS = recPS[srcKey(si)]
 		issue := func(level, code string) {
 			o.Issues = append(o.Issues, code)
 			if level == "bad" || o.Status == "ok" {
@@ -268,13 +279,13 @@ func (s *Server) sources(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, o)
 	}
-	s.mu.Unlock()
 	var ls []map[string]any
 	for _, l := range s.Col.Listeners {
 		ls = append(ls, map[string]any{"addr": l.Addr, "proto": l.Proto, "packets": l.Packets.Load(),
 			"undecoded": l.Undecoded.Load(), "dropped": l.Dropped.Load(), "panics": l.Panics.Load(), "rcvbuf": l.RcvBuf})
 	}
-	res := map[string]any{"sources": out, "listeners": ls, "stale": stale, "stream": s.Col.StreamStatus(), "ifaces": s.Col.IfaceChecks(now)}
+	res := map[string]any{"sources": out, "listeners": ls, "stale": stale, "stream": s.Col.StreamStatus(), "ifaces": ifaces,
+		"state_limited": s.Col.StateLimited.Load()}
 	if s.Col != nil && s.Col.Block != nil {
 		bl := s.Col.Block.List()
 		res["blocked"] = bl
@@ -332,7 +343,7 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 		"disk_bytes": u.DiskBytes, "disk_free": free, "disk_need": need, "retention_days": s.Store.RetentionDays(), "oldest": u.Oldest.UnixMilli(), "guard_cut": guardMs, "disk_short": diskShort,
 		"hot_rows": u.HotRows, "segments": u.Segments, "segment_rows": u.SegmentRows,
 		"dns_upstream": s.DNS.Upstream(), "dns_queries": s.DNS.Queries,
-		"waiting": s.waitingOn(), "source_warnings": warn, "skewed": s.Col.Skewed.Load(), "go": runtime.Version(),
+		"waiting": s.waitingOn(srcs), "source_warnings": warn, "skewed": s.Col.Skewed.Load(), "state_limited": s.Col.StateLimited.Load(), "go": runtime.Version(),
 		"sources": len(srcs), "listen": s.Listen, "addrs": LocalIPs(), "stream": s.Col.StreamStatus(),
 	})
 }

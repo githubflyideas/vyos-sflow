@@ -173,31 +173,57 @@ type IfaceCheck struct {
 // IfaceChecks lists the interfaces with counters and traffic in the last
 // minutes, busiest first.
 func (c *Collector) IfaceChecks(now time.Time) []IfaceCheck {
+	// Snapshot under the lock, work it out after: with a full sampling
+	// table the grouping below is 65,536 steps, and the receive path
+	// waits on the same lock.
+	type ifEntry struct {
+		key     ifKey
+		haveCnt bool
+		nSnaps  int
+		curT    time.Time
+		first   ifSnap
+		atCnt   ifSnap
+		speed   uint64
+	}
 	c.mu.Lock()
-	defer c.mu.Unlock()
+	ports := make([]ifKey, 0, len(c.sf))
+	for k := range c.sf {
+		if k.source>>32 != 0 || uint32(k.source) == 0 {
+			continue // a VLAN or another kind of source, not a port
+		}
+		ports = append(ports, ifKey{agent: k.agent, idx: uint32(k.source)})
+	}
+	entries := make([]ifEntry, 0, len(c.ifc))
+	for k, s := range c.ifc {
+		e := ifEntry{key: k, haveCnt: s.haveCnt, nSnaps: len(s.snaps), curT: s.cur.t, atCnt: s.atCnt, speed: s.speed}
+		if len(s.snaps) > 0 {
+			e.first = s.snaps[0]
+		}
+		entries = append(entries, e)
+	}
+	c.mu.Unlock()
+
 	// The ports sFlow is enabled on, per device: the interfaces its flow
 	// samples come from. A device also sends the counters of other ports
 	// and its samples name the ports traffic left by, but only these are
 	// listed, as the device itself is configured.
 	sampled := map[netip.Addr]map[uint32]bool{}
-	for k := range c.sf {
-		if k.source>>32 != 0 || uint32(k.source) == 0 {
-			continue // a VLAN or another kind of source, not a port
+	for _, p := range ports {
+		if sampled[p.agent] == nil {
+			sampled[p.agent] = map[uint32]bool{}
 		}
-		if sampled[k.agent] == nil {
-			sampled[k.agent] = map[uint32]bool{}
-		}
-		sampled[k.agent][uint32(k.source)] = true
+		sampled[p.agent][p.idx] = true
 	}
 	var out []IfaceCheck
-	for k, s := range c.ifc {
+	for _, e := range entries {
+		k, s := e.key, e
 		if ports := sampled[k.agent]; ports != nil && !ports[k.idx] {
 			continue
 		}
-		if !s.haveCnt || len(s.snaps) == 0 || now.Sub(s.cur.t) > 5*time.Minute {
+		if !s.haveCnt || s.nSnaps == 0 || now.Sub(s.curT) > 5*time.Minute {
 			continue
 		}
-		a, b := s.snaps[0], s.atCnt
+		a, b := s.first, s.atCnt
 		sec := b.t.Sub(a.t).Seconds()
 		if sec < 20 {
 			continue

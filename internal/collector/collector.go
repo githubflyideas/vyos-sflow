@@ -420,37 +420,70 @@ func WaitStep(templates int, noTemplate uint64, samplingState string) string {
 	return ""
 }
 
-// Sources lists every exporter seen.
+// Sources lists every exporter seen. The tables are copied under the
+// lock and everything else — grouping, percentages, formatting, sorting —
+// happens after it is released: this runs every few seconds, and with a
+// full table (10,000 agents, 65,536 sampling states) the arithmetic held
+// the receive path still for as long as it took.
 func (c *Collector) Sources() []SourceInfo {
-	var out []SourceInfo
-
-	c.mu.Lock()
-	// One pass over the sampling states, not one per agent: with a full
-	// table that is 65,536 steps, not 10,000 times that, with the lock held.
-	byAgent := map[netip.Addr][]*sfState{}
-	for k, st := range c.sf {
-		byAgent[k.agent] = append(byAgent[k.agent], st)
+	type agentSnap struct {
+		addr                                 netip.Addr
+		datagrams, samples, counters, lostDg uint64
+		decodeErr                            uint64
+		lastSeen, firstSeen                  time.Time
+		drops                                uint64
+		rates                                []uint32
+		effSum, effN                         float64
 	}
+	c.mu.Lock()
+	agents := make([]agentSnap, 0, len(c.sfAgents))
 	for _, ag := range c.sfAgents {
+		agents = append(agents, agentSnap{addr: ag.addr, datagrams: ag.datagrams, samples: ag.samples,
+			counters: ag.counters, lostDg: ag.lostDgram, decodeErr: ag.decodeErr,
+			lastSeen: ag.lastSeen, firstSeen: ag.firstSeen})
+	}
+	type stateSnap struct {
+		agent netip.Addr
+		rate  uint32
+		drops uint64
+		eff   float64
+	}
+	states := make([]stateSnap, 0, len(c.sf))
+	for k, st := range c.sf {
+		states = append(states, stateSnap{agent: k.agent, rate: st.rate, drops: st.drops, eff: st.eff})
+	}
+	c.mu.Unlock()
+
+	index := make(map[netip.Addr]int, len(agents))
+	for i := range agents {
+		index[agents[i].addr] = i
+	}
+	for _, st := range states {
+		i, ok := index[st.agent]
+		if !ok {
+			continue
+		}
+		ag := &agents[i]
+		ag.drops += st.drops
+		ag.rates = append(ag.rates, st.rate)
+		if st.eff > 0 {
+			ag.effSum += st.eff
+			ag.effN++
+		}
+	}
+	out := make([]SourceInfo, 0, len(agents))
+	for i := range agents {
+		ag := &agents[i]
 		si := SourceInfo{Exporter: ag.addr.String(), Proto: flow.SrcSFlow.String(), Packets: ag.datagrams, Records: ag.samples,
 			Counters: ag.counters, DecodeErrors: ag.decodeErr, LastSeen: ag.lastSeen, FirstSeen: ag.firstSeen, SamplingState: "known"}
-		var drops uint64
-		rates := map[uint32]bool{}
-		var effSum, effN float64
-		for _, st := range byAgent[ag.addr] {
-			drops += st.drops
-			rates[st.rate] = true
-			if st.eff > 0 {
-				effSum += st.eff
-				effN++
-			}
-		}
+		drops := ag.drops
+		effSum, effN := ag.effSum, ag.effN
 		// lost on the way: datagrams missing from the agent's numbering,
 		// counted as the share of datagrams; dropped by the agent: its drop
 		// counter, as the share of samples
 		var transit float64
-		if t := ag.datagrams + ag.lostDgram; t > 0 {
-			transit = float64(ag.lostDgram) / float64(t)
+		if t := ag.datagrams + ag.lostDg; t > 0 {
+			transit = float64(ag.lostDg) / float64(t)
 		}
 		lost := uint64(0)
 		if transit > 0 && transit < 1 {
@@ -464,11 +497,13 @@ func (c *Collector) Sources() []SourceInfo {
 		if t := ag.samples + si.LostRecords; t > 0 {
 			si.LostPct = float64(si.LostRecords) / float64(t) * 100
 		}
-		var rs []int
-		for r := range rates {
-			rs = append(rs, int(r))
+		sort.Slice(ag.rates, func(i, j int) bool { return ag.rates[i] < ag.rates[j] })
+		var rs []uint32
+		for _, r := range ag.rates {
+			if len(rs) == 0 || rs[len(rs)-1] != r {
+				rs = append(rs, r)
+			}
 		}
-		sort.Ints(rs)
 		for i, r := range rs {
 			if i > 0 {
 				si.Sampling += ", "
@@ -484,7 +519,6 @@ func (c *Collector) Sources() []SourceInfo {
 		}
 		out = append(out, si)
 	}
-	c.mu.Unlock()
 	sort.Slice(out, func(i, j int) bool { return out[i].Exporter < out[j].Exporter })
 	return out
 }
