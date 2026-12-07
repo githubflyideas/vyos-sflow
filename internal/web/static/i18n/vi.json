@@ -4,6 +4,8 @@
   "stream.waiting": "Nguồn UDP đầu tiên gửi sFlow sẽ là nguồn duy nhất được nhận.",
   "stream.unsaved": "Không lưu được địa chỉ nguồn UDP đã nhận cho lần khởi động sau: {m}",
   "stream.blocked": "Địa chỉ nguồn UDP đã nhận nằm trong danh sách chặn nên không nhận được gì từ nó. Hãy dừng dịch vụ, xóa địa chỉ nguồn đó khỏi blocked.txt trong thư mục dữ liệu rồi khởi động lại.",
+  "stream.silent": "Thiết bị đã gắn {a} đã im lặng trong {age}. {n} gói dữ liệu từ các thiết bị khác đã bị từ chối. Nếu thiết bị đã được thay thế, hãy giải phóng vị trí của nó để thiết bị tiếp theo tiếp nhận.",
+  "stream.last_seen": "lần cuối cách đây {age}",
   "lang.name": "Tiếng Việt",
   "nav.overview": "Tổng quan",
   "nav.topn": "TOP",

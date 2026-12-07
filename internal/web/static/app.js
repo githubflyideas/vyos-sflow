@@ -679,12 +679,23 @@ views.records = async el => {
  if ($('#recPrev')) $('#recPrev').onclick = () => { state.rp = Math.max(0, pg - 1); render(true); window.scrollTo(0, 0); };
  if ($('#recNext')) $('#recNext').onclick = () => { state.rp = pg + 1; render(true); window.scrollTo(0, 0); };
 };
+// a duration in the largest whole unit, in the UI language: "3 days"
+function fmtDur(sec) {
+ const u = sec >= 86400 ? ['day', sec / 86400] : sec >= 3600 ? ['hour', sec / 3600] : ['minute', Math.max(1, sec / 60)];
+ return new Intl.NumberFormat(LANG, {style: 'unit', unit: u[0], unitDisplay: 'long', maximumFractionDigits: 0}).format(Math.round(u[1]));
+}
+// the bound device has gone silent while others are turned away; the
+// place is never freed on its own, so say so where it can be freed
+function streamSilent(s) {
+ return s?.silent ? t('stream.silent', {a: s.source_address || s.agent, age: fmtDur(s.silent_seconds || 0), n: nf(s.rejected_since_silence || 0)}) : '';
+}
 // the one device sFlow is taken from: the first that sent (or none yet)
 function streamHint(s) {
  if (!s?.enforced) return '';
- const text = s.configured ? `${t('stream.identity', {a: s.source_address || s.agent})} · ${t('stream.rejected', {n: nf(s.rejected_streams || 0)})}` : t('stream.waiting');
+ const text = s.configured ? `${t('stream.identity', {a: s.source_address || s.agent})} · ${t('stream.rejected', {n: nf(s.rejected_streams || 0)})}` + (s.last_seen_ms ? ` · ${t('stream.last_seen', {age: fmtDur(Math.max(0, (Date.now() + clockSkew - s.last_seen_ms) / 1000))})}` : '') : t('stream.waiting');
  const warn = (s.message ? `<span class="crit">${esc(t('stream.unsaved', {m: s.message}))}</span>` : '')
-  + (s.blocked ? `<span class="crit">${esc(t('stream.blocked'))}</span>` : '');
+  + (s.blocked ? `<span class="crit">${esc(t('stream.blocked'))}</span>` : '')
+  + (s.silent ? `<span class="crit">${esc(streamSilent(s))}</span>` : '');
  return `<p class="stream-policy" role="status">${esc(text)}${warn}</p>`;
 }
 views.sources = async el => {
@@ -717,7 +728,7 @@ views.cleanup = async (el) => {
     <p>${esc(t('cl.all'))}</p><button class="btn danger" data-cl-all>${esc(t('cl.run'))}</button>
     <div id="clMsg" style="margin-top:10px;font-size:13px"></div>`)}
     ${d.stream?.enforced ? panel('c12', t('cl.lock_title'), t('cl.lock_sub'), (d.stream.configured
-      ? `<p>${esc(t('cl.lock_now', {a: d.stream.source_address || d.stream.agent}))}</p><button class="btn" data-cl-lock>${esc(t('cl.lock_run'))}</button>`
+      ? `<p>${esc(t('cl.lock_now', {a: d.stream.source_address || d.stream.agent}))}</p>${d.stream.silent ? `<p class="crit" role="alert">${esc(streamSilent(d.stream))}</p>` : ''}<button class="btn" data-cl-lock>${esc(t('cl.lock_run'))}</button>`
       : `<p>${esc(t('cl.lock_none'))}</p>`) + '<div id="clLockMsg" style="margin-top:10px;font-size:13px"></div>') : ''}
     ${panel('c12', t('cl.dev_title'), t('cl.dev_sub'), (d.exporters || []).length ? `<div class="tablewrap"><table><tr><th>${esc(t('ov.device'))}</th><th class="num">${esc(t('col.flows'))}</th><th class="num">${esc(t('col.traffic'))}</th><th>${esc(t('col.last'))}</th><th><span class="vh">${esc(t('cl.dev_run'))}</span></th></tr>${d.exporters.map(x => `<tr><td>${esc(x.exporter_address || x.exporter)}</td><td class="num">${nf(x.rows)}</td><td class="num">${fmtBytes(x.wire)}</td><td>${esc(new Intl.DateTimeFormat(LANG, {dateStyle: 'medium', timeStyle: 'short'}).format(new Date(x.last)))}</td><td><button class="btn danger" data-cl-dev="${esc(x.exporter_address || x.exporter)}">${esc(t('cl.dev_run'))}</button></td></tr>`).join('')}</table></div>` : `<div class="empty">${esc(t('cl.dev_none'))}</div>`)}
     <div id="clDevMsg" style="margin-top:10px;font-size:13px"></div></div>`;

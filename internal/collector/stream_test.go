@@ -102,7 +102,7 @@ func TestDeviceSurvivesRestartUntilReleased(t *testing.T) {
 	now := time.Now()
 	c, _ := start()
 	c.Handle(streamPacket("192.0.2.1", 0, 1), netip.MustParseAddr("::ffff:192.0.2.1").Unmap(), now)
-	if b, err := os.ReadFile(filepath.Join(dir, LockFile)); err != nil || strings.TrimSpace(string(b)) != devA.String() {
+	if b, err := os.ReadFile(filepath.Join(dir, LockFile)); err != nil || strings.SplitN(string(b), "\n", 2)[0] != devA.String() {
 		t.Fatalf("not kept: %q %v", b, err)
 	}
 	c, sink := start() // restart
@@ -241,5 +241,86 @@ func TestStatusSaysTheDeviceIsBlocked(t *testing.T) {
 	b.Remove(devA)
 	if c.StreamStatus().Blocked {
 		t.Fatal("still blocked after removal")
+	}
+}
+
+// A bound device that goes silent while another device is turned away
+// is warned about, with the silence length and the turned-away count;
+// an active device, and a silent one nobody is trying to replace, are
+// not. The place is never freed on its own.
+func TestSilentDeviceWarns(t *testing.T) {
+	c := New(&countSink{})
+	c.LockFirst("")
+	now := time.Now()
+	c.Handle(streamPacket("192.0.2.1", 0, 1), devA, now)
+	if st := c.StreamStatus(); st.Silent || st.LastSeenMs == 0 {
+		t.Fatalf("active device: %+v", st)
+	}
+	// another device tries, but the bound one was just heard: no warning
+	c.Handle(streamPacket("198.51.100.2", 0, 1), devB, now)
+	if st := c.StreamStatus(); st.Silent || st.RejectedSinceSilence != 1 {
+		t.Fatalf("just heard: %+v", st)
+	}
+	// the bound device sends again, then goes silent for two hours
+	// while the other keeps trying
+	c.Handle(streamPacket("192.0.2.1", 0, 2), devA, now)
+	c.mu.Lock()
+	c.lockedSeen = now.Add(-2 * time.Hour)
+	c.mu.Unlock()
+	for i := 0; i < 3; i++ {
+		c.Handle(streamPacket("198.51.100.2", 0, uint32(2+i)), devB, now)
+	}
+	st := c.StreamStatus()
+	if !st.Silent || st.RejectedSinceSilence != 3 || st.SilentSeconds < 2*3600 || st.Agent != devA.String() {
+		t.Fatalf("silent device: %+v", st)
+	}
+	// the bound device returning clears the warning and the count
+	c.Handle(streamPacket("192.0.2.1", 0, 3), devA, time.Now())
+	if st := c.StreamStatus(); st.Silent || st.RejectedSinceSilence != 0 {
+		t.Fatalf("device back: %+v", st)
+	}
+}
+
+// Silence with nobody turned away is not warned about: a quiet router
+// is not a replaced one.
+func TestQuietDeviceDoesNotWarn(t *testing.T) {
+	c := New(&countSink{})
+	c.LockFirst("")
+	now := time.Now()
+	c.Handle(streamPacket("192.0.2.1", 0, 1), devA, now.Add(-3*time.Hour))
+	if st := c.StreamStatus(); st.Silent || st.SilentSeconds < 3*3600 {
+		t.Fatalf("quiet device: %+v", st)
+	}
+}
+
+// The silence and the rejected count survive a restart, so replacing
+// the router and restarting the service does not reset the warning.
+func TestSilenceSurvivesRestart(t *testing.T) {
+	dir := t.TempDir()
+	now := time.Now()
+	c := New(&countSink{})
+	if err := c.LockFirst(dir); err != nil {
+		t.Fatal(err)
+	}
+	c.Handle(streamPacket("192.0.2.1", 0, 1), devA, now.Add(-2*time.Hour))
+	for i := 0; i < 5; i++ {
+		c.Handle(streamPacket("198.51.100.2", 0, uint32(1+i)), devB, now)
+	}
+	c.Tick(now) // persists the silence state
+	c2 := New(&countSink{})
+	if err := c2.LockFirst(dir); err != nil {
+		t.Fatal(err)
+	}
+	st := c2.StreamStatus()
+	if !st.Silent || st.Rejected != 5 || st.RejectedSinceSilence != 5 || st.Agent != devA.String() {
+		t.Fatalf("after restart: %+v", st)
+	}
+	// releasing clears the warning state for the next device
+	if _, err := c2.Release(); err != nil {
+		t.Fatal(err)
+	}
+	c2.Handle(streamPacket("198.51.100.2", 0, 9), devB, time.Now())
+	if st := c2.StreamStatus(); st.Silent || st.Agent != devB.String() {
+		t.Fatalf("next device: %+v", st)
 	}
 }

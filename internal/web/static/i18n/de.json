@@ -4,6 +4,8 @@
   "stream.waiting": "Die erste UDP-Quelle, die sFlow sendet, ist die einzige, die angenommen wird.",
   "stream.unsaved": "Die angenommene UDP-Quelladresse konnte für den nächsten Start nicht gespeichert werden: {m}",
   "stream.blocked": "Die angenommene UDP-Quelladresse steht auf der Sperrliste, daher kommt nichts von ihr an. Dienst stoppen, diese Quelladresse aus blocked.txt im Datenverzeichnis entfernen und den Dienst wieder starten.",
+  "stream.silent": "Das gebundene Gerät {a} ist seit {age} stumm. {n} Datagramme von anderen Geräten wurden abgelehnt. Wurde das Gerät ersetzt, geben Sie seinen Platz frei, damit das nächste Gerät ihn übernehmen kann.",
+  "stream.last_seen": "zuletzt gehört vor {age}",
   "lang.name": "Deutsch",
   "nav.overview": "Übersicht",
   "nav.topn": "TOP",

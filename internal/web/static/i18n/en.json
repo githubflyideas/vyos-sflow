@@ -4,6 +4,8 @@
   "stream.waiting": "The first UDP source to send sFlow will be the only one accepted.",
   "stream.unsaved": "Could not save the accepted UDP source for the next start: {m}",
   "stream.blocked": "The accepted UDP source is on the blocklist, so nothing is received from it. Stop the service, remove that source address from blocked.txt in the data directory, and start it again.",
+  "stream.silent": "The accepted UDP source {a} has been silent for {age}. {n} datagrams from other UDP sources were rejected. If the device was replaced, free its place so the next device can take it.",
+  "stream.last_seen": "last heard {age} ago",
   "lang.name": "English",
   "nav.overview": "Overview",
   "nav.topn": "TOP",

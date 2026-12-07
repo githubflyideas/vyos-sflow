@@ -4,6 +4,8 @@
   "stream.waiting": "A primeira fonte UDP a enviar sFlow será a única aceita.",
   "stream.unsaved": "Não foi possível guardar o endereço UDP de origem aceito para o próximo início: {m}",
   "stream.blocked": "O endereço UDP de origem aceito está na lista de bloqueio, por isso nada é recebido dele. Pare o serviço, remova esse endereço de origem de blocked.txt no diretório de dados e inicie-o novamente.",
+  "stream.silent": "O dispositivo vinculado {a} está em silêncio há {age}. {n} datagramas de outros dispositivos foram rejeitados. Se o dispositivo foi substituído, libere o lugar dele para o próximo assumir.",
+  "stream.last_seen": "última vez há {age}",
   "lang.name": "Português",
   "nav.overview": "Visão geral",
   "nav.topn": "TOP",

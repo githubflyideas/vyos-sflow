@@ -11,6 +11,9 @@ func TestStreamDiagnosticAndQueryWiring(t *testing.T) {
 		"cleanup.go": {`validateCleanupRequest(r)`, `s.Pipe.Purge(time.Time{})`, `"estimate": all`},
 
 		"handlers.go": {`"stream": s.Col.StreamStatus()`, `"history_days": s.Store.SummaryDays()`},
+
+		// freeing the bound device's place stays administrator-only
+		"server.go": {`adminAPI("POST /api/cleanup/device", s.postReleaseDevice)`},
 	} {
 		b, err := os.ReadFile(file)
 		if err != nil {

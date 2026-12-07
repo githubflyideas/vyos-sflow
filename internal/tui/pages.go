@@ -6,12 +6,15 @@ import (
 )
 
 type streamStatus struct {
-	Enforced      bool   `json:"enforced"`
-	Configured    bool   `json:"configured"`
-	Agent         string `json:"agent"` // legacy name for SourceAddress
-	SourceAddress string `json:"source_address"`
-	Rejected      uint64 `json:"rejected_streams"`
-	Blocked       bool   `json:"blocked"`
+	Enforced             bool   `json:"enforced"`
+	Configured           bool   `json:"configured"`
+	Agent                string `json:"agent"` // legacy name for SourceAddress
+	SourceAddress        string `json:"source_address"`
+	Rejected             uint64 `json:"rejected_streams"`
+	Blocked              bool   `json:"blocked"`
+	Silent               bool   `json:"silent"`
+	SilentSeconds        int64  `json:"silent_seconds"`
+	RejectedSinceSilence uint64 `json:"rejected_since_silence"`
 }
 
 // sourceAddress is the accepted UDP source address.
@@ -20,6 +23,18 @@ func (s streamStatus) sourceAddress() string {
 		return s.SourceAddress
 	}
 	return s.Agent
+}
+
+// fmtAge is a silence length for the terminal: "3d 2h", "5h", "12m".
+func fmtAge(sec int64) string {
+	switch {
+	case sec >= 86400:
+		return fmt.Sprintf("%dd %dh", sec/86400, sec%86400/3600)
+	case sec >= 3600:
+		return fmt.Sprintf("%dh", sec/3600)
+	default:
+		return fmt.Sprintf("%dm", max(sec/60, 1))
+	}
 }
 
 type topRow struct {
@@ -209,6 +224,9 @@ func (a *app) load(v view) page {
 		}
 		if d.Stream.Blocked {
 			p.top = append(p.top, txt(a.t("stream.blocked")))
+		}
+		if d.Stream.Silent {
+			p.top = append(p.top, styled(red, a.t("stream.silent", "a", d.Stream.sourceAddress(), "age", fmtAge(d.Stream.SilentSeconds), "n", fmt.Sprint(d.Stream.RejectedSinceSilence))))
 		}
 		if st.WriteErrors > 0 {
 			p.top = append(p.top, styled(red, fmt.Sprintf("%d: %s", st.WriteErrors, st.LastError)))
