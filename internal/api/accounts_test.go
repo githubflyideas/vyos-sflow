@@ -50,8 +50,8 @@ func TestAccounts(t *testing.T) {
 	if w, _ := call("GET", "/api/overview", "", ck); w.Code != 403 {
 		t.Fatalf("overview before change: %d", w.Code)
 	}
-	if w, _ := call("POST", "/api/password", `{"old":"`+auth.DefaultPassword+`","new":"short"}`, ck); w.Code != 400 {
-		t.Fatalf("short password: %d", w.Code)
+	if w, _ := call("POST", "/api/password", `{"old":"`+auth.DefaultPassword+`","new":"short"}`, ck); w.Code != 400 || !strings.Contains(w.Body.String(), `"error":"too_short"`) || !strings.Contains(w.Body.String(), "at least 12 characters") {
+		t.Fatalf("short password: %d %s", w.Code, w.Body)
 	}
 	if w, _ := call("POST", "/api/password", `{"old":"`+auth.DefaultPassword+`","new":"s3cret-password-1"}`, ck); w.Code != 200 {
 		t.Fatalf("change: %d %s", w.Code, w.Body)

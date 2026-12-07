@@ -85,7 +85,7 @@ test('unenforced receiver never demands identity even with unconfigured metadata
 test('the one sFlow device is shown, and before it the wait for the first', async () => {
  for (const configured of [false,true]) {
   // Synthetic payload mirrors collector.StreamStatus in status/sources.
-  const stream = {enforced:true,configured,agent:configured?'2001:db8::1':'',rejected_streams:19};
+  const stream = {enforced:true,configured,agent:configured?'192.0.2.99':'',source_address:configured?'2001:db8::1':'',rejected_streams:19};
   const h = harness(()=>({stream,sources:[]}));
   await h.testing.loadStatus();
   const el = h.element(); await h.testing.views.sources(el);
@@ -93,7 +93,7 @@ test('the one sFlow device is shown, and before it the wait for the first', asyn
   assert.doesNotMatch(el.innerHTML,/stream-policy/);
   for (const html of [h.elements.get('#self').innerHTML]) {
    assert.match(html,/stream-policy/);
-   if(configured) {assert.match(html,/19/); assert.match(html,/2001:db8::1/);}
+   if(configured) {assert.match(html,/19/); assert.match(html,/Accepted UDP source: 2001:db8::1/); assert.doesNotMatch(html,/192\.0\.2\.99/);}
    else {assert.doesNotMatch(html,/2001:db8::1/);}
    assert.doesNotMatch(html,/No samples are accepted|Configure -agent|sub-agent/);
   }
@@ -101,11 +101,11 @@ test('the one sFlow device is shown, and before it the wait for the first', asyn
 });
 
 test('administrator frees the sFlow device after one confirmation', async () => {
- const stream = {enforced:true,configured:true,agent:'127.0.0.1',rejected_streams:3};
+ const stream = {enforced:true,configured:true,agent:'192.0.2.99',source_address:'127.0.0.1',rejected_streams:3};
  const h = harness(()=>({disk_bytes:0,oldest:'',exporters:[],stream})), el = h.element(), button = h.element();
  h.testing.setAdmin(); el.querySelector=sel=>sel==='[data-cl-lock]'?button:h.element();
  await h.testing.views.cleanup(el);
- assert.match(el.innerHTML,/data-cl-lock/); assert.match(el.innerHTML,/127\.0\.0\.1/);
+ assert.match(el.innerHTML,/data-cl-lock/); assert.match(el.innerHTML,/Accepted UDP source: 127\.0\.0\.1/); assert.doesNotMatch(el.innerHTML,/192\.0\.2\.99/);
  const before=h.requests.length;
  h.context.confirm=()=>false;
  await button.onclick(); assert.equal(h.requests.length,before);
@@ -118,7 +118,7 @@ test('administrator frees the sFlow device after one confirmation', async () => 
  const h2 = harness(()=>({disk_bytes:0,oldest:'',exporters:[],stream:{enforced:true,configured:false,rejected_streams:0}})), el2 = h2.element();
  h2.testing.setAdmin(); el2.querySelector=sel=>sel==='[data-cl-lock]'?null:h2.element();
  await h2.testing.views.cleanup(el2);
- assert.doesNotMatch(el2.innerHTML,/data-cl-lock/); assert.match(el2.innerHTML,/first one that sends/);
+ assert.doesNotMatch(el2.innerHTML,/data-cl-lock/); assert.match(el2.innerHTML,/first UDP source to send sFlow/);
 });
 
 test('administrator cleanup has only clear-all and requires two confirmations', async () => {

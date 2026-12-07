@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- The too-short-password error now states the 12-character minimum.
+- In the terminal view, opening Trends in the browser now opens the Overview chart explicitly instead of asking for a web page that does not exist.
+- The dark-theme logo is now actually dark. Logos are cached for a day and revalidated with an ETag instead of being checked on every visit.
+- The manual's counting description now matches the program: the declared sampling rate is used, sequence gaps do not compensate traffic, only agent-reported drops raise the multiplier, a rate of 0 is dropped, and the frame-length limit is 524,288 bytes.
+- The API description now gives real response schemas for status, TOP, records, sources and cleanup; documents that records are truncated to the latest 24 hours; states administrator requirements in `x-admin-required`; and documents the retained manual-image route as answering 404 because no manual images are shipped.
+- The accepted UDP source address and the agent/exporter address in the sFlow header are now labelled distinctly in the web and terminal views and in the API (`stream.source_address`, `sources[].agent_address`, `exporters[].exporter_address`; the old field names remain). Deleting stored exporter data does not change the accepted UDP source.
+- Empty API collections now answer `[]` instead of `null`.
+
 ## 1.5.7
 
 - The Sources page no longer stalls the collector when many agents are listed: the sampling states are grouped in one pass instead of being scanned again for every agent (10,000 agents with 65,536 states took about 9 seconds with the lock held; it is now instant). The page and the status asked for it every few seconds.

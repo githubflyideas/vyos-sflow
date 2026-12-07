@@ -51,7 +51,7 @@ func TestPurgeExporter(t *testing.T) {
 		}
 	}
 	exps, _ := st.StoredExporters()
-	if len(exps) != 1 || exps[0].Exporter != good.String() {
+	if len(exps) != 1 || exps[0].Exporter != good.String() || exps[0].ExporterAddress != good.String() {
 		t.Fatalf("stored exporters %+v", exps)
 	}
 }

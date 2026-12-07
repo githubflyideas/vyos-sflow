@@ -368,7 +368,7 @@ func (f *FileChecker) Fixed() bool { return f.fixed != nil }
 // Users lists the users in the password file, in file order.
 func (f *FileChecker) Users() []string {
 	if f.fixed != nil {
-		var out []string
+		out := []string{}
 		for u := range f.fixed {
 			out = append(out, u)
 		}
@@ -376,7 +376,7 @@ func (f *FileChecker) Users() []string {
 		return out
 	}
 	es, _ := Load(f.dir)
-	var out []string
+	out := []string{}
 	for _, e := range es {
 		out = append(out, e.User)
 	}

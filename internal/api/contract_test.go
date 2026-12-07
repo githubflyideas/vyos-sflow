@@ -285,4 +285,68 @@ func TestOpenAPIMatchesTheRoutes(t *testing.T) {
 	if strings.Join(codes, ",") != strings.Join(enum, ",") {
 		t.Errorf("error codes documented %v, in the code table %v", enum, codes)
 	}
+
+	var raw map[string]any
+	if err := json.Unmarshal(b, &raw); err != nil {
+		t.Fatal(err)
+	}
+	paths := raw["paths"].(map[string]any)
+	op := func(path, method string) map[string]any {
+		return paths[path].(map[string]any)[method].(map[string]any)
+	}
+	// The key read answers have real schemas, not a bare object.
+	for path, ref := range map[string]string{
+		"/status": "#/components/schemas/Status", "/topn": "#/components/schemas/TopN",
+		"/records": "#/components/schemas/Records", "/sources": "#/components/schemas/Sources",
+	} {
+		resp := op(path, "get")["responses"].(map[string]any)["200"].(map[string]any)
+		schema := resp["content"].(map[string]any)["application/json"].(map[string]any)["schema"].(map[string]any)
+		if schema["$ref"] != ref {
+			t.Errorf("%s schema %v, want %s", path, schema, ref)
+		}
+	}
+	schemas := raw["components"].(map[string]any)["schemas"].(map[string]any)
+	for name, fields := range map[string][]string{
+		"Status": {"stream", "listen", "addrs"}, "TopN": {"dim", "rows"},
+		"Records": {"rows", "from", "to"}, "Sources": {"sources", "ifaces", "stale", "blocked"},
+	} {
+		props := schemas[name].(map[string]any)["properties"].(map[string]any)
+		for _, f := range fields {
+			if props[f] == nil {
+				t.Errorf("%s schema lacks %s", name, f)
+			}
+		}
+	}
+	// No manual image is shipped, so the retained route documents 404,
+	// never a 200 it cannot answer.
+	mi := op("/manual/images/{name}", "get")["responses"].(map[string]any)
+	if mi["200"] != nil || mi["404"] == nil {
+		t.Errorf("manual image responses %v", mi)
+	}
+	// Records say that longer ranges are truncated to 24 hours.
+	foundRange := false
+	for _, v := range op("/records", "get")["parameters"].([]any) {
+		param := v.(map[string]any)
+		if param["name"] == "range" {
+			foundRange = strings.Contains(param["description"].(string), "truncated to 24h")
+		}
+	}
+	if !foundRange {
+		t.Error("records range does not document the 24-hour truncation")
+	}
+	// Administrator requirements are machine-readable and accurate:
+	// reading cleanup is not administrator-only, deleting is.
+	for _, c := range []struct {
+		path, method string
+		admin        bool
+	}{
+		{"/cleanup", "get", false}, {"/cleanup", "post", true},
+		{"/cleanup/exporter", "post", true}, {"/cleanup/device", "post", true},
+		{"/users", "get", true}, {"/users", "post", true}, {"/users", "delete", true},
+		{"/status", "get", false},
+	} {
+		if got := op(c.path, c.method)["x-admin-required"]; got != c.admin {
+			t.Errorf("%s %s x-admin-required %v, want %v", c.method, c.path, got, c.admin)
+		}
+	}
 }

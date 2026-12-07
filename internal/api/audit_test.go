@@ -136,7 +136,7 @@ func TestAuditTrailOfDeviceDeletion(t *testing.T) {
 	if w.Code != 200 {
 		t.Fatalf("delete: %d %s", w.Code, w.Body)
 	}
-	if want := `audit: device flow records deleted exporter="192.0.2.44" records="`; !strings.Contains(logged.String(), want) ||
+	if want := `audit: exporter flow records deleted exporter="192.0.2.44" records="`; !strings.Contains(logged.String(), want) ||
 		!strings.Contains(logged.String(), `by="admin" ip=192.0.2.1`) {
 		t.Errorf("missing %q in\n%s", want, logged)
 	}

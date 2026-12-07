@@ -18,7 +18,7 @@ type ListenInfo struct {
 func LocalIPs() []string {
 	ifs, err := net.Interfaces()
 	if err != nil {
-		return nil
+		return []string{}
 	}
 	var out []net.IP
 	for _, i := range ifs {

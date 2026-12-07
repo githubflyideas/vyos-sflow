@@ -213,8 +213,8 @@ func (s *Server) sampleSources(now time.Time) {
 func (s *Server) sources(w http.ResponseWriter, r *http.Request) {
 	now := time.Now()
 	s.mu.Lock()
-	var out []sourceOut
-	var stale []map[string]any
+	out := []sourceOut{}
+	stale := []map[string]any{}
 	srcs := s.Col.Sources()
 	agrees := countersAgree(s.Col.IfaceChecks(now))
 	active := map[string]bool{}
@@ -224,7 +224,7 @@ func (s *Server) sources(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	for _, si := range srcs {
-		o := sourceOut{SourceInfo: si, Status: "ok"}
+		o := sourceOut{SourceInfo: si, Status: "ok", Issues: []string{}}
 		o.RecPS = srcRate.ps[srcKey(si)]
 		issue := func(level, code string) {
 			o.Issues = append(o.Issues, code)
@@ -269,12 +269,13 @@ func (s *Server) sources(w http.ResponseWriter, r *http.Request) {
 		out = append(out, o)
 	}
 	s.mu.Unlock()
-	var ls []map[string]any
+	ls := []map[string]any{}
 	for _, l := range s.Col.Listeners {
 		ls = append(ls, map[string]any{"addr": l.Addr, "proto": l.Proto, "packets": l.Packets.Load(),
 			"undecoded": l.Undecoded.Load(), "dropped": l.Dropped.Load(), "panics": l.Panics.Load(), "rcvbuf": l.RcvBuf})
 	}
-	res := map[string]any{"sources": out, "listeners": ls, "stale": stale, "stream": s.Col.StreamStatus(), "ifaces": s.Col.IfaceChecks(now)}
+	blocked := []collector.Block{}
+	res := map[string]any{"sources": out, "listeners": ls, "stale": stale, "stream": s.Col.StreamStatus(), "ifaces": s.Col.IfaceChecks(now), "blocked": blocked}
 	if s.Col != nil && s.Col.Block != nil {
 		bl := s.Col.Block.List()
 		res["blocked"] = bl
@@ -319,6 +320,10 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 		guardMs = guardCut.UnixMilli()
 	}
 	warn := 0
+	listen := s.Listen
+	if listen == nil {
+		listen = []ListenInfo{}
+	}
 	srcs := s.Col.Sources()
 	for _, si := range srcs {
 		if si.SamplingState == "waiting" || si.LostPct >= 1 || time.Since(si.LastSeen) > 2*time.Minute {
@@ -333,7 +338,7 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 		"hot_rows": u.HotRows, "segments": u.Segments, "segment_rows": u.SegmentRows,
 		"dns_upstream": s.DNS.Upstream(), "dns_queries": s.DNS.Queries,
 		"waiting": s.waitingOn(), "source_warnings": warn, "skewed": s.Col.Skewed.Load(), "go": runtime.Version(),
-		"sources": len(srcs), "listen": s.Listen, "addrs": LocalIPs(), "stream": s.Col.StreamStatus(),
+		"sources": len(srcs), "listen": listen, "addrs": LocalIPs(), "stream": s.Col.StreamStatus(),
 	})
 }
 

@@ -57,8 +57,13 @@ func TestFirstDeviceIsTheOnlyOne(t *testing.T) {
 		t.Fatal("the device is refused after another one tried")
 	}
 	st := c.StreamStatus()
-	if !st.Enforced || !st.Configured || st.Agent != devA.String() || st.Rejected != 3 {
+	if !st.Enforced || !st.Configured || st.Agent != devA.String() || st.SourceAddress != devA.String() || st.Rejected != 3 {
 		t.Fatalf("status %+v", st)
+	}
+	// The accepted identity is the UDP source; the source list names the
+	// different agent address carried in the sFlow header.
+	if srcs := c.Sources(); len(srcs) != 1 || srcs[0].Exporter != "10.9.9.9" || srcs[0].AgentAddress != "10.9.9.9" {
+		t.Fatalf("sources %+v", srcs)
 	}
 }
 

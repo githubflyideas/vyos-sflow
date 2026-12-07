@@ -613,7 +613,7 @@ views.overview = async el => {
  const total = d.totals || {}, devs = src.sources || [], ifs = (src.ifaces || []).slice().sort((a, b) => (b.speed ? (b.dev_in_bps + b.dev_out_bps) / b.speed : 0) - (a.speed ? (a.dev_in_bps + a.dev_out_bps) / a.speed : 0));
  const title = state.od ? t(state.od === 'in' ? 'ov.bw_in' : 'ov.bw_out') : t('ov.bw_title');
  const dv = devs[0];
- const devInfo = dv ? `<div class="dev"><span>${t('col.device')}</span><b>${esc(dv.exporter)}${devs.length > 1 ? ` <span class="muted">+${devs.length - 1}</span>` : ''}</b>
+ const devInfo = dv ? `<div class="dev"><span>${t('col.device')}</span><b>${esc(dv.agent_address || dv.exporter)}${devs.length > 1 ? ` <span class="muted">+${devs.length - 1}</span>` : ''}</b>
   <span>${t('col.proto')}</span><span>${esc(dv.proto)}</span>
   <span>${t('col.sampling')}</span><span>${esc(dv.sampling || '—')}</span>
   <span>${t('col.status')}</span><span class="st ${dv.status === 'ok' ? 'ok' : dv.status === 'bad' ? 'bad' : 'warn'}">● ${esc(t('st.' + dv.status))}</span>
@@ -623,7 +623,7 @@ views.overview = async el => {
  ${state.od ? `<p class="muted" id="directionScope">${esc(t('ov.direction_scope'))} · <span id="directionIface">${d.dir_iface ? esc(ifaceList(d.dir_iface)) : esc(t('ov.direction_empty'))}</span></p>` : ''}
  <div class="chart" id="chStack"></div></div>
  ${panel('c12', t('ov.ifaces'), esc(t('ov.ifaces_sub')), ifs.length ? `<div class="tablewrap"><table><thead><tr><th>${t('ic.iface')}</th><th>${t('ov.speed')}</th><th>${t('ov.util_in')}</th><th>${t('ov.util_out')}</th><th class="num">${t('if.in')}</th><th class="num">${t('if.out')}</th><th>${t('col.status')}</th></tr></thead><tbody>
-  ${ifs.map(r => { const [k, txt] = icState(r); return `<tr><td class="nw"><span class="dot ${k}"></span>${esc(r.exporter)} / ${r.ifindex}</td><td>${r.speed ? fmtBps(r.speed) : '—'}</td><td class="nw">${utilBar(r.dev_in_bps, r.speed)}</td><td class="nw">${utilBar(r.dev_out_bps, r.speed)}</td><td class="num">${fmtBps(r.dev_in_bps)}</td><td class="num">${fmtBps(r.dev_out_bps)}</td><td>${esc(txt)}</td></tr>`; }).join('')}</tbody></table></div>` : `<div class="empty">${esc(t('ic.none'))}</div>`)}
+  ${ifs.map(r => { const [k, txt] = icState(r); return `<tr><td class="nw"><span class="dot ${k}"></span>${esc(r.agent_address || r.exporter)} / ${r.ifindex}</td><td>${r.speed ? fmtBps(r.speed) : '—'}</td><td class="nw">${utilBar(r.dev_in_bps, r.speed)}</td><td class="nw">${utilBar(r.dev_out_bps, r.speed)}</td><td class="num">${fmtBps(r.dev_in_bps)}</td><td class="num">${fmtBps(r.dev_out_bps)}</td><td>${esc(txt)}</td></tr>`; }).join('')}</tbody></table></div>` : `<div class="empty">${esc(t('ic.none'))}</div>`)}
  ${panel('c12', t('self.title'), '', '<div class="self" id="self"></div>')}
  ${panel('c12 devpanel', t('ov.device'), '', `<div class="devbody">${devInfo}<div class="devnum"><div><div class="lab">${t('kpi.now')}</div><b>${fmtBps(d.now_bps)}</b></div><div><div class="lab">${t('kpi.total', {r: rangeLabel()})}</div><b>${fmtBytes(total.wire)}</b></div><div><div class="lab">${t('col.flows')}</div><b>${nf(total.flows || 0)}</b></div></div></div>
   <p class="muted" style="font-size:12px"><span id="kpiScope">${esc(t('ov.kpi_scope'))}</span> · ${t('col.pkts')} ${nf(total.pkts || 0)}</p>`)}</div>`;
@@ -678,7 +678,7 @@ views.records = async el => {
 // the one device sFlow is taken from: the first that sent (or none yet)
 function streamHint(s) {
  if (!s?.enforced) return '';
- const text = s.configured ? `${t('stream.identity', {a: s.agent})} · ${t('stream.rejected', {n: nf(s.rejected_streams || 0)})}` : t('stream.waiting');
+ const text = s.configured ? `${t('stream.identity', {a: s.source_address || s.agent})} · ${t('stream.rejected', {n: nf(s.rejected_streams || 0)})}` : t('stream.waiting');
  const warn = (s.message ? `<span class="crit">${esc(t('stream.unsaved', {m: s.message}))}</span>` : '')
   + (s.blocked ? `<span class="crit">${esc(t('stream.blocked'))}</span>` : '');
  return `<p class="stream-policy" role="status">${esc(text)}${warn}</p>`;
@@ -687,7 +687,7 @@ views.sources = async el => {
  const d = await api('sources'), rows = d.sources || [];
  el.innerHTML = `<div class="grid">${panel('c12', t('self.title'), '', '<div class="self" id="self"></div>')}
  ${panel('c12', t('src.title'), t('src.sub'), `<div class="tablewrap"><table><tr><th>${t('col.device')}</th><th>${t('col.proto')}</th><th>${t('col.rate')}</th><th>${t('col.sampling')}</th><th>${t('col.lost')}</th><th>${t('col.status')}</th></tr>
- ${rows.map(s => `<tr><td>${esc(s.exporter)}</td><td>${esc(s.proto)}</td><td>${nf(s.rec_per_sec || 0,1)}</td><td>${esc(s.sampling || s.sampling_state || '—')}${s.effective ? ' (1:' + nf(s.effective) + ')' : ''}</td><td>${nf(s.lost_pct || 0,2)}%</td><td>${esc(t('st.' + s.status))}${(s.issues || []).map(k => `<div class="issue">${esc(t('issue.' + k,{a:s.exporter,n:nf(s.pending||0),p:nf((k === 'agent_drops' ? s.drop_pct : k === 'loss' ? (s.transit_pct ?? s.lost_pct) : s.lost_pct) || 0,1)+'%',s:Math.round(Math.abs(s.clock_skew_ns||0)/1e9)+' s'}))}</div>`).join('')}</td></tr>`).join('') || `<tr><td colspan="6" class="empty">${emptyText()}</td></tr>`}</table></div>
+ ${rows.map(s => `<tr><td>${esc(s.agent_address || s.exporter)}</td><td>${esc(s.proto)}</td><td>${nf(s.rec_per_sec || 0,1)}</td><td>${esc(s.sampling || s.sampling_state || '—')}${s.effective ? ' (1:' + nf(s.effective) + ')' : ''}</td><td>${nf(s.lost_pct || 0,2)}%</td><td>${esc(t('st.' + s.status))}${(s.issues || []).map(k => `<div class="issue">${esc(t('issue.' + k,{a:s.agent_address || s.exporter,n:nf(s.pending||0),p:nf((k === 'agent_drops' ? s.drop_pct : k === 'loss' ? (s.transit_pct ?? s.lost_pct) : s.lost_pct) || 0,1)+'%',s:Math.round(Math.abs(s.clock_skew_ns||0)/1e9)+' s'}))}</div>`).join('')}</td></tr>`).join('') || `<tr><td colspan="6" class="empty">${emptyText()}</td></tr>`}</table></div>
  <p>${t('src.listeners')} ${(d.listeners || []).map(l => `<span class="tag">UDP ${esc(l.addr)} · ${esc(l.proto)} · ${nf(l.packets || 0)}</span>`).join(' ')}</p>`)}
  ${panel('c12', t('ic.title'), t('ic.sub'), ifaceCheck(d.ifaces || []))}</div>`;
  fillSelf();
@@ -700,7 +700,7 @@ const icPct = (est, dev) => {
   return `<td class="${off > 20 ? 'bad' : off > 8 ? 'warn' : 'good'}">${nf(p, 1)}%</td>`;
 };
 const ifaceCheck = rows => rows.length ? `<div class="tablewrap"><table class="ifcheck"><tr><th>${t('ic.iface')}</th><th>${t('ic.dev_in')}</th><th>${t('ic.est_in')}</th><th><span class="vh">%</span></th><th>${t('ic.dev_out')}</th><th>${t('ic.est_out')}</th><th><span class="vh">%</span></th></tr>
- ${rows.map(r => `<tr><td class="nw">${esc(r.exporter)} / ${r.ifindex}${r.speed ? ` <span class="muted">${fmtBps(r.speed)}</span>` : ''}</td><td>${fmtBps(r.dev_in_bps)}</td><td>${fmtBps(r.est_in_bps)}</td>${icPct(r.est_in_bps, r.dev_in_bps)}<td>${fmtBps(r.dev_out_bps)}</td><td>${fmtBps(r.est_out_bps)}</td>${icPct(r.est_out_bps, r.dev_out_bps)}</tr>`).join('')}</table></div>
+ ${rows.map(r => `<tr><td class="nw">${esc(r.agent_address || r.exporter)} / ${r.ifindex}${r.speed ? ` <span class="muted">${fmtBps(r.speed)}</span>` : ''}</td><td>${fmtBps(r.dev_in_bps)}</td><td>${fmtBps(r.est_in_bps)}</td>${icPct(r.est_in_bps, r.dev_in_bps)}<td>${fmtBps(r.dev_out_bps)}</td><td>${fmtBps(r.est_out_bps)}</td>${icPct(r.est_out_bps, r.dev_out_bps)}</tr>`).join('')}</table></div>
  <p class="muted" style="font-size:12.5px">${esc(t('ic.note', {m: nf(Math.round((rows[0].seconds || 0) / 60))}))}</p>` : `<div class="empty">${esc(t('ic.none'))}</div>`;
 views.cleanup = async (el) => {
   // Every control here deletes stored data, so there is nothing of this
@@ -713,13 +713,13 @@ views.cleanup = async (el) => {
     <p>${esc(t('cl.all'))}</p><button class="btn danger" data-cl-all>${esc(t('cl.run'))}</button>
     <div id="clMsg" style="margin-top:10px;font-size:13px"></div>`)}
     ${d.stream?.enforced ? panel('c12', t('cl.lock_title'), t('cl.lock_sub'), (d.stream.configured
-      ? `<p>${esc(t('cl.lock_now', {a: d.stream.agent}))}</p><button class="btn" data-cl-lock>${esc(t('cl.lock_run'))}</button>`
+      ? `<p>${esc(t('cl.lock_now', {a: d.stream.source_address || d.stream.agent}))}</p><button class="btn" data-cl-lock>${esc(t('cl.lock_run'))}</button>`
       : `<p>${esc(t('cl.lock_none'))}</p>`) + '<div id="clLockMsg" style="margin-top:10px;font-size:13px"></div>') : ''}
-    ${panel('c12', t('cl.dev_title'), t('cl.dev_sub'), (d.exporters || []).length ? `<div class="tablewrap"><table><tr><th>${esc(t('ov.device'))}</th><th class="num">${esc(t('col.flows'))}</th><th class="num">${esc(t('col.traffic'))}</th><th>${esc(t('col.last'))}</th><th><span class="vh">${esc(t('cl.dev_run'))}</span></th></tr>${d.exporters.map(x => `<tr><td>${esc(x.exporter)}</td><td class="num">${nf(x.rows)}</td><td class="num">${fmtBytes(x.wire)}</td><td>${esc(new Intl.DateTimeFormat(LANG, {dateStyle: 'medium', timeStyle: 'short'}).format(new Date(x.last)))}</td><td><button class="btn danger" data-cl-dev="${esc(x.exporter)}">${esc(t('cl.dev_run'))}</button></td></tr>`).join('')}</table></div>` : `<div class="empty">${esc(t('cl.dev_none'))}</div>`)}
+    ${panel('c12', t('cl.dev_title'), t('cl.dev_sub'), (d.exporters || []).length ? `<div class="tablewrap"><table><tr><th>${esc(t('ov.device'))}</th><th class="num">${esc(t('col.flows'))}</th><th class="num">${esc(t('col.traffic'))}</th><th>${esc(t('col.last'))}</th><th><span class="vh">${esc(t('cl.dev_run'))}</span></th></tr>${d.exporters.map(x => `<tr><td>${esc(x.exporter_address || x.exporter)}</td><td class="num">${nf(x.rows)}</td><td class="num">${fmtBytes(x.wire)}</td><td>${esc(new Intl.DateTimeFormat(LANG, {dateStyle: 'medium', timeStyle: 'short'}).format(new Date(x.last)))}</td><td><button class="btn danger" data-cl-dev="${esc(x.exporter_address || x.exporter)}">${esc(t('cl.dev_run'))}</button></td></tr>`).join('')}</table></div>` : `<div class="empty">${esc(t('cl.dev_none'))}</div>`)}
     <div id="clDevMsg" style="margin-top:10px;font-size:13px"></div></div>`;
   const lb = el.querySelector('[data-cl-lock]');
   if (lb) lb.onclick = async () => {
-    if (busy || !confirm(t('cl.lock_confirm', {a: d.stream.agent}))) return;
+    if (busy || !confirm(t('cl.lock_confirm', {a: d.stream.source_address || d.stream.agent}))) return;
     busy = true; lb.disabled = true;
     try {
       const res = await fetch('/api/cleanup/device', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({confirm: true})});

@@ -88,7 +88,7 @@ func (c *Collector) take(from netip.Addr) {
 	if err != nil {
 		os.Remove(tmp)
 		c.lockErr = err.Error()
-		log.Printf("collector: sFlow device %s accepted, but not kept for the next start: %v", from, err)
+		log.Printf("collector: UDP source %s accepted, but not kept for the next start: %v", from, err)
 		return
 	}
 	log.Printf("collector: sFlow is taken from %s only; datagrams from other addresses are dropped", from)
@@ -110,19 +110,23 @@ func (c *Collector) Release() (netip.Addr, error) {
 			return was, err
 		}
 	}
-	log.Printf("collector: %s is no longer the sFlow device; the next device to send takes its place", was)
+	log.Printf("collector: %s is no longer the accepted UDP source; the next UDP source to send takes its place", was)
 	return was, nil
 }
 
 // StreamStatus is the one-device rule as the status and sources pages
 // show it.
 type StreamStatus struct {
-	Enforced   bool   `json:"enforced"`   // the rule is on
-	Configured bool   `json:"configured"` // a device has taken the place
-	Agent      string `json:"agent"`      // its address
-	Rejected   uint64 `json:"rejected_streams"`
-	Message    string `json:"message,omitempty"` // the device could not be kept
-	Blocked    bool   `json:"blocked,omitempty"` // the device is on the blocklist: nothing arrives
+	Enforced   bool `json:"enforced"`   // the rule is on
+	Configured bool `json:"configured"` // a device has taken the place
+	// Agent is the accepted UDP source address. The name is kept for
+	// compatibility; SourceAddress says the same thing without implying
+	// it is the agent address inside the sFlow header.
+	Agent         string `json:"agent"`
+	SourceAddress string `json:"source_address"`
+	Rejected      uint64 `json:"rejected_streams"`
+	Message       string `json:"message,omitempty"` // the device could not be kept
+	Blocked       bool   `json:"blocked,omitempty"` // the device is on the blocklist: nothing arrives
 }
 
 func (c *Collector) StreamStatus() StreamStatus {
@@ -131,6 +135,7 @@ func (c *Collector) StreamStatus() StreamStatus {
 	s := StreamStatus{Enforced: c.lockOn, Configured: c.locked.IsValid(), Rejected: c.RejectedStreams.Load(), Message: c.lockErr}
 	if s.Configured {
 		s.Agent = c.locked.String()
+		s.SourceAddress = s.Agent
 		s.Blocked = c.Block != nil && c.Block.Blocked(c.locked)
 	}
 	return s
