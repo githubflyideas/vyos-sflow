@@ -419,7 +419,7 @@
   },
   "/overview": {
    "get": {
-    "summary": "Totals, the traffic chart and its peak for a period; with dir, the chart in or out through the busiest sampled interface.",
+    "summary": "Totals, the traffic chart and its peak for a period; with dir, the chart in or out through the busiest sampled interface. Chart buckets with no data recorded are null (a gap), not zero; partial is true when minutes of the period have no data, so the totals do not cover the whole period. now_bps is the average over the last five complete minutes.",
     "parameters": [
      {
       "name": "range",
@@ -531,7 +531,7 @@
   },
   "/topn": {
    "get": {
-    "summary": "Top hosts, clients, servers, services or protocols.",
+    "summary": "Top hosts, clients, servers, services or protocols; partial is true when minutes of the period have no data, so the ranking does not cover the whole period.",
     "parameters": [
      {
       "name": "range",
@@ -683,7 +683,7 @@
   },
   "/series": {
    "get": {
-    "summary": "A measure over time split by one dimension.",
+    "summary": "A measure over time split by one dimension; buckets with no data recorded are null (a gap), not zero, and partial marks a period with such minutes.",
     "parameters": [
      {
       "name": "range",

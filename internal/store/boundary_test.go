@@ -134,7 +134,9 @@ func TestHistoryQueriesNeverWidenIntoOlderBuckets(t *testing.T) {
 		total := 0.0
 		for _, values := range se.Values {
 			for i, v := range values {
-				total += v * bucketSecs(time.UnixMilli(se.Times[0]), i, time.Duration(se.Step)*time.Second, q.To, s.DataStart()) / 8
+				if v != nil {
+					total += *v * bucketSecs(time.UnixMilli(se.Times[0]), i, time.Duration(se.Step)*time.Second, q.To, s.DataStart()) / 8
+				}
 			}
 		}
 		if total < 99.99 || total > 100.01 {

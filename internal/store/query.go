@@ -313,10 +313,17 @@ func (s *Store) TopNBy(q Query, dim string, limit int, by string, asc ...bool) (
 }
 
 type Series struct {
-	Step   int64       `json:"step"` // seconds
-	Times  []int64     `json:"times"`
-	Names  []string    `json:"names"`
-	Values [][]float64 `json:"values"` // [series][time] bits (or packets) per second
+	Step  int64    `json:"step"` // seconds
+	Times []int64  `json:"times"`
+	Names []string `json:"names"`
+	// Values is [series][time] bits (or packets) per second. A bucket no
+	// minute of which has data recorded is null in every series: a gap in
+	// the chart, not traffic of zero. A bucket with data holds a number
+	// in every series, zero where that series had none.
+	Values [][]*float64 `json:"values"`
+	// Partial says the period is missing data (see partialData): totals
+	// and rankings over it do not cover the whole period.
+	Partial bool `json:"partial"`
 	// SeriesBy only: each series' total over the range (bytes or packets),
 	// and how many distinct values there were
 	Totals   []float64 `json:"totals,omitempty"`
@@ -499,16 +506,17 @@ func (s *Store) SeriesByApp(q Query, k int) (*Series, error) {
 	}
 	start := q.localTrunc(q.From, step)
 	n := bucketCount(start, q.To, step)
-	se := &Series{Step: int64(step.Seconds()), Names: names, Values: make([][]float64, len(names))}
+	se := &Series{Step: int64(step.Seconds()), Names: names}
 	se.SettledTo = unsettledMark(settled, q.To)
 	dataFrom := s.DataStart()
-	se.DataFrom = dataFromMark(start, dataFrom)
 	for i := 0; i < n; i++ {
 		se.Times = append(se.Times, start.Add(time.Duration(i)*step).UnixMilli())
 	}
-	for i := range se.Values {
-		se.Values[i] = make([]float64, n)
+	vals := make([][]float64, len(names))
+	for i := range vals {
+		vals[i] = make([]float64, n)
 	}
+	present := make([]bool, n)
 	for _, p := range pts {
 		ti := int(p.t.UTC().Sub(start) / step)
 		if ti < 0 || ti >= n {
@@ -518,7 +526,11 @@ func (s *Store) SeriesByApp(q Query, k int) (*Series, error) {
 		if !ok {
 			si = idx["__other__"]
 		}
-		se.Values[si][ti] += p.v * 8 / bucketSecs(start, ti, step, q.To, dataFrom)
+		vals[si][ti] += p.v * 8 / bucketSecs(start, ti, step, q.To, dataFrom)
+		present[ti] = true
+	}
+	if err := s.finishValues(se, q, start, step, rollup, vals, present); err != nil {
+		return nil, err
 	}
 	return se, nil
 }
@@ -530,13 +542,20 @@ func (s *Store) TotalSeries(q Query) (*Series, error) {
 	if err != nil {
 		return nil, err
 	}
-	tot := make([]float64, len(se.Times))
+	tot := make([]*float64, len(se.Times))
 	for _, v := range se.Values {
 		for i, x := range v {
-			tot[i] += x
+			if x == nil {
+				continue
+			}
+			if tot[i] == nil {
+				tot[i] = new(float64)
+			}
+			*tot[i] += *x
 		}
 	}
-	return &Series{Step: se.Step, Times: se.Times, Names: []string{"total"}, Values: [][]float64{tot}}, nil
+	return &Series{Step: se.Step, Times: se.Times, Names: []string{"total"}, Values: [][]*float64{tot},
+		SettledTo: se.SettledTo, DataFrom: se.DataFrom, Partial: se.Partial}, nil
 }
 
 // Totals are headline numbers for a range.

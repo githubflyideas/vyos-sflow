@@ -91,6 +91,9 @@ func (s *Server) overview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out["series"] = se
+	// the totals cover the same period as the chart: when minutes of it
+	// have no data, the numbers are partial and say so
+	out["partial"] = se.Partial
 	// Inbound and outbound are what came in and what went out through
 	// the interface sFlow samples on, the busiest one.
 	switch r.URL.Query().Get("dir") {
@@ -131,7 +134,9 @@ func (s *Server) overview(w http.ResponseWriter, r *http.Request) {
 	for i := range se.Times {
 		sum := 0.0
 		for _, v := range se.Values {
-			sum += v[i]
+			if v[i] != nil {
+				sum += *v[i]
+			}
 		}
 		if sum > peak {
 			peak, peakAt = sum, se.Times[i]
@@ -164,7 +169,12 @@ func (s *Server) topn(w http.ResponseWriter, r *http.Request) {
 		fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"dim": dim, "rows": rows})
+	partial, err := s.Store.Partial(q)
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"dim": dim, "rows": rows, "partial": partial})
 }
 
 // ---------------------------------------------------------------- sources

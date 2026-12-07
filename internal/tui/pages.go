@@ -28,7 +28,10 @@ var protoNames = map[string]string{"1": "ICMP", "6": "TCP", "17": "UDP", "47": "
 
 func txt(s string) line        { return line{{"", s}} }
 func styled(st, s string) line { return line{{st, s}} }
-func spark(vals []float64, width int, maxv float64) string {
+
+// spark draws one block per column; a column of buckets with no data
+// (null) is blank, not the lowest block: a gap is not zero traffic.
+func spark(vals []*float64, width int, maxv float64) string {
 	if len(vals) == 0 || width <= 0 {
 		return ""
 	}
@@ -39,8 +42,8 @@ func spark(vals []float64, width int, maxv float64) string {
 		hi := max(lo+1, (c+1)*len(vals)/width)
 		v, n := 0.0, 0
 		for _, x := range vals[lo:min(hi, len(vals))] {
-			if x >= 0 {
-				v += x
+			if x != nil && *x >= 0 {
+				v += *x
 				n++
 			}
 		}
@@ -93,18 +96,26 @@ func (a *app) load(v view) page {
 	switch pageKeys[v.pg] {
 	case "overview":
 		var d struct {
-			NowBPS float64 `json:"now_bps"`
-			Totals struct{ Wire, Pkts, Flows float64 }
+			NowBPS  float64 `json:"now_bps"`
+			Partial bool    `json:"partial"`
+			Totals  struct{ Wire, Pkts, Flows float64 }
 		}
 		if err := a.get("overview", q, &d); err != nil {
 			return fail(err)
 		}
-		p.top = []line{txt(a.t("kpi.now") + ": " + fmtBps(d.NowBPS)), txt(a.t("col.traffic") + ": " + fmtBytes(d.Totals.Wire)), txt(fmt.Sprintf("%s: %.0f  %s: %.0f", a.t("col.pkts"), d.Totals.Pkts, a.t("col.flows"), d.Totals.Flows))}
+		traffic := a.t("col.traffic") + ": " + fmtBytes(d.Totals.Wire)
+		if d.Partial {
+			traffic += " (" + a.t("data.partial") + ")"
+		}
+		p.top = []line{txt(a.t("kpi.now") + ": " + fmtBps(d.NowBPS)), txt(traffic), txt(fmt.Sprintf("%s: %.0f  %s: %.0f", a.t("col.pkts"), d.Totals.Pkts, a.t("col.flows"), d.Totals.Flows))}
 	case "top":
 		dm := dims[v.dim]
 		q.Set("dim", dm)
 		q.Set("limit", "66")
-		var d struct{ Rows []topRow }
+		var d struct {
+			Rows    []topRow
+			Partial bool `json:"partial"`
+		}
 		if err := a.get("topn", q, &d); err != nil {
 			return fail(err)
 		}
@@ -116,6 +127,9 @@ func (a *app) load(v view) page {
 			label = a.t("col.service")
 		}
 		p.top = []line{txt("← " + label + " →")}
+		if d.Partial {
+			p.top = append(p.top, txt("("+a.t("data.partial")+")"))
+		}
 		sec := section{cols: []column{{head: label}, {head: a.t("tui.unit." + units[v.unit]), width: 12, right: true}, {head: a.t("col.flows"), width: 10, right: true}}}
 		for _, r := range d.Rows {
 			name := r.Key
@@ -131,7 +145,7 @@ func (a *app) load(v view) page {
 		q.Set("top", "8")
 		var d struct {
 			Names  []string
-			Values [][]float64
+			Values [][]*float64
 		}
 		if err := a.get("series", q, &d); err != nil {
 			return fail(err)
@@ -142,7 +156,9 @@ func (a *app) load(v view) page {
 			}
 			maxv := 0.0
 			for _, x := range d.Values[i] {
-				maxv = math.Max(maxv, x)
+				if x != nil {
+					maxv = math.Max(maxv, *x)
+				}
 			}
 			p.top = append(p.top, txt(name+"  "+fmtBps(maxv)), styled(blue, spark(d.Values[i], max(10, v.w-4), maxv)))
 		}

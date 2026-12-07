@@ -358,7 +358,8 @@ function tsChart(el, {times, areas = [], lines = [], fmtY = fmtAxisBps, fmtV = f
       let h = `<div class="t">${tipTime ? tipTime(times[i]) : fmtTime(times[i], span)}${settledTo && times[i] + (n > 1 ? times[1] - times[0] : 0) > settledTo ? ` <span class="muted">· ${esc(t('ch.unsettled'))}</span>` : ''}</div>`, tot = 0, any = false;
       [...areas].reverse().forEach(a => { const v = a.data[i]; if (v == null || v < 0) return; any = true; tot += v; h += `<div class="r"><span><i style="background:${a.color}"></i>${esc(a.name)}</span><b>${fmtV(v)}</b></div>`; });
       if (any && areas.length > 1) h += `<div class="r tot"><span>${t('total')}</span><span>${fmtV(tot)}</span></div>`;
-      lines.forEach(l => { const v = l.data[i]; if (v == null || v < 0) return; h += `<div class="r"><span><i style="background:${l.color}"></i>${esc(l.name)}</span><b>${fmtV(v)}</b></div>`; });
+      lines.forEach(l => { const v = l.data[i]; if (v == null || v < 0) return; any = true; h += `<div class="r"><span><i style="background:${l.color}"></i>${esc(l.name)}</span><b>${fmtV(v)}</b></div>`; });
+      if (!any) h += `<div class="r"><span class="muted">${esc(t('ch.nodata'))}</span></div>`;
       showTip(e, h);
     };
     hit.onmouseleave = () => { xh.style.display = 'none'; hideTip(); };
@@ -495,6 +496,9 @@ views.help = async (el) => {
 // "exp/2196,exp/2204" as "exp / 2196 + 2204"
 const ifaceList = v => { const by = {}; for (const one of v.split(',')) { const i = one.lastIndexOf('/'); (by[one.slice(0, i)] ||= []).push(one.slice(i + 1)); } return Object.entries(by).map(([e, ix]) => e + ' / ' + ix.join(' + ')).join(', '); };
 const dimLabel = d => t(d === 'app' ? 'col.service' : d === 'host' ? 'kpi.hosts' : d === 'as' ? 'col.asn' : 'col.proto');
+// totals and rankings over a period with minutes of no data are marked
+// partial, so they are not read as covering the whole period
+const partialBadge = p => p ? ` <span class="partial">${esc(t('data.partial'))}</span>` : '';
 function drawSeries(el, series) {
  series = series || {times: [], names: [], values: []};
  tsChart(el, {times: series.times || [], areas: (series.names || []).map((n,i) => ({name: appLabel(n), color: color(i,n), data: series.values[i]})), settledTo: series.settled_to, dataFrom: series.data_from});
@@ -547,11 +551,11 @@ views.history = async el => {
   const cuts = []; for (let f = from; f < to; f += 2 * H) cuts.push([f, Math.min(f + 2 * H, to)]);
   // as on the TOP page: hosts are its two lists, who sent and fetched the most
   // and who served the most, 33 each; the other dimensions are its table, 66
-  const ask = (d, f, e, limit) => api('topn', {dim: d, from: f, to: e, limit}, []).then(r => r.rows || []);
+  const ask = (d, f, e, limit) => api('topn', {dim: d, from: f, to: e, limit}, []);
   const slots = await Promise.all(cuts.map(async ([f, e]) => {
    const x = {from: f, to: e, wire: total(f, e)};
-   if (dim === 'host') [x.cl, x.sv] = await Promise.all([ask('client', f, e, TALKERS), ask('server', f, e, TALKERS)]);
-   else x.rows = await ask(dim, f, e, 66);
+   if (dim === 'host') { const [a, b] = await Promise.all([ask('client', f, e, TALKERS), ask('server', f, e, TALKERS)]); x.cl = a.rows || []; x.sv = b.rows || []; x.partial = a.partial || b.partial; }
+   else { const r = await ask(dim, f, e, 66); x.rows = r.rows || []; x.partial = r.partial; }
    x.n = dim === 'host' ? x.cl.length + x.sv.length : x.rows.length;
    return x;
   }));
@@ -562,7 +566,7 @@ views.history = async el => {
    `<button data-hd="${n}" aria-pressed="${ago === n}">${esc(t('hi.ago', {n}))}</button>`).join('')}</div></div></div>
   <label style="display:block;margin-block:12px">${t('nav.topn')} <select id="hiDim">${DIMS.map(k => `<option value="${k}" ${dim === k ? 'selected' : ''}>${dimLabel(k)}</option>`).join('')}</select>
   <span class="muted">${esc(new Date(from).toLocaleDateString(LANG, {weekday: 'short', year: 'numeric', month: 'short', day: 'numeric'}))}</span></label>
-  ${slots.map((x, i) => `<details class="slot"${i === busiest ? ' open' : ''}><summary><span class="slotT">${hm(x.from)}–${hm(x.to)}</span><span class="slotBar"><i style="width:${top ? Math.max(x.wire ? 2 : 0, Math.round(100 * x.wire / top)) : 0}%"></i></span><b>${x.wire ? fmtBytes(x.wire) : '—'}</b></summary>
+  ${slots.map((x, i) => `<details class="slot"${i === busiest ? ' open' : ''}><summary><span class="slotT">${hm(x.from)}–${hm(x.to)}</span><span class="slotBar"><i style="width:${top ? Math.max(x.wire ? 2 : 0, Math.round(100 * x.wire / top)) : 0}%"></i></span><b>${x.wire ? fmtBytes(x.wire) : '—'}</b>${partialBadge(x.partial)}</summary>
   ${dim === 'host' ? `<div class="pair">${twoWay(x.cl, 'col.client', 'ov.top_clients')}${twoWay(x.sv, 'col.server', 'topn.top_servers')}</div>` : `<div class="tablewrap"><table><thead><tr><th>${dimLabel(dim)}</th><th>${t('col.traffic')}</th><th>${t('col.pkts')}</th><th>${t('col.flows')}</th></tr></thead><tbody>
   ${x.rows.map(r => `<tr><td>${rankCell(dim, r.key)}</td><td>${fmtBytes(r.wire)}</td><td>${nf(r.pkts || 0)}</td><td>${nf(r.flows || 0)}</td></tr>`).join('') || `<tr><td colspan="4" class="empty">${emptyText()}</td></tr>`}</tbody></table></div>`}</details>`).join('')}</div>`;
  }
@@ -625,7 +629,7 @@ views.overview = async el => {
  ${panel('c12', t('ov.ifaces'), esc(t('ov.ifaces_sub')), ifs.length ? `<div class="tablewrap"><table><thead><tr><th>${t('ic.iface')}</th><th>${t('ov.speed')}</th><th>${t('ov.util_in')}</th><th>${t('ov.util_out')}</th><th class="num">${t('if.in')}</th><th class="num">${t('if.out')}</th><th>${t('col.status')}</th></tr></thead><tbody>
   ${ifs.map(r => { const [k, txt] = icState(r); return `<tr><td class="nw"><span class="dot ${k}"></span>${esc(r.exporter)} / ${r.ifindex}</td><td>${r.speed ? fmtBps(r.speed) : '—'}</td><td class="nw">${utilBar(r.dev_in_bps, r.speed)}</td><td class="nw">${utilBar(r.dev_out_bps, r.speed)}</td><td class="num">${fmtBps(r.dev_in_bps)}</td><td class="num">${fmtBps(r.dev_out_bps)}</td><td>${esc(txt)}</td></tr>`; }).join('')}</tbody></table></div>` : `<div class="empty">${esc(t('ic.none'))}</div>`)}
  ${panel('c12', t('self.title'), '', '<div class="self" id="self"></div>')}
- ${panel('c12 devpanel', t('ov.device'), '', `<div class="devbody">${devInfo}<div class="devnum"><div><div class="lab">${t('kpi.now')}</div><b>${fmtBps(d.now_bps)}</b></div><div><div class="lab">${t('kpi.total', {r: rangeLabel()})}</div><b>${fmtBytes(total.wire)}</b></div><div><div class="lab">${t('col.flows')}</div><b>${nf(total.flows || 0)}</b></div></div></div>
+ ${panel('c12 devpanel', t('ov.device'), '', `<div class="devbody">${devInfo}<div class="devnum"><div><div class="lab">${t('kpi.now')}</div><b>${fmtBps(d.now_bps)}</b></div><div><div class="lab">${t('kpi.total', {r: rangeLabel()})}${partialBadge(d.partial)}</div><b>${fmtBytes(total.wire)}</b></div><div><div class="lab">${t('col.flows')}</div><b>${nf(total.flows || 0)}</b></div></div></div>
   <p class="muted" style="font-size:12px"><span id="kpiScope">${esc(t('ov.kpi_scope'))}</span> · ${t('col.pkts')} ${nf(total.pkts || 0)}</p>`)}</div>`;
  drawSeries($('#chStack'), state.od ? d.dir_series : d.series); fillSelf();
  el.querySelectorAll('[data-od]').forEach(b => b.onclick = () => { state.od = b.dataset.od; render(true); });
@@ -641,7 +645,7 @@ async function talkers(el) {
  const tot = ov.totals || {};
  const table = (rows, head) => `<table><thead><tr><th><span class="vh">#</span></th><th>${t(head)}</th><th>${t('col.traffic')}</th><th>${t('col.pkts')}</th><th>${t('col.flows')}</th></tr></thead><tbody>
   ${(rows || []).map((r, i) => `<tr><td class="rank">${i + 1}</td><td>${ipCell(r.key)}</td><td>${fmtBytes(r.wire)}</td><td>${nf(r.pkts || 0)}</td><td>${nf(r.flows || 0)}</td></tr>`).join('') || `<tr><td colspan="5" class="empty">${emptyText()}</td></tr>`}
-  <tr class="sum"><td></td><td>${t('topn.global_total')}</td><td>${fmtBytes(tot.wire)}</td><td>${nf(tot.pkts || 0)}</td><td>${nf(tot.flows || 0)}</td></tr></tbody></table>`;
+  <tr class="sum"><td></td><td>${t('topn.global_total')}${partialBadge(cl.partial || sv.partial || ov.partial)}</td><td>${fmtBytes(tot.wire)}</td><td>${nf(tot.pkts || 0)}</td><td>${nf(tot.flows || 0)}</td></tr></tbody></table>`;
  el.innerHTML = `<div class="grid"><div class="c12">${modeSeg()}<p class="muted" id="topPerspectives">${esc(t('topn.perspectives'))}</p></div>
   ${panel('c6', t('ov.top_clients'), esc(t('topn.top_n', {n: TALKERS})), table(cl.rows, 'col.client'))}
   ${panel('c6', t('topn.top_servers'), esc(t('topn.top_n', {n: TALKERS})), table(sv.rows, 'col.server'))}</div>`;
@@ -652,7 +656,7 @@ const rankCell = (dim, k) => dim === 'proto' ? esc(proto(k)) : dim === 'app' ? e
 async function topTable(el, dim) {
  dim = DIMS.includes(dim) ? dim : 'host';
  const d = await api('topn', {dim, limit: 66}), rows = d.rows || [];
- el.innerHTML = `<div class="grid"><div class="c12">${modeSeg()}</div>` + panel('c12', t('nav.topn'), '', `<label>${t('nav.topn')} <select id="topDim">${DIMS.map(k => `<option value="${k}" ${dim === k ? 'selected' : ''}>${dimLabel(k)}</option>`).join('')}</select></label>
+ el.innerHTML = `<div class="grid"><div class="c12">${modeSeg()}</div>` + panel('c12', t('nav.topn'), d.partial ? t('data.partial') : '', `<label>${t('nav.topn')} <select id="topDim">${DIMS.map(k => `<option value="${k}" ${dim === k ? 'selected' : ''}>${dimLabel(k)}</option>`).join('')}</select></label>
  <table><thead><tr><th>${dimLabel(dim)}</th><th>${t('col.traffic')}</th><th>${t('col.pkts')}</th><th>${t('col.flows')}</th></tr></thead><tbody>
  ${rows.map(r => `<tr><td>${rankCell(dim, r.key)}</td><td>${fmtBytes(r.wire)}</td><td>${nf(r.pkts || 0)}</td><td>${nf(r.flows || 0)}</td></tr>`).join('') || `<tr><td colspan="4" class="empty">${emptyText()}</td></tr>`}</tbody></table>`) + '</div>';
  $('#topDim').onchange = e => { state.dim = e.target.value; render(true); };

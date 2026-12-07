@@ -25,7 +25,9 @@ func flowRow(ts time.Time, wire uint64) Row {
 func seriesTotal(se *Series, i int) float64 {
 	v := 0.0
 	for _, s := range se.Values {
-		v += s[i]
+		if s[i] != nil {
+			v += *s[i]
+		}
 	}
 	return v
 }
@@ -130,8 +132,8 @@ func TestPastRangeLastBucketIsNotInflated(t *testing.T) {
 		t.Fatal(err)
 	}
 	n := len(se.Times)
-	if last := se.Values[0][n-1]; math.Abs(last-1000) > 1 {
-		t.Fatalf("last bucket %.1f bit/s, want 1000 (the whole minute)", last)
+	if last := se.Values[0][n-1]; last == nil || math.Abs(*last-1000) > 1 {
+		t.Fatalf("last bucket %v bit/s, want 1000 (the whole minute)", last)
 	}
 }
 

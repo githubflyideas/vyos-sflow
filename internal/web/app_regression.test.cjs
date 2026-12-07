@@ -210,3 +210,26 @@ test('product has no offline or non-sFlow entry points', () => {
   const h = harness(); h.context.location.hash = '#v=sandbox&ds=sb'; h.testing.readHash();
   assert.equal(h.testing.state.v, 'overview'); assert.notEqual(h.testing.state.ds, 'sb');
 });
+test('a bucket with no data is a gap in the chart, and partial periods are marked', async () => {
+  const h = harness(), el = h.element();
+  el.clientWidth = 500; el.clientHeight = 280;
+  el.getAttribute = () => null; el.closest = () => null;
+  el.querySelector = () => ({querySelector: () => ({setAttribute() {}, style: {}})});
+  h.context.ResizeObserver = class { observe() {} };
+  h.context.document.documentElement = {dir: 'ltr'};
+  const t0 = Date.UTC(2026, 0, 1);
+  h.testing.tsChart(el, {times: [0, 1, 2, 3, 4].map(i => t0 + i * 6e4),
+    areas: [{name: 'HTTPS', color: '#123456', data: [100, 100, null, 100, 100]}]});
+  // the stack is drawn as two segments with the silent minute left out,
+  // not as one line through zero
+  const path = el.innerHTML.match(/<path d="([^"]*)" fill="#123456"/);
+  assert.ok(path, 'stack path drawn');
+  assert.equal((path[1].match(/M/g) || []).length, 2);
+  // the ranking table carries the partial mark when the answer does
+  const el2 = h.element();
+  h.testing.state.dim = 'app'; h.testing.next();
+  const rendering = h.testing.topTable(el2, 'app');
+  h.pending[0].resolve({ok: true, json: async () => ({rows: [{key: 'HTTPS', wire: 100, pkts: 1, flows: 1}], partial: true})});
+  await rendering;
+  assert.match(el2.innerHTML, /data\.partial/);
+});
