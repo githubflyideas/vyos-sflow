@@ -45,7 +45,7 @@ jobs:
         run: |
           go vet ./...
           go test -count=1 ./...
-          go test -race ./internal/collector ./internal/decode/sflow ./internal/auth ./internal/bootstrap ./internal/settings ./internal/pipeline
+          go test -race ./internal/collector ./internal/decode/sflow ./internal/auth ./internal/bootstrap ./internal/settings ./internal/pipeline ./internal/dnsres ./internal/api
       - name: Disk guard on a real 32 MB file system
         run: |
           sudo mkdir -p /mnt/smalldisk

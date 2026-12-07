@@ -114,3 +114,27 @@ func TestUnknownNameCostsAsMuchAsWrongPassword(t *testing.T) {
 		t.Fatalf("an unknown name is refused in %v, a wrong password in %v", unknown, wrong)
 	}
 }
+
+// Exists runs on every signed-in request. It reads the password file when
+// it changed and never checks a password: that is slow on purpose, and
+// paying it on every request is a cost with nothing bought.
+func TestExistsDoesNotCheckAPassword(t *testing.T) {
+	dir := t.TempDir()
+	if err := Set(dir, "admin", "a long enough password"); err != nil {
+		t.Fatal(err)
+	}
+	f := NewFileChecker(dir, nil)
+	f.Exists("admin") // the first call reads the file
+	start := time.Now()
+	Verify(Hash("x"), "y")
+	one := time.Since(start)
+	start = time.Now()
+	for range 20 {
+		if !f.Exists("admin") || f.Exists("nobody") {
+			t.Fatal("wrong answer")
+		}
+	}
+	if d := time.Since(start); d > one {
+		t.Fatalf("40 Exists calls took %v, one password check %v", d, one)
+	}
+}

@@ -40,11 +40,14 @@ type Listener struct {
 
 // Collector owns listeners and decoder state.
 type Collector struct {
-	sink            Sink
-	ifc             map[ifKey]*ifState // per interface: device counters against samples
-	streamEnforced  bool
-	allowedAgent    netip.Addr
-	allowedSubAgent uint32
+	sink Sink
+	ifc  map[ifKey]*ifState // per interface: device counters against samples
+	// the one device sFlow is taken from (see stream.go), guarded by mu
+	lockOn   bool
+	locked   netip.Addr
+	lockPath string
+	lockErr  string
+	// RejectedStreams counts datagrams dropped for coming from another device
 	RejectedStreams atomic.Uint64
 
 	mu        sync.Mutex
@@ -225,18 +228,22 @@ func (c *Collector) Tick(now time.Time) {
 }
 
 func (c *Collector) handleSFlow(b []byte, from netip.Addr, now time.Time) bool {
+	// another device's datagram is dropped before it is decoded; it is
+	// reported as refused, not as undecoded
+	c.mu.Lock()
+	ok := c.admit(from)
+	c.mu.Unlock()
+	if !ok {
+		return true
+	}
 	d, err := sflow.Decode(b, now)
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	// In production, malformed packets never create source identity/state.
-	if c.streamEnforced {
-		if err != nil || d == nil || !d.Agent.IsValid() {
-			return false
-		}
-		if !c.allowedAgent.IsValid() || d.Agent.Unmap() != c.allowedAgent || d.SubAgent != c.allowedSubAgent {
-			c.RejectedStreams.Add(1)
-			return true // understood, but refused; distinct from decode failure
-		}
+	if !c.admit(from) { // another device took the place while this decoded
+		return true
+	}
+	if err == nil && d != nil {
+		c.take(from) // the first sFlow datagram decides the device
 	}
 	agentAddr := from
 	if d != nil && d.Agent.IsValid() {
@@ -421,9 +428,6 @@ func (c *Collector) Sources() []SourceInfo {
 	for _, ag := range c.sfAgents {
 		si := SourceInfo{Exporter: ag.addr.String(), Proto: flow.SrcSFlow.String(), Packets: ag.datagrams, Records: ag.samples,
 			Counters: ag.counters, DecodeErrors: ag.decodeErr, LastSeen: ag.lastSeen, FirstSeen: ag.firstSeen, SamplingState: "known"}
-		if c.streamEnforced {
-			si.Domain = c.allowedSubAgent
-		}
 		var drops uint64
 		rates := map[uint32]bool{}
 		var effSum, effN float64

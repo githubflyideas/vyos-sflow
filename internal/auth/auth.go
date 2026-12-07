@@ -336,14 +336,21 @@ func NewFileChecker(dir string, fixed map[string]string) *FileChecker {
 
 // Check reports whether user and pw are valid.
 func (f *FileChecker) Check(user, pw string) bool {
+	return f.current().Check(user, pw)
+}
+
+// current returns the checker for the password file as it is now, reading
+// the file again when it changed.
+func (f *FileChecker) current() *Checker {
 	if f.fixed != nil {
-		return f.c.Check(user, pw)
+		return f.c
 	}
 	stamp := ""
 	if fi, err := os.Stat(filepath.Join(f.dir, FileName)); err == nil {
 		stamp = fmt.Sprint(fi.ModTime().UnixNano(), fi.Size())
 	}
 	f.mu.Lock()
+	defer f.mu.Unlock()
 	if f.c == nil || stamp != f.stamp {
 		es, err := Load(f.dir)
 		if err != nil {
@@ -351,9 +358,7 @@ func (f *FileChecker) Check(user, pw string) bool {
 		}
 		f.c, f.stamp = NewChecker(nil, es), stamp
 	}
-	c := f.c
-	f.mu.Unlock()
-	return c.Check(user, pw)
+	return f.c
 }
 
 // Fixed reports whether the passwords were given at start (-password or
@@ -429,10 +434,9 @@ func (f *FileChecker) Exists(user string) bool {
 		_, ok := f.fixed[user]
 		return ok
 	}
-	f.Check("", "") // reload the file if it changed
-	f.mu.Lock()
-	c := f.c
-	f.mu.Unlock()
-	_, ok := c.hashes[user]
+	// reload the file if it changed, without checking a password: this
+	// runs on every signed-in request, and a password check is slow on
+	// purpose
+	_, ok := f.current().hashes[user]
 	return ok
 }

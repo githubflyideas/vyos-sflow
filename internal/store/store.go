@@ -156,7 +156,7 @@ func Open(opt Options) (*Store, error) {
 		opt.Now = time.Now
 	}
 	if opt.DiskSpace == nil {
-		opt.DiskSpace = diskSpace
+		opt.DiskSpace = defaultDiskSpace
 	}
 	// The database keeps its upstream file name on purpose: existing data
 	// directories hold history in traffic66.duckdb, and renaming it would

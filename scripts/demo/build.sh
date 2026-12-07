@@ -13,6 +13,10 @@ set -e
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 out=${1:-$root/dist-demo}
+# $out is emptied first: never the root, the repository or the home directory
+case ${out%/} in
+  ""|.|..|"$root"|"${HOME%/}") echo "build.sh: refusing to empty '$out'" >&2; exit 1 ;;
+esac
 rm -rf "$out"; mkdir -p "$out/demo/manual/images"
 cp -R "$root/internal/web/static/." "$out/"
 cp "$here/demo.js" "$here/data.json" "$out/demo/"

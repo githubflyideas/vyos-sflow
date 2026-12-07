@@ -269,7 +269,7 @@ test("installer checks digest and confirmation-only wizard; tar retains advanced
       .endsWith("cd vyos-sflow-1.5.5-linux-amd64 && bash packaging/install.sh"),
   );
 });
-test("CLI compatibility and unrestricted stream contract", () => {
+test("CLI compatibility and one-device stream contract", () => {
   const args = vm.parseArgs([
     "--artifact",
     "product.run",
@@ -283,10 +283,15 @@ test("CLI compatibility and unrestricted stream contract", () => {
   assert.equal(args.timeout, 1800);
   assert.equal(args["iso-sha256"], vm.ISO_SHA256);
   assert.throws(() => vm.parseArgs(["--artifact", "a", "--timeout", "0"]));
-  vm.requireStream({ sources: { stream: { enforced: false } } });
-  assert.throws(() =>
-    vm.requireStream({ sources: { stream: { enforced: true } } }),
-  );
+  vm.requireStream({
+    sources: { stream: { enforced: true, configured: true, agent: "127.0.0.1" } },
+  });
+  for (const stream of [
+    { enforced: false },
+    { enforced: true, configured: false },
+    { enforced: true, configured: true, agent: "" },
+  ])
+    assert.throws(() => vm.requireStream({ sources: { stream } }));
   assert.throws(() => vm.requireStream({}));
 });
 test("pre-install probe stops exporter even on malformed output", async (t) => {

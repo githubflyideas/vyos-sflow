@@ -28,6 +28,10 @@ const (
 	guardStep  = time.Microsecond
 )
 
+// defaultDiskSpace measures the real file system; the package's tests
+// replace it, so that what they find does not depend on the disk they run on.
+var defaultDiskSpace = diskSpace
+
 type guardState struct {
 	mu    sync.Mutex
 	cut   time.Time // detail before this was removed early; zero when not

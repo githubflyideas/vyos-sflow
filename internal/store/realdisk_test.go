@@ -25,7 +25,7 @@ func TestGuardOnARealSmallDisk(t *testing.T) {
 	defer os.RemoveAll(dir)
 	now := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
 	open := func() *Store {
-		s, err := Open(Options{Dir: dir, Threads: 1, RawDays: RecordDays, RollupDays: 2, Now: func() time.Time { return now }})
+		s, err := Open(Options{Dir: dir, Threads: 1, RawDays: RecordDays, RollupDays: 2, Now: func() time.Time { return now }, DiskSpace: diskSpace})
 		if err != nil {
 			t.Fatal(err)
 		}

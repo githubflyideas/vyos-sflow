@@ -157,6 +157,7 @@ func (s *Server) Handler() http.Handler {
 	api("GET /api/cleanup", s.getCleanup)
 	adminAPI("POST /api/cleanup", s.postCleanup)
 	adminAPI("POST /api/cleanup/exporter", s.postPurgeExporter)
+	adminAPI("POST /api/cleanup/device", s.postReleaseDevice)
 
 	// methodsByPath lists the methods each API path takes, so a request
 	// with a wrong one can be told which ones are allowed

@@ -1,6 +1,7 @@
 package pipeline
 
 import (
+	"errors"
 	"net/netip"
 	"testing"
 	"time"
@@ -205,7 +206,9 @@ func TestTopNBy(t *testing.T) {
 // Detail older than the retention is removed from disk and queries.
 func TestRetention(t *testing.T) {
 	clock := time.Now().UTC().Truncate(time.Hour).Add(-72 * time.Hour)
-	st, err := store.Open(store.Options{Dir: t.TempDir(), RawDays: 1, Now: func() time.Time { return clock }})
+	st, err := store.Open(store.Options{Dir: t.TempDir(), RawDays: 1, Now: func() time.Time { return clock },
+		// plenty free, so the disk guard does not depend on the disk the test runs on
+		DiskSpace: func(string) (uint64, uint64, bool) { return 1 << 40, 1 << 41, true }})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -568,5 +571,19 @@ func TestForget(t *testing.T) {
 		if tot.Flows != want {
 			t.Errorf("%v..%v: %d flows, want %d", q.From, q.To, tot.Flows, want)
 		}
+	}
+}
+
+// The health check asks about recent write errors only: one that writing
+// recovered from does not leave the service unhealthy until a restart.
+func TestFailedSince(t *testing.T) {
+	p := &Pipeline{}
+	if p.FailedSince(time.Time{}) {
+		t.Fatal("failed with no error")
+	}
+	before := time.Now()
+	p.fail(errors.New("disk full"))
+	if !p.FailedSince(before) || p.FailedSince(time.Now().Add(time.Minute)) {
+		t.Fatal("error not dated")
 	}
 }

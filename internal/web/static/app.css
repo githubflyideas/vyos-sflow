@@ -344,3 +344,4 @@ header.nms nav.dash button{line-height:1.2}
 .slot td:nth-child(2){white-space:nowrap}
 .slot .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
 .slotH{font-size:13.5px;margin:8px 0 4px}
+.stream-policy{margin:0 0 10px;font-size:13px;color:var(--ink-2)}.stream-policy .crit{display:block;color:var(--crit)}

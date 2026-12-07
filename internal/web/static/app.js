@@ -675,15 +675,17 @@ views.records = async el => {
  if ($('#recPrev')) $('#recPrev').onclick = () => { state.rp = Math.max(0, pg - 1); render(true); window.scrollTo(0, 0); };
  if ($('#recNext')) $('#recNext').onclick = () => { state.rp = pg + 1; render(true); window.scrollTo(0, 0); };
 };
+// the one device sFlow is taken from: the first that sent (or none yet)
 function streamHint(s) {
- if (!s?.enforced || !s.configured) return '';
- const text = t('stream.identity', {a:s.agent, s:nf(s.sub_agent)});
- return `<p class="stream-policy" role="status">${esc(text)} · ${esc(t('stream.rejected', {n:nf(s.rejected_streams || 0)}))}</p>`;
+ if (!s?.enforced) return '';
+ const text = s.configured ? `${t('stream.identity', {a: s.agent})} · ${t('stream.rejected', {n: nf(s.rejected_streams || 0)})}` : t('stream.waiting');
+ const warn = s.message ? `<span class="crit">${esc(t('stream.unsaved', {m: s.message}))}</span>` : '';
+ return `<p class="stream-policy" role="status">${esc(text)}${warn}</p>`;
 }
 views.sources = async el => {
  const d = await api('sources'), rows = d.sources || [];
  el.innerHTML = `<div class="grid">${panel('c12', t('self.title'), '', '<div class="self" id="self"></div>')}
- ${panel('c12', t('src.title'), t('src.sub'), `${streamHint(d.stream)}<div class="tablewrap"><table><tr><th>${t('col.device')}</th><th>${t('col.proto')}</th><th>${t('col.rate')}</th><th>${t('col.sampling')}</th><th>${t('col.lost')}</th><th>${t('col.status')}</th></tr>
+ ${panel('c12', t('src.title'), t('src.sub'), `<div class="tablewrap"><table><tr><th>${t('col.device')}</th><th>${t('col.proto')}</th><th>${t('col.rate')}</th><th>${t('col.sampling')}</th><th>${t('col.lost')}</th><th>${t('col.status')}</th></tr>
  ${rows.map(s => `<tr><td>${esc(s.exporter)}</td><td>${esc(s.proto)}</td><td>${nf(s.rec_per_sec || 0,1)}</td><td>${esc(s.sampling || s.sampling_state || '—')}${s.effective ? ' (1:' + nf(s.effective) + ')' : ''}</td><td>${nf(s.lost_pct || 0,2)}%</td><td>${esc(t('st.' + s.status))}${(s.issues || []).map(k => `<div class="issue">${esc(t('issue.' + k,{a:s.exporter,n:nf(s.pending||0),p:nf((k === 'agent_drops' ? s.drop_pct : k === 'loss' ? (s.transit_pct ?? s.lost_pct) : s.lost_pct) || 0,1)+'%',s:Math.round(Math.abs(s.clock_skew_ns||0)/1e9)+' s'}))}</div>`).join('')}</td></tr>`).join('') || `<tr><td colspan="6" class="empty">${emptyText()}</td></tr>`}</table></div>
  <p>${t('src.listeners')} ${(d.listeners || []).map(l => `<span class="tag">UDP ${esc(l.addr)} · ${esc(l.proto)} · ${nf(l.packets || 0)}</span>`).join(' ')}</p>`)}
  ${panel('c12', t('ic.title'), t('ic.sub'), ifaceCheck(d.ifaces || []))}</div>`;
@@ -709,8 +711,25 @@ views.cleanup = async (el) => {
       <div class="kpi"><div class="lab">${t('cl.oldest')}</div><div class="n" style="font-size:20px">${d.oldest && !d.oldest.startsWith('0001') ? esc(new Intl.DateTimeFormat(LANG, {dateStyle: 'medium', timeStyle: 'short'}).format(new Date(d.oldest))) : '—'}</div></div></div>
     <p>${esc(t('cl.all'))}</p><button class="btn danger" data-cl-all>${esc(t('cl.run'))}</button>
     <div id="clMsg" style="margin-top:10px;font-size:13px"></div>`)}
+    ${d.stream?.enforced ? panel('c12', t('cl.lock_title'), t('cl.lock_sub'), (d.stream.configured
+      ? `<p>${esc(t('cl.lock_now', {a: d.stream.agent}))}</p><button class="btn" data-cl-lock>${esc(t('cl.lock_run'))}</button>`
+      : `<p>${esc(t('cl.lock_none'))}</p>`) + '<div id="clLockMsg" style="margin-top:10px;font-size:13px"></div>') : ''}
     ${panel('c12', t('cl.dev_title'), t('cl.dev_sub'), (d.exporters || []).length ? `<div class="tablewrap"><table><tr><th>${esc(t('ov.device'))}</th><th class="num">${esc(t('col.flows'))}</th><th class="num">${esc(t('col.traffic'))}</th><th>${esc(t('col.last'))}</th><th><span class="vh">${esc(t('cl.dev_run'))}</span></th></tr>${d.exporters.map(x => `<tr><td>${esc(x.exporter)}</td><td class="num">${nf(x.rows)}</td><td class="num">${fmtBytes(x.wire)}</td><td>${esc(new Intl.DateTimeFormat(LANG, {dateStyle: 'medium', timeStyle: 'short'}).format(new Date(x.last)))}</td><td><button class="btn danger" data-cl-dev="${esc(x.exporter)}">${esc(t('cl.dev_run'))}</button></td></tr>`).join('')}</table></div>` : `<div class="empty">${esc(t('cl.dev_none'))}</div>`)}
     <div id="clDevMsg" style="margin-top:10px;font-size:13px"></div></div>`;
+  const lb = el.querySelector('[data-cl-lock]');
+  if (lb) lb.onclick = async () => {
+    if (busy || !confirm(t('cl.lock_confirm', {a: d.stream.agent}))) return;
+    busy = true; lb.disabled = true;
+    try {
+      const res = await fetch('/api/cleanup/device', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({confirm: true})});
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.message || j.error || res.statusText);
+      clLockDone = t('cl.lock_done');
+      loadStatus(); render();
+    } catch (error) {
+      const m = $('#clLockMsg'); m.style.color = 'var(--crit)'; m.textContent = error.message;
+    } finally { busy = false; lb.disabled = false; }
+  };
   el.querySelectorAll('[data-cl-dev]').forEach(btn => btn.onclick = async () => {
     const x = btn.dataset.clDev;
     if (busy || !confirm(t('cl.dev_confirm', {x}))) return;
@@ -742,8 +761,9 @@ views.cleanup = async (el) => {
     } finally { busy = false; b.disabled = false; }
   };
   if (clDone) { const m = $('#clMsg'); m.style.color = 'var(--good)'; m.textContent = clDone; clDone = ''; }
+  if (clLockDone) { const m = $('#clLockMsg'); if (m) { m.style.color = 'var(--good)'; m.textContent = clLockDone; } clLockDone = ''; }
 };
-let clDone = '';
+let clDone = '', clLockDone = '';
 
 
 // Controls only an administrator gets. The calls behind them are gated
