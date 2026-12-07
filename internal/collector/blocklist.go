@@ -141,6 +141,14 @@ func (b *Blocklist) Has(a netip.Addr) bool {
 	return true
 }
 
+// Blocked reports whether a is on the list, without counting a drop: for
+// pages that ask, not for the receive path.
+func (b *Blocklist) Blocked(a netip.Addr) bool {
+	b.mu.RLock()
+	defer b.mu.RUnlock()
+	return b.m[a] != nil
+}
+
 // List returns the blocked sources, oldest block first.
 func (b *Blocklist) List() []Block {
 	b.mu.RLock()

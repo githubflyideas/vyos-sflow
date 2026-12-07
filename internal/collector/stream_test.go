@@ -209,3 +209,32 @@ func TestBlockedAddressDoesNotTakeThePlace(t *testing.T) {
 		t.Fatalf("dropped %d status %+v", l.Dropped.Load(), c.StreamStatus())
 	}
 }
+
+// When the blocklist holds the accepted device, nothing can arrive: the
+// status says so, instead of leaving an empty page to be explained.
+func TestStatusSaysTheDeviceIsBlocked(t *testing.T) {
+	c := New(&countSink{})
+	c.LockFirst("")
+	b, _ := NewBlocklist("")
+	c.Block = b
+	c.Handle(streamPacket("192.0.2.1", 0, 1), devA, time.Now())
+	if c.StreamStatus().Blocked {
+		t.Fatal("blocked before anything is on the list")
+	}
+	if err := b.Add(devA, "", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if st := c.StreamStatus(); !st.Blocked || st.Agent != devA.String() {
+		t.Fatalf("status %+v", st)
+	}
+	for i := 0; i < 3; i++ {
+		c.StreamStatus() // asking is not a drop
+	}
+	if n := b.List()[0].Dropped; n != 0 {
+		t.Fatalf("status counted %d drops", n)
+	}
+	b.Remove(devA)
+	if c.StreamStatus().Blocked {
+		t.Fatal("still blocked after removal")
+	}
+}

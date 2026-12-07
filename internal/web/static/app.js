@@ -679,7 +679,8 @@ views.records = async el => {
 function streamHint(s) {
  if (!s?.enforced) return '';
  const text = s.configured ? `${t('stream.identity', {a: s.agent})} · ${t('stream.rejected', {n: nf(s.rejected_streams || 0)})}` : t('stream.waiting');
- const warn = s.message ? `<span class="crit">${esc(t('stream.unsaved', {m: s.message}))}</span>` : '';
+ const warn = (s.message ? `<span class="crit">${esc(t('stream.unsaved', {m: s.message}))}</span>` : '')
+  + (s.blocked ? `<span class="crit">${esc(t('stream.blocked'))}</span>` : '');
  return `<p class="stream-policy" role="status">${esc(text)}${warn}</p>`;
 }
 views.sources = async el => {

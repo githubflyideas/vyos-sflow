@@ -425,16 +425,19 @@ func (c *Collector) Sources() []SourceInfo {
 	var out []SourceInfo
 
 	c.mu.Lock()
+	// One pass over the sampling states, not one per agent: with a full
+	// table that is 65,536 steps, not 10,000 times that, with the lock held.
+	byAgent := map[netip.Addr][]*sfState{}
+	for k, st := range c.sf {
+		byAgent[k.agent] = append(byAgent[k.agent], st)
+	}
 	for _, ag := range c.sfAgents {
 		si := SourceInfo{Exporter: ag.addr.String(), Proto: flow.SrcSFlow.String(), Packets: ag.datagrams, Records: ag.samples,
 			Counters: ag.counters, DecodeErrors: ag.decodeErr, LastSeen: ag.lastSeen, FirstSeen: ag.firstSeen, SamplingState: "known"}
 		var drops uint64
 		rates := map[uint32]bool{}
 		var effSum, effN float64
-		for k, st := range c.sf {
-			if k.agent != ag.addr {
-				continue
-			}
+		for _, st := range byAgent[ag.addr] {
 			drops += st.drops
 			rates[st.rate] = true
 			if st.eff > 0 {
