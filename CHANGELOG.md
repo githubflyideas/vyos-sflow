@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.7
 
 - The Sources page no longer stalls the collector when many agents are listed: the sampling states are grouped in one pass instead of being scanned again for every agent (10,000 agents with 65,536 states took about 9 seconds with the lock held; it is now instant). The page and the status asked for it every few seconds.
 - The password rule beside the field said 8 characters in every language; the server has always required 12. It now says 12.
