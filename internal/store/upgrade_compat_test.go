@@ -45,17 +45,17 @@ func TestUpgradeFromEarlierReleases(t *testing.T) {
 				t.Fatal(err)
 			}
 			hours := now.Add(-4 * 24 * time.Hour).Truncate(time.Hour) // four days ago: inside every long keep
-			if _, err = old.DB.Exec(`INSERT INTO r_host VALUES (?, '10.0.0.1', 1, true, 5, 700, 1, 1)`, hours); err != nil {
+			if _, err = old.DB.Exec(`INSERT INTO r_host (ts, ip, role, internal, bytes, wire, pkts, flows) VALUES (?, '10.0.0.1', 1, true, 5, 700, 1, 1)`, hours); err != nil {
 				t.Fatal(err)
 			}
-			if _, err = old.DB.Exec(`INSERT INTO r_hour VALUES (?, 'HTTPS', 700)`, hours); err != nil {
+			if _, err = old.DB.Exec(`INSERT INTO r_hour (ts, app, wire) VALUES (?, 'HTTPS', 700)`, hours); err != nil {
 				t.Fatal(err)
 			}
 			recent := now.Add(-90 * time.Minute)
 			if err = old.AppendRollups(map[TSKey]*Counters{{TS: recent, App: "HTTPS"}: {Wire: 50}}, nil, nil); err != nil {
 				t.Fatal(err)
 			}
-			if _, err = old.DB.Exec(`INSERT INTO r_hour VALUES (?, 'HTTPS', 50)`, recent.Truncate(time.Hour)); err != nil {
+			if _, err = old.DB.Exec(`INSERT INTO r_hour (ts, app, wire) VALUES (?, 'HTTPS', 50)`, recent.Truncate(time.Hour)); err != nil {
 				t.Fatal(err)
 			}
 			if err = old.AppendRows([]Row{flowRow(now.Add(-30*time.Hour), 100)}); err != nil {

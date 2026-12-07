@@ -162,6 +162,16 @@ func (s *Store) PurgeBefore(before time.Time) (PurgeSize, error) {
 			return done, err
 		}
 	}
+	// Remembered summary windows expire with the summaries they describe:
+	// clearing everything clears them too, so an empty store answers
+	// long ranges with empty results, not with a stale refusal.
+	if all {
+		if err := s.clearUnsummarised(); err != nil {
+			return done, err
+		}
+	} else if err := s.pruneUnsummarised(before); err != nil {
+		return done, err
+	}
 	if _, err := s.DB.Exec(`CHECKPOINT`); err != nil {
 		return done, fmt.Errorf("purge: checkpoint: %w", err)
 	}

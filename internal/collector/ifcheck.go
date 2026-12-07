@@ -140,7 +140,7 @@ func (c *Collector) SampledIfaces() []string {
 	defer c.mu.Unlock()
 	seen := map[string]bool{}
 	for k := range c.sf {
-		if k.source>>32 != 0 || uint32(k.source) == 0 {
+		if c.purging[k.agent] > 0 || k.source>>32 != 0 || uint32(k.source) == 0 {
 			continue
 		}
 		seen[k.agent.String()+"/"+strconv.FormatUint(uint64(uint32(k.source)), 10)] = true
@@ -181,8 +181,8 @@ func (c *Collector) IfaceChecks(now time.Time) []IfaceCheck {
 	// listed, as the device itself is configured.
 	sampled := map[netip.Addr]map[uint32]bool{}
 	for k := range c.sf {
-		if k.source>>32 != 0 || uint32(k.source) == 0 {
-			continue // a VLAN or another kind of source, not a port
+		if c.purging[k.agent] > 0 || k.source>>32 != 0 || uint32(k.source) == 0 {
+			continue // being deleted, or a VLAN or another kind of source, not a port
 		}
 		if sampled[k.agent] == nil {
 			sampled[k.agent] = map[uint32]bool{}
@@ -191,6 +191,9 @@ func (c *Collector) IfaceChecks(now time.Time) []IfaceCheck {
 	}
 	var out []IfaceCheck
 	for k, s := range c.ifc {
+		if c.purging[k.agent] > 0 {
+			continue
+		}
 		if ports := sampled[k.agent]; ports != nil && !ports[k.idx] {
 			continue
 		}

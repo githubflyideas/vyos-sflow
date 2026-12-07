@@ -16,7 +16,7 @@ import (
 //
 // An hour is the same hour on every whole-hour clock, so the chart needs
 // no cutting on the viewer's clock.
-const historySchema = `CREATE TABLE IF NOT EXISTS r_hour (ts TIMESTAMP, app VARCHAR, wire UBIGINT)`
+const historySchema = `CREATE TABLE IF NOT EXISTS r_hour (ts TIMESTAMP, app VARCHAR, wire UBIGINT, exporter VARCHAR)`
 
 const (
 	historyKeep    = 125 * 24 * time.Hour // 120 days drawn, with room
@@ -68,8 +68,9 @@ func (s *Store) rollupHistory(now, rollCut time.Time) error {
 	}
 	if _, err = tx.Exec(`INSERT INTO r_hour
 		SELECT date_trunc('hour', ts), app,
-		       CAST(CASE WHEN sum(wire) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(wire) END AS UBIGINT)
-		FROM r_ts WHERE ts >= ? AND ts < ? GROUP BY 1, 2`, from, now); err != nil {
+		       CAST(CASE WHEN sum(wire) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(wire) END AS UBIGINT),
+		       coalesce(exporter, '')
+		FROM r_ts WHERE ts >= ? AND ts < ? GROUP BY 1, 2, 4`, from, now); err != nil {
 		return err
 	}
 	if _, err = tx.Exec(`DELETE FROM r_hour WHERE ts < ?`, now.Add(-historyKeep)); err != nil {
@@ -123,6 +124,7 @@ func (s *Store) History(now time.Time, k int) (*History, error) {
 	if f := first.Time.UTC().Add(time.Hour); f.After(from) {
 		from = f
 	}
+	windows := s.unsummarisedWindows()
 	rows, err := s.DB.Query(`SELECT ts, app, wire FROM r_hour WHERE ts >= ? AND ts < ?`, from, to)
 	if err != nil {
 		return nil, err
@@ -146,6 +148,9 @@ func (s *Store) History(now time.Time, k int) (*History, error) {
 		p.i = int((ts.UTC().UnixMilli() - start) / time.Hour.Milliseconds())
 		if p.i < 0 || p.i >= HistoryHours {
 			continue
+		}
+		if inUnsummarised(ts.UTC(), windows) {
+			continue // may still hold a deleted device: a gap, not a total
 		}
 		p.wire = float64(w)
 		pts = append(pts, p)

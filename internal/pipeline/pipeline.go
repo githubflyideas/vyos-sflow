@@ -42,13 +42,22 @@ type Pipeline struct {
 	done     chan struct{}
 	runOnce  sync.Once
 
+	// gateMu guards the per-exporter deletion gate: while an exporter is
+	// being deleted, its records are discarded on arrival and records
+	// queued before the deletion are recognised by their generation.
+	gateMu       sync.Mutex
+	gateRW       sync.RWMutex // processing holds read; opening a gate takes write
+	purging      map[string]int
+	purgeCutoffs map[string]uint64
+	admitSeq     atomic.Uint64
+
 	mu     sync.Mutex
 	batch  []store.Row
 	rTS    map[store.TSKey]*store.Counters
 	rHost  map[store.HostKey]*store.Counters
 	rDim   map[store.DimKey]*store.Counters
-	dedup  map[time.Time]map[uint64]uint32 // minute → 5-tuple hash → origin hash
-	newest time.Time                       // newest minute in dedup
+	dedup  map[time.Time]map[uint64]dedupOrigin // minute → 5-tuple hash → first reporter
+	newest time.Time                            // newest minute in dedup
 	seed   maphash.Seed
 	// expStr caches each exporter's address as text. Formatting an address
 	// allocates, and every record carries one, but an installation has tens
@@ -79,6 +88,15 @@ type Pipeline struct {
 type queuedRecords struct {
 	records []flow.Record
 	epoch   uint64
+	// seq is the admission sequence; a batch queued before an exporter's
+	// deletion carries a sequence at or below that deletion's cutoff and
+	// its records for the exporter are dropped.
+	seq uint64
+}
+
+type dedupOrigin struct {
+	hash     uint32
+	exporter netip.Addr
 }
 
 type dkey struct {
@@ -102,18 +120,69 @@ func New(cfg Config, st *store.Store) *Pipeline {
 	}
 	return &Pipeline{
 		cfg: cfg, st: st,
-		done:   make(chan struct{}),
-		in:     make(chan queuedRecords, 4096),
-		rTS:    map[store.TSKey]*store.Counters{},
-		rHost:  map[store.HostKey]*store.Counters{},
-		rDim:   map[store.DimKey]*store.Counters{},
-		dedup:  map[time.Time]map[uint64]uint32{},
-		seed:   maphash.MakeSeed(),
-		expStr: map[netip.Addr]string{},
+		done:         make(chan struct{}),
+		in:           make(chan queuedRecords, 4096),
+		purging:      map[string]int{},
+		purgeCutoffs: map[string]uint64{},
+		rTS:          map[store.TSKey]*store.Counters{},
+		rHost:        map[store.HostKey]*store.Counters{},
+		rDim:         map[store.DimKey]*store.Counters{},
+		dedup:        map[time.Time]map[uint64]dedupOrigin{},
+		seed:         maphash.MakeSeed(),
+		expStr:       map[netip.Addr]string{},
 	}
 }
 
+// exporterKey is the stored form of an exporter address.
+func exporterKey(a netip.Addr) string { return a.Unmap().String() }
+
+// BeginExporterPurge opens the deletion gate for one exporter: its
+// records are discarded on arrival until the matching EndExporterPurge,
+// and records queued before the gate opened are invalidated by the
+// admission-sequence cutoff. The API holds the gate across
+// collector-state cleanup so nothing for the exporter can land between
+// deletion and cleanup.
+func (p *Pipeline) BeginExporterPurge(exporter string) {
+	// Wait out records already admitted and being processed, so the
+	// deletion snapshot that follows cannot miss them.
+	p.gateRW.Lock()
+	defer p.gateRW.Unlock()
+	p.gateMu.Lock()
+	defer p.gateMu.Unlock()
+	p.purging[exporter]++
+	p.purgeCutoffs[exporter] = p.admitSeq.Load()
+}
+
+// EndExporterPurge closes one BeginExporterPurge gate.
+func (p *Pipeline) EndExporterPurge(exporter string) {
+	p.gateMu.Lock()
+	defer p.gateMu.Unlock()
+	if p.purging[exporter] <= 1 {
+		delete(p.purging, exporter)
+	} else {
+		p.purging[exporter]--
+	}
+}
+
+// admitRecords drops records of exporters being deleted.
+func (p *Pipeline) admitRecords(recs []flow.Record) []flow.Record {
+	p.gateMu.Lock()
+	defer p.gateMu.Unlock()
+	if len(p.purging) == 0 {
+		return recs
+	}
+	kept := make([]flow.Record, 0, len(recs))
+	for _, r := range recs {
+		if p.purging[exporterKey(r.Exporter)] == 0 {
+			kept = append(kept, r)
+		}
+	}
+	return kept
+}
+
 // Submit queues records; when the queue is full they are counted as dropped.
+// Records of an exporter being deleted are discarded, not dropped: the
+// deletion is what they arrived during.
 func (p *Pipeline) Submit(recs []flow.Record) {
 	if len(recs) == 0 {
 		return
@@ -124,8 +193,13 @@ func (p *Pipeline) Submit(recs []flow.Record) {
 		p.Dropped.Add(uint64(len(recs)))
 		return
 	}
+	seq := p.admitSeq.Add(1)
+	recs = p.admitRecords(recs)
+	if len(recs) == 0 {
+		return
+	}
 	select {
-	case p.in <- queuedRecords{records: recs, epoch: p.epoch.Load()}:
+	case p.in <- queuedRecords{records: recs, epoch: p.epoch.Load(), seq: seq}:
 	default:
 		p.Dropped.Add(uint64(len(recs)))
 	}
@@ -142,11 +216,23 @@ func (p *Pipeline) SubmitCounters(c []flow.IfCounters) {
 		p.DroppedCounters.Add(uint64(len(c)))
 		return
 	}
-	p.CounterSamples.Add(uint64(len(c)))
+	p.gateMu.Lock()
+	kept := 0
+	for _, x := range c {
+		if p.purging[exporterKey(x.Exporter)] == 0 {
+			kept++
+		}
+	}
+	p.gateMu.Unlock()
+	p.CounterSamples.Add(uint64(kept))
 }
 
-// Ingest processes records synchronously (used for backfill).
+// Ingest processes records synchronously (used for backfill). Records of
+// an exporter being deleted are discarded, as in Submit.
 func (p *Pipeline) Ingest(recs []flow.Record) {
+	p.gateRW.RLock()
+	defer p.gateRW.RUnlock()
+	recs = p.admitRecords(recs)
 	p.mu.Lock()
 	for i := range recs {
 		p.process(&recs[i])
@@ -501,7 +587,7 @@ func (p *Pipeline) isDup(t time.Time, k dkey, o origin) bool {
 	}
 	m := p.dedup[t]
 	if m == nil {
-		m = map[uint64]uint32{}
+		m = map[uint64]dedupOrigin{}
 		p.dedup[t] = m
 	}
 	kh := maphash.Comparable(p.seed, k)
@@ -514,10 +600,10 @@ func (p *Pipeline) isDup(t time.Time, k dkey, o origin) bool {
 			}
 			return false
 		}
-		m[kh] = oh
+		m[kh] = dedupOrigin{hash: oh, exporter: o.exporter.Unmap()}
 		return false
 	}
-	return prev != oh
+	return prev.hash != oh
 }
 
 func (p *Pipeline) rollup(r *store.Row) {
@@ -530,7 +616,7 @@ func (p *Pipeline) rollup(r *store.Row) {
 			m[k] = &cc
 		}
 	}
-	tk := store.TSKey{TS: r.TS.Truncate(time.Minute), App: r.App}
+	tk := store.TSKey{TS: r.TS.Truncate(time.Minute), App: r.App, Exporter: r.Exporter}
 	if v := p.rTS[tk]; v != nil {
 		v.Add(c)
 	} else {
@@ -538,7 +624,7 @@ func (p *Pipeline) rollup(r *store.Row) {
 		p.rTS[tk] = &cc
 	}
 	hour := r.TS.Truncate(time.Hour)
-	for _, hk := range [...]store.HostKey{{TS: hour, IP: r.Client, Role: 1, Internal: r.CliInt}, {TS: hour, IP: r.Server, Role: 2, Internal: r.SrvInt}} {
+	for _, hk := range [...]store.HostKey{{TS: hour, IP: r.Client, Role: 1, Internal: r.CliInt, Exporter: r.Exporter}, {TS: hour, IP: r.Server, Role: 2, Internal: r.SrvInt, Exporter: r.Exporter}} {
 		if v := p.rHost[hk]; v != nil {
 			v.Add(c)
 		} else {
@@ -547,14 +633,14 @@ func (p *Pipeline) rollup(r *store.Row) {
 		}
 	}
 	dims := [...]store.DimKey{
-		{TS: hour, Dim: "app", Val: r.App},
-		{TS: hour, Dim: "proto", Val: strconv.Itoa(int(r.Proto))},
+		{TS: hour, Dim: "app", Val: r.App, Exporter: r.Exporter},
+		{TS: hour, Dim: "proto", Val: strconv.Itoa(int(r.Proto)), Exporter: r.Exporter},
 	}
 	for _, k := range dims {
 		add(p.rDim, k)
 	}
 	if r.PeerASN != 0 {
-		add(p.rDim, store.DimKey{TS: hour, Dim: "as", Val: strconv.FormatUint(uint64(r.PeerASN), 10)})
+		add(p.rDim, store.DimKey{TS: hour, Dim: "as", Val: strconv.FormatUint(uint64(r.PeerASN), 10), Exporter: r.Exporter})
 	}
 }
 

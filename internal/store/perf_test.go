@@ -31,13 +31,13 @@ func TestHistoryRankingsOnABusyNetwork(t *testing.T) {
 	hours := DetailDays*24 - 1
 	t0 := time.Now()
 	for _, role := range []int{1, 2} {
-		q := fmt.Sprintf(`INSERT INTO r_host SELECT ?::TIMESTAMP + to_hours(h), '10.' || ((i // 65536) %% 256) || '.' || ((i // 256) %% 256) || '.' || (i %% 256), %d, true, (i %% 977 + 1) * 1000, (i %% 977 + 1) * 1100, 10, 2 FROM range(%d) a(h), range(%d) b(i)`, role, hours, ips)
+		q := fmt.Sprintf(`INSERT INTO r_host (ts, ip, role, internal, bytes, wire, pkts, flows) SELECT ?::TIMESTAMP + to_hours(h), '10.' || ((i // 65536) %% 256) || '.' || ((i // 256) %% 256) || '.' || (i %% 256), %d, true, (i %% 977 + 1) * 1000, (i %% 977 + 1) * 1100, 10, 2 FROM range(%d) a(h), range(%d) b(i)`, role, hours, ips)
 		if _, err = s.DB.Exec(q, start); err != nil {
 			t.Fatal(err)
 		}
 	}
 	for _, dim := range []string{"app", "proto", "as"} {
-		q := fmt.Sprintf(`INSERT INTO r_dim SELECT ?::TIMESTAMP + to_hours(h), '%s', 'v' || i, i * 1000, i * 1100, 10, 2 FROM range(%d) a(h), range(300) b(i)`, dim, hours)
+		q := fmt.Sprintf(`INSERT INTO r_dim (ts, dim, val, bytes, wire, pkts, flows) SELECT ?::TIMESTAMP + to_hours(h), '%s', 'v' || i, i * 1000, i * 1100, 10, 2 FROM range(%d) a(h), range(300) b(i)`, dim, hours)
 		if _, err = s.DB.Exec(q, start); err != nil {
 			t.Fatal(err)
 		}

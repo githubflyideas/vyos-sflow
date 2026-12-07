@@ -1116,7 +1116,7 @@
   },
   "/cleanup/exporter": {
    "post": {
-    "summary": "Delete one device's flow records (administrator).",
+    "summary": "Delete one device's stored data: flow records, summaries and hourly totals (administrator). The accepted device's place is not freed.",
     "requestBody": {
      "required": true,
      "content": {

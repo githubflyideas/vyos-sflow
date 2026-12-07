@@ -50,9 +50,14 @@ type Collector struct {
 	// RejectedStreams counts datagrams dropped for coming from another device
 	RejectedStreams atomic.Uint64
 
-	mu        sync.Mutex
-	sf        map[sfKey]*sfState
-	sfAgents  map[netip.Addr]*sfAgent
+	mu       sync.Mutex
+	sf       map[sfKey]*sfState
+	sfAgents map[netip.Addr]*sfAgent
+	// purging counts in-progress deletions per exporter (agent address):
+	// its datagrams are discarded without recreating state until the
+	// deletion finishes. The one-device binding is separate and is
+	// never touched by a deletion.
+	purging   map[netip.Addr]int
 	Listeners []*Listener
 	Skewed    atomic.Uint64
 	// StateLimited counts refused new agents/subagents (datagrams) and new
@@ -95,7 +100,7 @@ type sfAgent struct {
 }
 
 func New(sink Sink) *Collector {
-	return &Collector{sink: sink, sf: map[sfKey]*sfState{}, sfAgents: map[netip.Addr]*sfAgent{}, Live: true}
+	return &Collector{sink: sink, sf: map[sfKey]*sfState{}, sfAgents: map[netip.Addr]*sfAgent{}, purging: map[netip.Addr]int{}, Live: true}
 }
 
 // Listen opens a UDP socket; proto is only a label.
@@ -248,6 +253,9 @@ func (c *Collector) handleSFlow(b []byte, from netip.Addr, now time.Time) bool {
 	agentAddr := from
 	if d != nil && d.Agent.IsValid() {
 		agentAddr = d.Agent.Unmap()
+	}
+	if c.purging[agentAddr] > 0 {
+		return true // being deleted: discard without recreating state
 	}
 	ag := c.sfAgents[agentAddr]
 	if ag == nil {
@@ -432,6 +440,9 @@ func (c *Collector) Sources() []SourceInfo {
 		byAgent[k.agent] = append(byAgent[k.agent], st)
 	}
 	for _, ag := range c.sfAgents {
+		if c.purging[ag.addr] > 0 {
+			continue
+		}
 		si := SourceInfo{Exporter: ag.addr.String(), Proto: flow.SrcSFlow.String(), Packets: ag.datagrams, Records: ag.samples,
 			Counters: ag.counters, DecodeErrors: ag.decodeErr, LastSeen: ag.lastSeen, FirstSeen: ag.firstSeen, SamplingState: "known"}
 		var drops uint64
