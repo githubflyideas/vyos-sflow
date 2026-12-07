@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The Sources page, the status and sign-in stay responsive when very many agents are listed: the listing no longer holds the collector or the session lock while it is worked out. The status and Sources answers now carry `state_limited`, the count of new agents and sampling states refused at the tracking limits.
+- Rankings and pages asked for all at once queue instead of failing: the database connection pool is bounded, and a connection opened after a large query has used the temporary directory comes up ready.
+
 ## 1.5.7
 
 - The Sources page no longer stalls the collector when many agents are listed: the sampling states are grouped in one pass instead of being scanned again for every agent (10,000 agents with 65,536 states took about 9 seconds with the lock held; it is now instant). The page and the status asked for it every few seconds.

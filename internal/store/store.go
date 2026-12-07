@@ -183,7 +183,6 @@ func Open(opt Options) (*Store, error) {
 		for _, q := range []string{
 			fmt.Sprintf("SET memory_limit='%dMB'", memMB),
 			fmt.Sprintf("SET threads=%d", opt.Threads),
-			fmt.Sprintf("SET temp_directory='%s'", sqlPath(tmp)),
 			"SET preserve_insertion_order=false",
 		} {
 			if _, err := ex.ExecContext(context.Background(), q, nil); err != nil {
@@ -195,10 +194,15 @@ func Open(opt Options) (*Store, error) {
 	// Everything DuckDB needs is linked in: never download or load
 	// extensions, and keep DuckDB's home in the data directory so it does not
 	// look up the user's home (which a static build cannot do reliably).
+	// temp_directory is set here, once, not in the per-connection setup
+	// above: DuckDB refuses to switch it after the current one has been
+	// used, so a connection the pool opened after a query had spilled
+	// failed its setup and the request it served failed with it.
 	dsn := filepath.Join(opt.Dir, "traffic66.duckdb") + "?" + url.Values{
 		"autoinstall_known_extensions": {"false"},
 		"autoload_known_extensions":    {"false"},
 		"home_directory":               {opt.Dir},
+		"temp_directory":               {tmp},
 	}.Encode()
 	c, err := duckdb.NewConnector(dsn, init)
 	if err != nil {
@@ -208,6 +212,14 @@ func Open(opt Options) (*Store, error) {
 		return nil, fmt.Errorf("cannot open the database in %s: %w", opt.Dir, err)
 	}
 	s := &Store{opt: opt, conn: c, DB: sql.OpenDB(c)}
+	// A bounded pool: the memory limit above is shared by every query
+	// running at once, so an unbounded pool lets a burst of page loads
+	// start more heavy aggregations than the limit can hold and they
+	// fail instead of queueing. Four at a time keeps the pages
+	// responsive — one query already uses the threads — and the rest
+	// wait their turn in the pool.
+	s.DB.SetMaxOpenConns(4)
+	s.DB.SetMaxIdleConns(4)
 	opened := false
 	defer func() {
 		if !opened {
