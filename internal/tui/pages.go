@@ -10,6 +10,7 @@ type streamStatus struct {
 	Configured bool   `json:"configured"`
 	Agent      string `json:"agent"`
 	Rejected   uint64 `json:"rejected_streams"`
+	Blocked    bool   `json:"blocked"`
 }
 
 type topRow struct {
@@ -180,6 +181,9 @@ func (a *app) load(v view) page {
 			p.top = append(p.top, txt(a.t("stream.identity", "a", d.Stream.Agent)+"  "+a.t("stream.rejected", "n", fmt.Sprint(d.Stream.Rejected))))
 		} else if d.Stream.Enforced {
 			p.top = append(p.top, txt(a.t("stream.waiting")))
+		}
+		if d.Stream.Blocked {
+			p.top = append(p.top, txt(a.t("stream.blocked")))
 		}
 		if st.WriteErrors > 0 {
 			p.top = append(p.top, styled(red, fmt.Sprintf("%d: %s", st.WriteErrors, st.LastError)))

@@ -122,6 +122,7 @@ type StreamStatus struct {
 	Agent      string `json:"agent"`      // its address
 	Rejected   uint64 `json:"rejected_streams"`
 	Message    string `json:"message,omitempty"` // the device could not be kept
+	Blocked    bool   `json:"blocked,omitempty"` // the device is on the blocklist: nothing arrives
 }
 
 func (c *Collector) StreamStatus() StreamStatus {
@@ -130,6 +131,7 @@ func (c *Collector) StreamStatus() StreamStatus {
 	s := StreamStatus{Enforced: c.lockOn, Configured: c.locked.IsValid(), Rejected: c.RejectedStreams.Load(), Message: c.lockErr}
 	if s.Configured {
 		s.Agent = c.locked.String()
+		s.Blocked = c.Block != nil && c.Block.Blocked(c.locked)
 	}
 	return s
 }
