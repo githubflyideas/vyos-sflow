@@ -335,12 +335,12 @@ func TestOpenAPIMatchesTheRoutes(t *testing.T) {
 		t.Error("records range does not document the 24-hour truncation")
 	}
 	// Administrator requirements are machine-readable and accurate:
-	// reading cleanup is not administrator-only, deleting is.
+	// reading and deleting cleanup are both administrator-only.
 	for _, c := range []struct {
 		path, method string
 		admin        bool
 	}{
-		{"/cleanup", "get", false}, {"/cleanup", "post", true},
+		{"/cleanup", "get", true}, {"/cleanup", "post", true},
 		{"/cleanup/exporter", "post", true}, {"/cleanup/device", "post", true},
 		{"/users", "get", true}, {"/users", "post", true}, {"/users", "delete", true},
 		{"/status", "get", false},
