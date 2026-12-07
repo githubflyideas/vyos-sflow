@@ -50,13 +50,13 @@ type Waiting struct {
 	ElapsedSec int        `json:"elapsed_sec,omitempty"`
 }
 
-// waitingOn asks the collector what it has and works out which stage it is
-// in.
-func (s *Server) waitingOn() Waiting {
+// waitingOn works out which stage the collector is in, over a sources
+// listing the caller already has.
+func (s *Server) waitingOn(srcs []collector.SourceInfo) Waiting {
 	if s.Col == nil {
 		return Waiting{}
 	}
-	return waitingFor(s.Col.Sources(), store.Settle(), time.Now())
+	return waitingFor(srcs, store.Settle(), time.Now())
 }
 
 // waitingFor is the decision itself, over the sources as they are. The

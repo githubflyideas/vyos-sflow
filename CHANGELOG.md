@@ -3,6 +3,8 @@
 ## Unreleased
 
 - The summaries behind the charts and the History rankings are now bounded in size. Host and dimension totals are kept in five-minute buckets and merge into one row per bucket instead of a row per flush. Each hour names at most a fixed number of hosts, applications and AS numbers; anything past that is counted in an `__other__` row, so totals stay exact. The disk guard still removes only flow records when space runs short, but when free space is critically low it now also removes the oldest summaries, and then the oldest hourly totals, so the database cannot fill the disk. The status JSON gets `summary_guard_cut` and `summary_folded`. Upgrading merges duplicate summary rows once, at the first start.
+- The Sources page, the status and sign-in stay responsive when very many agents are listed: the listing no longer holds the collector or the session lock while it is worked out. The status and Sources answers now carry `state_limited`, the count of new agents and sampling states refused at the tracking limits.
+- Rankings and pages asked for all at once queue instead of failing: the database connection pool is bounded, and a connection opened after a large query has used the temporary directory comes up ready.
 
 ## 1.5.7
 
