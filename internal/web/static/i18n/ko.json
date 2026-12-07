@@ -4,6 +4,8 @@
   "stream.waiting": "처음 sFlow를 보낸 장비만 받습니다.",
   "stream.unsaved": "다음 시작을 위해 장비를 저장하지 못했습니다: {m}",
   "stream.blocked": "이 장치가 차단 목록에 있어 아무것도 수신되지 않습니다. 서비스를 멈추고 데이터 디렉터리의 blocked.txt에서 해당 주소를 지운 뒤 다시 시작하세요.",
+  "stream.silent": "연결된 장치 {a}가 {age} 동안 침묵하고 있습니다. 다른 장치의 데이터그램 {n}개가 거부되었습니다. 장치를 교체했다면 자리를 비워 다음 장치가 이어받을 수 있게 하세요.",
+  "stream.last_seen": "마지막 수신 {age} 전",
   "lang.name": "한국어",
   "nav.overview": "개요",
   "nav.topn": "TOP",

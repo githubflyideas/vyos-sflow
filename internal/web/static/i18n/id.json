@@ -4,6 +4,8 @@
   "stream.waiting": "Perangkat pertama yang mengirim sFlow akan menjadi satu-satunya yang diterima.",
   "stream.unsaved": "Tidak dapat menyimpan perangkat untuk mulai berikutnya: {m}",
   "stream.blocked": "Perangkat ini ada di daftar blokir, sehingga tidak ada yang diterima darinya. Hentikan layanan, hapus alamatnya dari blocked.txt di direktori data, lalu mulai lagi.",
+  "stream.silent": "Perangkat terikat {a} telah diam selama {age}. {n} datagram dari perangkat lain ditolak. Jika perangkat telah diganti, kosongkan tempatnya agar perangkat berikutnya dapat mengambil alih.",
+  "stream.last_seen": "terakhir terdengar {age} lalu",
   "lang.name": "Bahasa Indonesia",
   "nav.overview": "Ringkasan",
   "nav.topn": "TOP",

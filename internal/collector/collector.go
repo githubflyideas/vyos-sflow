@@ -47,6 +47,14 @@ type Collector struct {
 	locked   netip.Addr
 	lockPath string
 	lockErr  string
+	// when the bound device last sent, and the rejected count at that
+	// moment, so silence and what was turned away during it can be shown
+	lockedSeen   time.Time
+	rejectedBase uint64
+	lockStarted  time.Time // when LockFirst ran; the floor for unknown silence
+	lockSaved    time.Time // when the lock file was last written
+	savedSeen    time.Time // the state that write carried
+	savedTotal   uint64
 	// RejectedStreams counts datagrams dropped for coming from another device
 	RejectedStreams atomic.Uint64
 
@@ -216,6 +224,7 @@ func (c *Collector) Tick(now time.Time) {
 			delete(c.sf, k)
 		}
 	}
+	c.saveLock(now, false)
 	c.mu.Unlock()
 	// The drop counts of blocked sources live in memory on the receive
 	// path; this is where they reach the file.
@@ -243,7 +252,13 @@ func (c *Collector) handleSFlow(b []byte, from netip.Addr, now time.Time) bool {
 		return true
 	}
 	if err == nil && d != nil {
-		c.take(from) // the first sFlow datagram decides the device
+		c.take(from, now) // the first sFlow datagram decides the device
+	}
+	if c.lockOn && from == c.locked {
+		// the bound device is alive; rejections before this moment are
+		// not part of any silence that follows
+		c.lockedSeen = now
+		c.rejectedBase = c.RejectedStreams.Load()
 	}
 	agentAddr := from
 	if d != nil && d.Agent.IsValid() {

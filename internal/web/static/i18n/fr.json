@@ -4,6 +4,8 @@
   "stream.waiting": "Le premier équipement qui envoie du sFlow sera le seul accepté.",
   "stream.unsaved": "Impossible d'enregistrer l'équipement pour le prochain démarrage : {m}",
   "stream.blocked": "Cet appareil est dans la liste de blocage : rien n'en est reçu. Arrêtez le service, retirez son adresse de blocked.txt dans le répertoire de données, puis redémarrez-le.",
+  "stream.silent": "L'appareil lié {a} est silencieux depuis {age}. {n} datagrammes d'autres appareils ont été rejetés. Si l'appareil a été remplacé, libérez sa place pour que le suivant puisse la prendre.",
+  "stream.last_seen": "dernier signal il y a {age}",
   "lang.name": "Français",
   "nav.overview": "Vue d'ensemble",
   "nav.topn": "TOP",

@@ -4,6 +4,8 @@
   "stream.waiting": "Thiết bị đầu tiên gửi sFlow sẽ là thiết bị duy nhất được nhận.",
   "stream.unsaved": "Không lưu được thiết bị cho lần khởi động sau: {m}",
   "stream.blocked": "Thiết bị này nằm trong danh sách chặn nên không nhận được gì từ nó. Hãy dừng dịch vụ, xóa địa chỉ của nó khỏi blocked.txt trong thư mục dữ liệu rồi khởi động lại.",
+  "stream.silent": "Thiết bị đã gắn {a} đã im lặng trong {age}. {n} gói dữ liệu từ các thiết bị khác đã bị từ chối. Nếu thiết bị đã được thay thế, hãy giải phóng vị trí của nó để thiết bị tiếp theo tiếp nhận.",
+  "stream.last_seen": "lần cuối cách đây {age}",
   "lang.name": "Tiếng Việt",
   "nav.overview": "Tổng quan",
   "nav.topn": "TOP",

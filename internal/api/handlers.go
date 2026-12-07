@@ -325,6 +325,10 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 			warn++
 		}
 	}
+	stream := s.Col.StreamStatus()
+	if stream.Silent {
+		warn++ // the bound device is silent and others are being turned away
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"version": s.Version, "build": s.BuildKind, "tls": s.certInfo(), "now": time.Now().UnixMilli(), "settle_s": store.Settle().Seconds(), "demo": s.Demo, "uptime": int64(time.Since(s.Started).Seconds()),
 		"records_per_sec": rec, "rows_per_sec": rows, "dropped": s.Pipe.Dropped.Load(), "dup_rows": s.Pipe.DupRows.Load(), "dedup_full": s.Pipe.DedupFull.Load(),
@@ -333,7 +337,7 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 		"hot_rows": u.HotRows, "segments": u.Segments, "segment_rows": u.SegmentRows,
 		"dns_upstream": s.DNS.Upstream(), "dns_queries": s.DNS.Queries,
 		"waiting": s.waitingOn(), "source_warnings": warn, "skewed": s.Col.Skewed.Load(), "go": runtime.Version(),
-		"sources": len(srcs), "listen": s.Listen, "addrs": LocalIPs(), "stream": s.Col.StreamStatus(),
+		"sources": len(srcs), "listen": s.Listen, "addrs": LocalIPs(), "stream": stream,
 	})
 }
 

@@ -4,6 +4,8 @@
   "stream.waiting": "第一个发送 sFlow 的设备将成为唯一被接收的设备。",
   "stream.unsaved": "无法保存设备以供下次启动：{m}",
   "stream.blocked": "该设备在黑名单中，因此收不到它的任何数据。请先停止服务，从数据目录的 blocked.txt 中删除它的地址，再启动服务。",
+  "stream.silent": "绑定设备 {a} 已静默 {age}。期间拒绝了其他设备的 {n} 个数据报。如果设备已更换，请释放它的位置，让下一台设备接替。",
+  "stream.last_seen": "上次收到是 {age} 前",
   "lang.name": "中文",
   "nav.overview": "概览",
   "nav.topn": "TOP",

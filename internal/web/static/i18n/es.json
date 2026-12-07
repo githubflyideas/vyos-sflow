@@ -4,6 +4,8 @@
   "stream.waiting": "El primer equipo que envíe sFlow será el único aceptado.",
   "stream.unsaved": "No se pudo guardar el equipo para el próximo inicio: {m}",
   "stream.blocked": "Este dispositivo está en la lista de bloqueo, por lo que no se recibe nada de él. Detenga el servicio, quite su dirección de blocked.txt en el directorio de datos y vuelva a iniciarlo.",
+  "stream.silent": "El dispositivo vinculado {a} lleva {age} en silencio. Se rechazaron {n} datagramas de otros dispositivos. Si el dispositivo fue reemplazado, libere su lugar para que el siguiente pueda ocuparlo.",
+  "stream.last_seen": "última vez hace {age}",
   "lang.name": "Español",
   "nav.overview": "Resumen",
   "nav.topn": "TOP",

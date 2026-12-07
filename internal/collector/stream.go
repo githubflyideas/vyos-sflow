@@ -7,7 +7,9 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"time"
 )
 
 // LockFile, in the data directory, holds the address of the one device
@@ -25,6 +27,14 @@ const LockFile = "sflow-device.txt"
 // does not hand the place to whichever device sends next. Release frees it
 // (the cleanup page's "accept another device"), and then the next
 // device to send takes it.
+//
+// The place is never freed on its own, however long the device stays
+// silent: an automatic expiry would hand it to whoever waited, or to
+// whoever silenced the real device. Instead the silence is shown — when
+// the device last sent, and how much from other devices was turned away
+// since — so the operator can free the place by hand. The last-heard
+// time and the rejected count are kept in LockFile under the address, so
+// a restart does not reset the silence to zero.
 
 // LockFirst turns the one-device rule on and reads the device kept in dir
 // (none yet when the file is missing). An empty dir keeps the device in
@@ -33,6 +43,7 @@ func (c *Collector) LockFirst(dir string) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.lockOn = true
+	c.lockStarted = time.Now()
 	if dir == "" {
 		return nil
 	}
@@ -44,7 +55,8 @@ func (c *Collector) LockFirst(dir string) error {
 	if err != nil {
 		return err
 	}
-	line := strings.TrimSpace(strings.SplitN(string(b), "\n", 2)[0])
+	lines := strings.Split(string(b), "\n")
+	line := strings.TrimSpace(lines[0])
 	if line == "" {
 		return nil
 	}
@@ -53,7 +65,59 @@ func (c *Collector) LockFirst(dir string) error {
 		return fmt.Errorf("%s: %q is not an address; delete the file to take the next device that sends", c.lockPath, line)
 	}
 	c.locked = a.Unmap()
+	// The second line, when present, is "<last heard, unix seconds>
+	// <rejected total> <rejected when last heard>". A file from before
+	// it existed has only the address; the silence then counts from
+	// this start, which understates it but never invents a time.
+	if len(lines) > 1 {
+		f := strings.Fields(lines[1])
+		if len(f) == 3 {
+			seen, e1 := strconv.ParseInt(f[0], 10, 64)
+			total, e2 := strconv.ParseUint(f[1], 10, 64)
+			base, e3 := strconv.ParseUint(f[2], 10, 64)
+			if e1 == nil && e2 == nil && e3 == nil && seen > 0 && base <= total {
+				c.lockedSeen = time.Unix(seen, 0)
+				c.RejectedStreams.Store(total)
+				c.rejectedBase = base
+			}
+		}
+	}
 	return nil
+}
+
+// saveLock writes the device and its silence state to LockFile. Called
+// with c.mu held, at most once a minute unless forced, so the receive
+// path never touches the disk. A failure is logged and shown in the
+// status, as in take; the device stays bound either way.
+func (c *Collector) saveLock(now time.Time, force bool) {
+	if c.lockPath == "" || !c.locked.IsValid() {
+		return
+	}
+	if !force && now.Sub(c.lockSaved) < time.Minute {
+		return
+	}
+	if !force && c.lockedSeen.Equal(c.savedSeen) && c.RejectedStreams.Load() == c.savedTotal {
+		return // nothing new to keep
+	}
+	c.lockSaved = now
+	c.savedSeen = c.lockedSeen
+	c.savedTotal = c.RejectedStreams.Load()
+	body := c.locked.String() + "\n"
+	if !c.lockedSeen.IsZero() {
+		body += fmt.Sprintf("%d %d %d\n", c.lockedSeen.Unix(), c.RejectedStreams.Load(), c.rejectedBase)
+	}
+	tmp := c.lockPath + ".tmp"
+	err := os.WriteFile(tmp, []byte(body), 0o600)
+	if err == nil {
+		err = os.Rename(tmp, c.lockPath)
+	}
+	if err != nil {
+		os.Remove(tmp)
+		c.lockErr = err.Error()
+		log.Printf("collector: sFlow device %s accepted, but not kept for the next start: %v", c.locked, err)
+		return
+	}
+	c.lockErr = ""
 }
 
 // admit reports whether a datagram from this address may be decoded. With
@@ -71,27 +135,18 @@ func (c *Collector) admit(from netip.Addr) bool {
 // datagram that decoded as sFlow, with c.mu held. Failing to write the
 // file does not refuse the device: it is kept for this run, and the error
 // is logged and shown in the status.
-func (c *Collector) take(from netip.Addr) {
+func (c *Collector) take(from netip.Addr, now time.Time) {
 	if !c.lockOn || c.locked.IsValid() || !from.IsValid() {
 		return
 	}
 	c.locked = from
+	c.lockedSeen = now
+	c.rejectedBase = c.RejectedStreams.Load()
 	c.lockErr = ""
-	if c.lockPath == "" {
-		return
+	c.saveLock(now, true)
+	if c.lockErr == "" && c.lockPath != "" {
+		log.Printf("collector: sFlow is taken from %s only; datagrams from other addresses are dropped", from)
 	}
-	tmp := c.lockPath + ".tmp"
-	err := os.WriteFile(tmp, []byte(from.String()+"\n"), 0o600)
-	if err == nil {
-		err = os.Rename(tmp, c.lockPath)
-	}
-	if err != nil {
-		os.Remove(tmp)
-		c.lockErr = err.Error()
-		log.Printf("collector: sFlow device %s accepted, but not kept for the next start: %v", from, err)
-		return
-	}
-	log.Printf("collector: sFlow is taken from %s only; datagrams from other addresses are dropped", from)
 }
 
 // Release frees the device's place, so that the next device to send takes
@@ -104,6 +159,8 @@ func (c *Collector) Release() (netip.Addr, error) {
 		return was, nil
 	}
 	c.locked = netip.Addr{}
+	c.lockedSeen = time.Time{}
+	c.rejectedBase = c.RejectedStreams.Load()
 	c.lockErr = ""
 	if c.lockPath != "" {
 		if err := os.Remove(c.lockPath); err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -114,6 +171,12 @@ func (c *Collector) Release() (netip.Addr, error) {
 	return was, nil
 }
 
+// SilenceWarnAfter is how long the bound device may stay silent, while
+// other devices are being turned away, before the pages warn about it.
+// A router that merely reboots is back well within the hour; one that
+// was replaced is not coming back at all.
+const SilenceWarnAfter = time.Hour
+
 // StreamStatus is the one-device rule as the status and sources pages
 // show it.
 type StreamStatus struct {
@@ -123,6 +186,19 @@ type StreamStatus struct {
 	Rejected   uint64 `json:"rejected_streams"`
 	Message    string `json:"message,omitempty"` // the device could not be kept
 	Blocked    bool   `json:"blocked,omitempty"` // the device is on the blocklist: nothing arrives
+	// LastSeenMs is when the device last sent, unix milliseconds; 0 when
+	// it has not sent since before this state was kept.
+	LastSeenMs int64 `json:"last_seen_ms,omitempty"`
+	// SilentSeconds is how long it has been since the device last sent
+	// (or since this service started, when that is all that is known).
+	SilentSeconds int64 `json:"silent_seconds,omitempty"`
+	// RejectedSinceSilence counts datagrams from other devices turned
+	// away since the bound device last sent.
+	RejectedSinceSilence uint64 `json:"rejected_since_silence,omitempty"`
+	// Silent warns: silent past SilenceWarnAfter while other devices
+	// are being turned away. The place is still the device's; freeing
+	// it is the operator's call, never automatic.
+	Silent bool `json:"silent,omitempty"`
 }
 
 func (c *Collector) StreamStatus() StreamStatus {
@@ -132,6 +208,21 @@ func (c *Collector) StreamStatus() StreamStatus {
 	if s.Configured {
 		s.Agent = c.locked.String()
 		s.Blocked = c.Block != nil && c.Block.Blocked(c.locked)
+		since := c.lockedSeen
+		if !since.IsZero() {
+			s.LastSeenMs = since.UnixMilli()
+		} else {
+			since = c.lockStarted
+		}
+		if !since.IsZero() {
+			if age := time.Since(since); age > 0 {
+				s.SilentSeconds = int64(age / time.Second)
+			}
+			if s.Rejected > c.rejectedBase {
+				s.RejectedSinceSilence = s.Rejected - c.rejectedBase
+			}
+			s.Silent = time.Since(since) > SilenceWarnAfter && s.RejectedSinceSilence > 0
+		}
 	}
 	return s
 }
