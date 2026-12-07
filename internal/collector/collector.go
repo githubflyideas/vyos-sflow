@@ -383,13 +383,16 @@ func (st *sfState) update(s *sflow.FlowSample, now time.Time, ag *sfAgent) bool 
 
 // SourceInfo summarises one exporter for the UI.
 type SourceInfo struct {
-	Exporter    string  `json:"exporter"`
-	Proto       string  `json:"proto"`
-	Domain      uint32  `json:"domain"`
-	Packets     uint64  `json:"packets"`
-	Records     uint64  `json:"records"`
-	LostPct     float64 `json:"lost_pct"`
-	LostRecords uint64  `json:"lost_records"`
+	// Exporter and AgentAddress are the agent address from the sFlow
+	// header, not necessarily the UDP source address that was accepted.
+	Exporter     string  `json:"exporter"`
+	AgentAddress string  `json:"agent_address"`
+	Proto        string  `json:"proto"`
+	Domain       uint32  `json:"domain"`
+	Packets      uint64  `json:"packets"`
+	Records      uint64  `json:"records"`
+	LostPct      float64 `json:"lost_pct"`
+	LostRecords  uint64  `json:"lost_records"`
 	// the loss split by where it happened: on the way (gaps in sequence
 	// numbers) and in the device itself (sFlow's own drop counter)
 	TransitPct    float64   `json:"transit_pct"`
@@ -432,7 +435,8 @@ func WaitStep(templates int, noTemplate uint64, samplingState string) string {
 // lock and everything else — grouping, percentages, formatting, sorting —
 // happens after it is released: this runs every few seconds, and with a
 // full table (10,000 agents, 65,536 sampling states) the arithmetic held
-// the receive path still for as long as it took.
+// the receive path still for as long as it took. Exporters being deleted
+// are left out.
 func (c *Collector) Sources() []SourceInfo {
 	type agentSnap struct {
 		addr                                 netip.Addr
@@ -440,7 +444,7 @@ func (c *Collector) Sources() []SourceInfo {
 		decodeErr                            uint64
 		lastSeen, firstSeen                  time.Time
 		drops                                uint64
-		rates                                []uint32
+		rates                                []uint32 // distinct, sorted
 		effSum, effN                         float64
 	}
 	c.mu.Lock()
@@ -476,19 +480,28 @@ func (c *Collector) Sources() []SourceInfo {
 		}
 		ag := &agents[i]
 		ag.drops += st.drops
-		ag.rates = append(ag.rates, st.rate)
+		pos := 0
+		for pos < len(ag.rates) && ag.rates[pos] < st.rate {
+			pos++
+		}
+		if pos == len(ag.rates) || ag.rates[pos] != st.rate {
+			ag.rates = append(ag.rates, 0)
+			copy(ag.rates[pos+1:], ag.rates[pos:])
+			ag.rates[pos] = st.rate
+		}
 		if st.eff > 0 {
 			ag.effSum += st.eff
 			ag.effN++
 		}
 	}
 	out := make([]SourceInfo, 0, len(agents))
+	rateText := map[uint32]string{}
 	for i := range agents {
 		ag := &agents[i]
-		si := SourceInfo{Exporter: ag.addr.String(), Proto: flow.SrcSFlow.String(), Packets: ag.datagrams, Records: ag.samples,
+		addr := ag.addr.String()
+		si := SourceInfo{Exporter: addr, AgentAddress: addr, Proto: flow.SrcSFlow.String(), Packets: ag.datagrams, Records: ag.samples,
 			Counters: ag.counters, DecodeErrors: ag.decodeErr, LastSeen: ag.lastSeen, FirstSeen: ag.firstSeen, SamplingState: "known"}
 		drops := ag.drops
-		effSum, effN := ag.effSum, ag.effN
 		// lost on the way: datagrams missing from the agent's numbering,
 		// counted as the share of datagrams; dropped by the agent: its drop
 		// counter, as the share of samples
@@ -508,30 +521,36 @@ func (c *Collector) Sources() []SourceInfo {
 		if t := ag.samples + si.LostRecords; t > 0 {
 			si.LostPct = float64(si.LostRecords) / float64(t) * 100
 		}
-		sort.Slice(ag.rates, func(i, j int) bool { return ag.rates[i] < ag.rates[j] })
-		var rs []uint32
-		for _, r := range ag.rates {
-			if len(rs) == 0 || rs[len(rs)-1] != r {
-				rs = append(rs, r)
-			}
-		}
-		for i, r := range rs {
-			if i > 0 {
+		for j, r := range ag.rates {
+			if j > 0 {
 				si.Sampling += ", "
 			}
-			si.Sampling += fmt.Sprintf("1:%d", r)
-			if i == 3 {
+			text := rateText[r]
+			if text == "" {
+				text = fmt.Sprintf("1:%d", r)
+				rateText[r] = text
+			}
+			si.Sampling += text
+			if j == 3 {
 				si.Sampling += "…"
 				break
 			}
 		}
-		if effN > 0 {
-			si.Effective = effSum / effN
+		if ag.effN > 0 {
+			si.Effective = ag.effSum / ag.effN
 		}
 		out = append(out, si)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Exporter < out[j].Exporter })
-	return out
+	order := make([]int, len(out))
+	for i := range order {
+		order[i] = i
+	}
+	sort.Slice(order, func(i, j int) bool { return out[order[i]].Exporter < out[order[j]].Exporter })
+	sorted := make([]SourceInfo, len(out))
+	for i, j := range order {
+		sorted[i] = out[j]
+	}
+	return sorted
 }
 
 // SetSampling is retained for API compatibility. sFlow sampling is always

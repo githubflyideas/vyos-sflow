@@ -27,7 +27,7 @@ func TestBasicPagesOnlyRequestSupportedAPI(t *testing.T) {
 		case "/api/series":
 			w.Write([]byte(`{"names":["HTTPS"],"values":[[1,2]]}`))
 		case "/api/sources":
-			w.Write([]byte(`{"stream":{"enforced":true,"configured":true,"agent":"192.0.2.1","sub_agent":7,"rejected_streams":19},"sources":[{"exporter":"192.0.2.1","proto":"sFlow v5","sampling":"1:100","status":"warn","lost_pct":2,"transit_pct":3,"drop_pct":7,"issues":["loss","agent_drops"]}]}`))
+			w.Write([]byte(`{"stream":{"enforced":true,"configured":true,"agent":"192.0.2.99","source_address":"192.0.2.1","sub_agent":7,"rejected_streams":19},"sources":[{"exporter":"192.0.2.1","proto":"sFlow v5","sampling":"1:100","status":"warn","lost_pct":2,"transit_pct":3,"drop_pct":7,"issues":["loss","agent_drops"]}]}`))
 		case "/api/status":
 			w.Write([]byte(`{"counter_samples":23,"dropped_counters":31,"write_errors":41,"last_error":"disk full"}`))
 		default:
@@ -56,7 +56,7 @@ func TestBasicPagesOnlyRequestSupportedAPI(t *testing.T) {
 							}
 						}
 					}
-					for _, want := range []string{"23", "31", "41", "disk full", "3.0%", "7.0%", "sFlow is accepted only from 192.0.2.1", "dropped from other devices: 19"} {
+					for _, want := range []string{"23", "31", "41", "disk full", "3.0%", "7.0%", "Accepted UDP source: 192.0.2.1", "dropped from other UDP sources: 19"} {
 						if !strings.Contains(text.String(), want) {
 							t.Fatalf("missing diagnostic %s: %s", want, text.String())
 						}
@@ -123,7 +123,7 @@ func TestUnconfiguredStreamDiagnostics(t *testing.T) {
 		}
 	}
 	// before the first device: says that it will take the first one
-	if !strings.Contains(text.String(), "The first device to send sFlow will be the only one accepted.") {
+	if !strings.Contains(text.String(), "The first UDP source to send sFlow will be the only one accepted.") {
 		t.Fatalf("waiting for the first device not said: %s", text.String())
 	}
 }

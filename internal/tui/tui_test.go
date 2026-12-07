@@ -68,6 +68,10 @@ func TestWebURLMatchesView(t *testing.T) {
 			t.Errorf("%s lacks %s", u, s)
 		}
 	}
+	a.pg = 2 // Trends: the web chart is on Overview
+	if u := a.webURL(); !strings.Contains(u, "v=overview") || strings.Contains(u, "v=traffic") {
+		t.Errorf("trends: %s", u)
+	}
 	a.pg = 3
 	if u := a.webURL(); !strings.Contains(u, "v=sources") || strings.Contains(u, "dim=") {
 		t.Errorf("sources: %s", u)

@@ -31,7 +31,10 @@ func (s *Server) manual(w http.ResponseWriter, r *http.Request) {
 	w.Write(b)
 }
 
-// manualImage serves one of the manual's screenshots.
+// manualImage serves one of the manual's screenshots. No screenshots are
+// embedded in this build, so every name currently answers 404; the route
+// is kept so the manual renderer and existing clients keep one stable
+// path if images are shipped again.
 func (s *Server) manualImage(w http.ResponseWriter, r *http.Request) {
 	name := path.Base(r.PathValue("name"))
 	b, err := fs.ReadFile(docs.FS, "images/"+name)

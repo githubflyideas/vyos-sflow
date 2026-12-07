@@ -595,7 +595,9 @@ func (a *app) flash(s string) {
 
 // webURL is the web UI address of the view the TUI shows.
 func (a *app) webURL() string {
-	v := map[string]string{"overview": "overview", "top": "topn", "traffic": "traffic", "sources": "sources", "help": "help"}[pageKeys[a.pg]]
+	// Trends has no web page of its own; Overview carries the same
+	// traffic chart, so open that instead of a view that does not exist.
+	v := map[string]string{"overview": "overview", "top": "topn", "traffic": "overview", "sources": "sources", "help": "help"}[pageKeys[a.pg]]
 	r := ranges[a.rng]
 	h := url.Values{"v": {v}, "r": {r}}
 	if pageKeys[a.pg] == "top" {

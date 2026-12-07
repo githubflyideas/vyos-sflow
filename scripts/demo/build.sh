@@ -22,7 +22,8 @@ cp -R "$root/internal/web/static/." "$out/"
 cp "$here/demo.js" "$here/data.json" "$out/demo/"
 cp "$root/docs/MANUAL.md" "$out/demo/manual/MANUAL.en.md"
 cp "$root"/docs/images/*.png "$out/demo/manual/images/"
-# load the demo before the UI; the logo the server would send is the shipped file
+# load the demo before the UI; the light logo is the shipped file and the
+# dark one is generated the same way the server generates it
 node - "$out" <<'JS'
 const fs = require('fs'), path = require('path'), out = process.argv[2];
 const edit = (f, pairs) => {
@@ -37,9 +38,15 @@ edit('index.html', [
   ['src="/logo"', 'src="logo.svg"'],
 ]);
 edit('theme.js', [
-  ["var q = '/logo?dark=' + (DARK[x] ? 1 : 0);", "var q = 'logo.svg?dark=' + (DARK[x] ? 1 : 0);"],
-  ["want = q + (w ? '&wide=1' : '')", "want = w ? 'logo-wide.svg?wide=1&dark=' + (DARK[x] ? 1 : 0) : q"],
+  ["var q = '/logo?dark=' + (DARK[x] ? 1 : 0);", "var q = DARK[x] ? 'logo-dark.svg' : 'logo.svg';"],
+  ["want = q + (w ? '&wide=1' : '')", "want = w ? (DARK[x] ? 'logo-wide-dark.svg?wide=1' : 'logo-wide.svg?wide=1') : q"],
 ]);
+for (const [from, to] of [['logo.svg', 'logo-dark.svg'], ['logo-wide.svg', 'logo-wide-dark.svg']]) {
+  const s = fs.readFileSync(path.join(out, from), 'utf8');
+  const i = s.indexOf('>');
+  if (i < 0) throw new Error(from + ': not an SVG');
+  fs.writeFileSync(path.join(out, to), s.slice(0, i + 1) + '<style>image{filter:invert(1) hue-rotate(180deg)}</style>' + s.slice(i + 1));
+}
 JS
 touch "$out/.nojekyll"
 echo "demo built in $out"

@@ -5,6 +5,13 @@
 - The summaries behind the charts and the History rankings are now bounded in size. Host and dimension totals are kept in five-minute buckets and merge into one row per bucket instead of a row per flush. Each hour names at most a fixed number of hosts, applications and AS numbers; anything past that is counted in an `__other__` row, so totals stay exact. The disk guard still removes only flow records when space runs short, but when free space is critically low it now also removes the oldest summaries, and then the oldest hourly totals, so the database cannot fill the disk. The status JSON gets `summary_guard_cut` and `summary_folded`. Upgrading merges duplicate summary rows once, at the first start.
 - The Sources page, the status and sign-in stay responsive when very many agents are listed: the listing no longer holds the collector or the session lock while it is worked out. The status and Sources answers now carry `state_limited`, the count of new agents and sampling states refused at the tracking limits.
 - Rankings and pages asked for all at once queue instead of failing: the database connection pool is bounded, and a connection opened after a large query has used the temporary directory comes up ready.
+- The too-short-password error now states the 12-character minimum.
+- In the terminal view, opening Trends in the browser now opens the Overview chart explicitly instead of asking for a web page that does not exist.
+- The dark-theme logo is now actually dark. Logos are cached for a day and revalidated with an ETag instead of being checked on every visit.
+- The manual's counting description now matches the program: the declared sampling rate is used, sequence gaps do not compensate traffic, only agent-reported drops raise the multiplier, a rate of 0 is dropped, and the frame-length limit is 524,288 bytes.
+- The API description now gives real response schemas for status, TOP, records, sources and cleanup; documents that records are truncated to the latest 24 hours; states administrator requirements in `x-admin-required`; and documents the retained manual-image route as answering 404 because no manual images are shipped.
+- The accepted UDP source address and the agent/exporter address in the sFlow header are now labelled distinctly in the web and terminal views and in the API (`stream.source_address`, `sources[].agent_address`, `exporters[].exporter_address`; the old field names remain). Deleting stored exporter data does not change the accepted UDP source.
+- Empty API collections now answer `[]` instead of `null`.
 
 ## 1.5.7
 

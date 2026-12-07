@@ -420,10 +420,13 @@ func (s *Store) summariesOK(q Query) bool {
 
 // StoredExporter is one device with stored traffic.
 type StoredExporter struct {
-	Exporter string    `json:"exporter"`
-	Rows     int64     `json:"rows"`
-	Wire     uint64    `json:"wire"`
-	Last     time.Time `json:"last"`
+	// Exporter and ExporterAddress are the stored sFlow header agent
+	// address. Deleting by it does not change the accepted UDP source.
+	Exporter        string    `json:"exporter"`
+	ExporterAddress string    `json:"exporter_address"`
+	Rows            int64     `json:"rows"`
+	Wire            uint64    `json:"wire"`
+	Last            time.Time `json:"last"`
 }
 
 // StoredExporters lists the devices that have stored traffic, most
@@ -459,12 +462,13 @@ func (s *Store) StoredExporters() ([]StoredExporter, error) {
 		return nil, err
 	}
 	defer rows.Close()
-	var out []StoredExporter
+	out := []StoredExporter{}
 	for rows.Next() {
 		var e StoredExporter
 		if err := rows.Scan(&e.Exporter, &e.Rows, &e.Wire, &e.Last); err != nil {
 			return nil, err
 		}
+		e.ExporterAddress = e.Exporter
 		out = append(out, e)
 	}
 	return out, rows.Err()

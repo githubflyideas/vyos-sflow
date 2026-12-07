@@ -156,18 +156,20 @@ func (c *Collector) SampledIfaces() []string {
 // IfaceCheck is one interface: its traffic as the device counted it and as
 // the samples estimate it, per second, over Seconds.
 type IfaceCheck struct {
-	Exporter  string  `json:"exporter"`
-	IfIndex   uint32  `json:"ifindex"`
-	Speed     uint64  `json:"speed,omitempty"`
-	Seconds   float64 `json:"seconds"`
-	DevInBps  float64 `json:"dev_in_bps"`
-	EstInBps  float64 `json:"est_in_bps"`
-	DevOutBps float64 `json:"dev_out_bps"`
-	EstOutBps float64 `json:"est_out_bps"`
-	DevInPps  float64 `json:"dev_in_pps"`
-	EstInPps  float64 `json:"est_in_pps"`
-	DevOutPps float64 `json:"dev_out_pps"`
-	EstOutPps float64 `json:"est_out_pps"`
+	// Exporter and AgentAddress are the sFlow header agent address.
+	Exporter     string  `json:"exporter"`
+	AgentAddress string  `json:"agent_address"`
+	IfIndex      uint32  `json:"ifindex"`
+	Speed        uint64  `json:"speed,omitempty"`
+	Seconds      float64 `json:"seconds"`
+	DevInBps     float64 `json:"dev_in_bps"`
+	EstInBps     float64 `json:"est_in_bps"`
+	DevOutBps    float64 `json:"dev_out_bps"`
+	EstOutBps    float64 `json:"est_out_bps"`
+	DevInPps     float64 `json:"dev_in_pps"`
+	EstInPps     float64 `json:"est_in_pps"`
+	DevOutPps    float64 `json:"dev_out_pps"`
+	EstOutPps    float64 `json:"est_out_pps"`
 }
 
 // IfaceChecks lists the interfaces with counters and traffic in the last
@@ -217,7 +219,7 @@ func (c *Collector) IfaceChecks(now time.Time) []IfaceCheck {
 		}
 		sampled[p.agent][p.idx] = true
 	}
-	var out []IfaceCheck
+	out := []IfaceCheck{}
 	for _, e := range entries {
 		k, s := e.key, e
 		if ports := sampled[k.agent]; ports != nil && !ports[k.idx] {
@@ -231,7 +233,8 @@ func (c *Collector) IfaceChecks(now time.Time) []IfaceCheck {
 		if sec < 20 {
 			continue
 		}
-		ic := IfaceCheck{Exporter: k.agent.String(), IfIndex: k.idx, Speed: s.speed, Seconds: sec,
+		addr := k.agent.String()
+		ic := IfaceCheck{Exporter: addr, AgentAddress: addr, IfIndex: k.idx, Speed: s.speed, Seconds: sec,
 			DevInBps: (b.devIn - a.devIn) * 8 / sec, EstInBps: (b.estIn - a.estIn) * 8 / sec,
 			DevOutBps: (b.devOut - a.devOut) * 8 / sec, EstOutBps: (b.estOut - a.estOut) * 8 / sec,
 			DevInPps: (b.devInPkt - a.devInPkt) / sec, EstInPps: (b.estInPkt - a.estInPkt) / sec,

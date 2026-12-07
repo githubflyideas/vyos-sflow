@@ -22,6 +22,9 @@ func (s *Server) getCleanup(w http.ResponseWriter, r *http.Request) {
 	all := s.Store.PurgeSizeBefore(time.Time{})
 	u := s.Store.Usage()
 	exps, _ := s.Store.StoredExporters()
+	if exps == nil {
+		exps = []store.StoredExporter{}
+	}
 	out := map[string]any{"all": true, "estimate": all, "disk_bytes": u.DiskBytes, "oldest": u.Oldest, "exporters": exps}
 	if s.Col != nil {
 		out["stream"] = s.Col.StreamStatus()
@@ -58,7 +61,7 @@ func (s *Server) postReleaseDevice(w http.ResponseWriter, r *http.Request) {
 	out := map[string]string{}
 	if was.IsValid() {
 		out["released"] = was.String()
-		audit(r, "sFlow device released", "device", was)
+		audit(r, "accepted UDP source released", "source_address", was)
 	}
 	writeJSON(w, http.StatusOK, out)
 }
@@ -164,6 +167,6 @@ func (s *Server) postPurgeExporter(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	done.Bytes = max(0, disk-s.Store.Usage().DiskBytes)
-	audit(r, "device flow records deleted", "exporter", a, "records", done.Rows)
+	audit(r, "exporter flow records deleted", "exporter", a.Unmap(), "records", done.Rows)
 	writeJSON(w, http.StatusOK, done)
 }
