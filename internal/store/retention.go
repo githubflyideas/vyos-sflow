@@ -220,6 +220,12 @@ func (s *Store) Retain(now time.Time) (err error) {
 	if err = tx.Commit(); err != nil {
 		return err
 	}
+	// No cutoff here: hourly totals outlive the summaries, and a window
+	// describing them must stay while they do. pruneUnsummarised drops a
+	// window once no aggregate rows remain in it.
+	if err = s.pruneUnsummarised(time.Time{}); err != nil {
+		return fmt.Errorf("retain: %w", err)
+	}
 	// Always checkpoint, including a retry after deletes committed but the prior
 	// checkpoint failed. Logical deletion does not promise disk-file shrinking.
 	if _, err = s.DB.Exec("CHECKPOINT"); err != nil {

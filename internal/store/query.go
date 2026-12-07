@@ -256,6 +256,9 @@ func (s *Store) TopNBy(q Query, dim string, limit int, by string, asc ...bool) (
 	// The flow records go back 48 hours; beyond that only the hourly
 	// summaries have anything, and they answer whole hours without filters.
 	if q.span() > RecordDays*24*time.Hour && !s.rollupOK(q, false) {
+		if len(q.Filters) == 0 && !q.IncludeDup && q.From.Equal(q.From.Truncate(time.Hour)) && q.To.Equal(q.To.Truncate(time.Hour)) && s.unsummarisedOverlap(q) {
+			return nil, fmt.Errorf("the hourly summaries for part of this range may still hold a deleted device's traffic from before summaries were kept per device; choose a range within %d hours, or one outside that device's hours", RecordDays*24)
+		}
 		return nil, fmt.Errorf("ranges over %d hours are answered from the hourly summaries: whole hours, no filters", RecordDays*24)
 	}
 	where, args, err := q.where()

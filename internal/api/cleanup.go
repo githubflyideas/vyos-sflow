@@ -32,6 +32,8 @@ func (s *Server) getCleanup(w http.ResponseWriter, r *http.Request) {
 // postReleaseDevice frees the one device's place: the next device to send
 // sFlow becomes the one accepted. Stored data is not touched.
 func (s *Server) postReleaseDevice(w http.ResponseWriter, r *http.Request) {
+	s.cleanupMu.Lock()
+	defer s.cleanupMu.Unlock()
 	typ, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if typ != "application/json" {
 		apiError(w, http.StatusBadRequest, "json_required")
@@ -62,6 +64,8 @@ func (s *Server) postReleaseDevice(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) postCleanup(w http.ResponseWriter, r *http.Request) {
+	s.cleanupMu.Lock()
+	defer s.cleanupMu.Unlock()
 	if err := validateCleanupRequest(r); err != nil {
 		fail(w, err)
 		return
@@ -94,10 +98,14 @@ func (s *Server) postCleanup(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, done)
 }
 
-// postPurgeExporter deletes all flow records of one device, for a device
+// postPurgeExporter deletes all stored data of one device, for a device
 // whose data should not be there (forged or broken exports). It asks for
-// the device's address and an explicit confirmation.
+// the device's address and an explicit confirmation. Deleting data does
+// not free the one device's place and does not block the device: those
+// are the separate release and blocklist operations.
 func (s *Server) postPurgeExporter(w http.ResponseWriter, r *http.Request) {
+	s.cleanupMu.Lock()
+	defer s.cleanupMu.Unlock()
 	typ, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if typ != "application/json" {
 		apiError(w, http.StatusBadRequest, "json_required")
@@ -116,18 +124,46 @@ func (s *Server) postPurgeExporter(w http.ResponseWriter, r *http.Request) {
 		apiError(w, http.StatusBadRequest, "bad_exporter")
 		return
 	}
+	a = a.Unmap()
 	disk := s.Store.Usage().DiskBytes
+	// Hold both deletion gates across the whole operation: the collector
+	// discards the device's datagrams without recreating its state, and
+	// the pipeline invalidates queued records and discards arrivals, so
+	// nothing for the device can land between deletion and cleanup.
+	if s.Col != nil {
+		s.Col.BeginExporterPurge(a)
+	}
+	if s.Pipe != nil {
+		s.Pipe.BeginExporterPurge(a.String())
+	}
 	var done store.PurgeSize
 	if s.Pipe != nil {
-		done, err = s.Pipe.PurgeExporter(a.Unmap().String())
+		done, err = s.Pipe.PurgeExporter(a.String())
 	} else {
-		done, err = s.Store.PurgeExporter(a.Unmap().String())
+		done, err = s.Store.PurgeExporter(a.String())
+	}
+	if s.Pipe != nil {
+		s.Pipe.EndExporterPurge(a.String())
+	}
+	if err == nil {
+		s.mu.Lock()
+		prefix := a.String() + "|"
+		for key := range srcRate.last {
+			if strings.HasPrefix(key, prefix) {
+				delete(srcRate.last, key)
+				delete(srcRate.ps, key)
+			}
+		}
+		s.mu.Unlock()
+	}
+	if s.Col != nil {
+		s.Col.FinishExporterPurge(a, err == nil)
 	}
 	if err != nil {
 		fail(w, err)
 		return
 	}
 	done.Bytes = max(0, disk-s.Store.Usage().DiskBytes)
-	audit(r, "device flow records deleted", "exporter", a.Unmap(), "records", done.Rows)
+	audit(r, "device flow records deleted", "exporter", a, "records", done.Rows)
 	writeJSON(w, http.StatusOK, done)
 }

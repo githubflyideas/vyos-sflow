@@ -71,7 +71,7 @@ func main() {
 		}
 	}
 	if !skip {
-		if _, err := st.DB.Exec(`INSERT INTO r_hour SELECT ts - to_days(7*k), app, CAST(wire * (1 - 0.006*k) * (0.9 + 0.2*random()) AS BIGINT)
+		if _, err := st.DB.Exec(`INSERT INTO r_hour SELECT ts - to_days(7*k), app, CAST(wire * (1 - 0.006*k) * (0.9 + 0.2*random()) AS BIGINT), exporter
 			FROM r_hour, range(1, 18) t(k) WHERE ts >= ?::TIMESTAMP - INTERVAL 7 DAY AND ts - to_days(7*k) >= ?::TIMESTAMP - INTERVAL 120 DAY
 			AND ts - to_days(7*k) < (SELECT min(ts) FROM r_hour)`, now, now); err != nil {
 			log.Fatal(err)

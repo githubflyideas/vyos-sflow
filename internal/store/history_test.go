@@ -103,7 +103,7 @@ func TestHistoryKeeps125Days(t *testing.T) {
 	now := time.Date(2026, 10, 30, 12, 0, 0, 0, time.UTC)
 	s := openHistory(t, &now)
 	for _, d := range []int{126, 124} {
-		if _, err := s.DB.Exec(`INSERT INTO r_hour VALUES (?, 'HTTPS', 1)`, now.AddDate(0, 0, -d)); err != nil {
+		if _, err := s.DB.Exec(`INSERT INTO r_hour (ts, app, wire) VALUES (?, 'HTTPS', 1)`, now.AddDate(0, 0, -d)); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -144,7 +144,7 @@ func TestHistoryHours(t *testing.T) {
 		{3, "HTTPS", 50},
 		{0, "HTTPS", 9}, // the current hour: not over, left out
 	} {
-		if _, err := s.DB.Exec(`INSERT INTO r_hour VALUES (?, ?, ?)`, cur.Add(-time.Duration(r.ago)*time.Hour), r.app, r.wire); err != nil {
+		if _, err := s.DB.Exec(`INSERT INTO r_hour (ts, app, wire) VALUES (?, ?, ?)`, cur.Add(-time.Duration(r.ago)*time.Hour), r.app, r.wire); err != nil {
 			t.Fatal(err)
 		}
 	}

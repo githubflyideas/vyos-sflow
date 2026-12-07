@@ -79,9 +79,9 @@ const flowCols = `ts TIMESTAMP, src VARCHAR, dst VARCHAR, sport USMALLINT, dport
 var schema = []string{
 	`CREATE TABLE IF NOT EXISTS hot (` + flowCols + `)`,
 	`CREATE TABLE IF NOT EXISTS segments (path VARCHAR PRIMARY KEY, min_ts TIMESTAMP, max_ts TIMESTAMP, rows UBIGINT)`,
-	`CREATE TABLE IF NOT EXISTS r_ts (ts TIMESTAMP, app VARCHAR, bytes UBIGINT, wire UBIGINT, pkts UBIGINT, flows UBIGINT, PRIMARY KEY (ts, app))`,
-	`CREATE TABLE IF NOT EXISTS r_host (ts TIMESTAMP, ip VARCHAR, role UTINYINT, internal BOOLEAN, bytes UBIGINT, wire UBIGINT, pkts UBIGINT, flows UBIGINT, PRIMARY KEY (ts, ip, role, internal))`,
-	`CREATE TABLE IF NOT EXISTS r_dim (ts TIMESTAMP, dim VARCHAR, val VARCHAR, bytes UBIGINT, wire UBIGINT, pkts UBIGINT, flows UBIGINT, PRIMARY KEY (ts, dim, val))`,
+	`CREATE TABLE IF NOT EXISTS r_ts (ts TIMESTAMP, app VARCHAR, bytes UBIGINT, wire UBIGINT, pkts UBIGINT, flows UBIGINT, exporter VARCHAR DEFAULT '', PRIMARY KEY (ts, app, exporter))`,
+	`CREATE TABLE IF NOT EXISTS r_host (ts TIMESTAMP, ip VARCHAR, role UTINYINT, internal BOOLEAN, bytes UBIGINT, wire UBIGINT, pkts UBIGINT, flows UBIGINT, exporter VARCHAR DEFAULT '', PRIMARY KEY (ts, ip, role, internal, exporter))`,
+	`CREATE TABLE IF NOT EXISTS r_dim (ts TIMESTAMP, dim VARCHAR, val VARCHAR, bytes UBIGINT, wire UBIGINT, pkts UBIGINT, flows UBIGINT, exporter VARCHAR DEFAULT '', PRIMARY KEY (ts, dim, val, exporter))`,
 	`CREATE TABLE IF NOT EXISTS meta (k VARCHAR PRIMARY KEY, v VARCHAR)`,
 	historySchema,
 }
@@ -231,6 +231,26 @@ func Open(opt Options) (*Store, error) {
 			return nil, fmt.Errorf("schema: %w", err)
 		}
 	}
+	// Summaries written before exporter attribution existed keep an empty
+	// exporter. They are not guessed at here: deleting a device rebuilds
+	// the affected hours from the flow records that remain (see
+	// PurgeExporter), and unattributed rows outside those hours stay as
+	// the aggregate history they always were.
+	for _, table := range []string{"r_ts", "r_host", "r_dim", "r_hour"} {
+		var columns int
+		if err := s.DB.QueryRow(`SELECT count(*) FROM information_schema.columns WHERE table_schema = 'main' AND table_name = ? AND column_name = 'exporter'`, table).Scan(&columns); err != nil {
+			return nil, fmt.Errorf("schema: %w", err)
+		}
+		if columns > 0 {
+			continue
+		}
+		if _, err := s.DB.Exec(`ALTER TABLE ` + table + ` ADD COLUMN exporter VARCHAR DEFAULT ''`); err != nil {
+			return nil, fmt.Errorf("schema: %w", err)
+		}
+		if _, err := s.DB.Exec(`UPDATE ` + table + ` SET exporter = '' WHERE exporter IS NULL`); err != nil {
+			return nil, fmt.Errorf("schema: %w", err)
+		}
+	}
 	s.migrateSummaries()
 	s.loadSummaryGuard()
 	if err := s.openAppenders(); err != nil {
@@ -329,18 +349,21 @@ func satAdd(a, b uint64) uint64 {
 }
 
 type TSKey struct {
-	TS  time.Time
-	App string
+	TS       time.Time
+	App      string
+	Exporter string
 }
 type HostKey struct {
 	TS       time.Time
 	IP       string
 	Role     uint8
 	Internal bool
+	Exporter string
 }
 type DimKey struct {
 	TS       time.Time
 	Dim, Val string
+	Exporter string
 }
 
 // AppendRollups writes one flush of rollup rows. Rows older than the

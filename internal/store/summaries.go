@@ -417,17 +417,17 @@ func satAddSQL(table, col string) string {
 func (s *Store) writeRollups(ts map[TSKey]*Counters, host map[HostKey]*Counters, dim map[DimKey]*Counters) error {
 	if !s.merged {
 		for k, c := range ts {
-			if err := s.appTS.AppendRow(k.TS.UTC(), k.App, c.Bytes, c.Wire, c.Pkts, c.Flows); err != nil {
+			if err := s.appTS.AppendRow(k.TS.UTC(), k.App, c.Bytes, c.Wire, c.Pkts, c.Flows, k.Exporter); err != nil {
 				return err
 			}
 		}
 		for k, c := range host {
-			if err := s.appHost.AppendRow(k.TS.UTC(), k.IP, k.Role, k.Internal, c.Bytes, c.Wire, c.Pkts, c.Flows); err != nil {
+			if err := s.appHost.AppendRow(k.TS.UTC(), k.IP, k.Role, k.Internal, c.Bytes, c.Wire, c.Pkts, c.Flows, k.Exporter); err != nil {
 				return err
 			}
 		}
 		for k, c := range dim {
-			if err := s.appDim.AppendRow(k.TS.UTC(), k.Dim, k.Val, c.Bytes, c.Wire, c.Pkts, c.Flows); err != nil {
+			if err := s.appDim.AppendRow(k.TS.UTC(), k.Dim, k.Val, c.Bytes, c.Wire, c.Pkts, c.Flows, k.Exporter); err != nil {
 				return err
 			}
 		}
@@ -466,10 +466,10 @@ func (s *Store) writeRollups(ts map[TSKey]*Counters, host map[HostKey]*Counters,
 		return exec(`DROP TABLE stage_` + table)
 	}
 	if len(ts) > 0 {
-		err := stage("r_ts", `ts TIMESTAMP, app VARCHAR, bytes UBIGINT, wire UBIGINT, pkts UBIGINT, flows UBIGINT`,
-			"ts, app", func(app *duckdb.Appender) error {
+		err := stage("r_ts", `ts TIMESTAMP, app VARCHAR, bytes UBIGINT, wire UBIGINT, pkts UBIGINT, flows UBIGINT, exporter VARCHAR`,
+			"ts, app, exporter", func(app *duckdb.Appender) error {
 				for k, c := range ts {
-					if err := app.AppendRow(k.TS.UTC(), k.App, c.Bytes, c.Wire, c.Pkts, c.Flows); err != nil {
+					if err := app.AppendRow(k.TS.UTC(), k.App, c.Bytes, c.Wire, c.Pkts, c.Flows, k.Exporter); err != nil {
 						return err
 					}
 				}
@@ -480,10 +480,10 @@ func (s *Store) writeRollups(ts map[TSKey]*Counters, host map[HostKey]*Counters,
 		}
 	}
 	if len(host) > 0 {
-		err := stage("r_host", `ts TIMESTAMP, ip VARCHAR, role UTINYINT, internal BOOLEAN, bytes UBIGINT, wire UBIGINT, pkts UBIGINT, flows UBIGINT`,
-			"ts, ip, role, internal", func(app *duckdb.Appender) error {
+		err := stage("r_host", `ts TIMESTAMP, ip VARCHAR, role UTINYINT, internal BOOLEAN, bytes UBIGINT, wire UBIGINT, pkts UBIGINT, flows UBIGINT, exporter VARCHAR`,
+			"ts, ip, role, internal, exporter", func(app *duckdb.Appender) error {
 				for k, c := range host {
-					if err := app.AppendRow(k.TS.UTC(), k.IP, k.Role, k.Internal, c.Bytes, c.Wire, c.Pkts, c.Flows); err != nil {
+					if err := app.AppendRow(k.TS.UTC(), k.IP, k.Role, k.Internal, c.Bytes, c.Wire, c.Pkts, c.Flows, k.Exporter); err != nil {
 						return err
 					}
 				}
@@ -494,10 +494,10 @@ func (s *Store) writeRollups(ts map[TSKey]*Counters, host map[HostKey]*Counters,
 		}
 	}
 	if len(dim) > 0 {
-		err := stage("r_dim", `ts TIMESTAMP, dim VARCHAR, val VARCHAR, bytes UBIGINT, wire UBIGINT, pkts UBIGINT, flows UBIGINT`,
-			"ts, dim, val", func(app *duckdb.Appender) error {
+		err := stage("r_dim", `ts TIMESTAMP, dim VARCHAR, val VARCHAR, bytes UBIGINT, wire UBIGINT, pkts UBIGINT, flows UBIGINT, exporter VARCHAR`,
+			"ts, dim, val, exporter", func(app *duckdb.Appender) error {
 				for k, c := range dim {
-					if err := app.AppendRow(k.TS.UTC(), k.Dim, k.Val, c.Bytes, c.Wire, c.Pkts, c.Flows); err != nil {
+					if err := app.AppendRow(k.TS.UTC(), k.Dim, k.Val, c.Bytes, c.Wire, c.Pkts, c.Flows, k.Exporter); err != nil {
 						return err
 					}
 				}
@@ -517,9 +517,9 @@ var summaryTables = []struct {
 	ddl  string
 	keys string
 }{
-	{"r_ts", `ts TIMESTAMP, app VARCHAR, bytes UBIGINT, wire UBIGINT, pkts UBIGINT, flows UBIGINT`, "ts, app"},
-	{"r_host", `ts TIMESTAMP, ip VARCHAR, role UTINYINT, internal BOOLEAN, bytes UBIGINT, wire UBIGINT, pkts UBIGINT, flows UBIGINT`, "ts, ip, role, internal"},
-	{"r_dim", `ts TIMESTAMP, dim VARCHAR, val VARCHAR, bytes UBIGINT, wire UBIGINT, pkts UBIGINT, flows UBIGINT`, "ts, dim, val"},
+	{"r_ts", `ts TIMESTAMP, app VARCHAR, bytes UBIGINT, wire UBIGINT, pkts UBIGINT, flows UBIGINT, exporter VARCHAR DEFAULT ''`, "ts, app, exporter"},
+	{"r_host", `ts TIMESTAMP, ip VARCHAR, role UTINYINT, internal BOOLEAN, bytes UBIGINT, wire UBIGINT, pkts UBIGINT, flows UBIGINT, exporter VARCHAR DEFAULT ''`, "ts, ip, role, internal, exporter"},
+	{"r_dim", `ts TIMESTAMP, dim VARCHAR, val VARCHAR, bytes UBIGINT, wire UBIGINT, pkts UBIGINT, flows UBIGINT, exporter VARCHAR DEFAULT ''`, "ts, dim, val, exporter"},
 }
 
 // migrateSummaries rebuilds any summary table that has no primary key
@@ -529,8 +529,12 @@ var summaryTables = []struct {
 // better than not starting, and the caps and guard still apply.
 func (s *Store) migrateSummaries() {
 	keyed := map[string]bool{}
-	rows, err := s.DB.Query(`SELECT table_name FROM information_schema.table_constraints
-		WHERE table_schema = 'main' AND constraint_type = 'PRIMARY KEY'
+	// A table counts as keyed only when its primary key includes the
+	// exporter: the merge upsert conflicts on the full key, exporter
+	// included, so a key without it (a database from before summaries
+	// carried the exporter) is rebuilt like an unkeyed one.
+	rows, err := s.DB.Query(`SELECT table_name FROM information_schema.key_column_usage
+		WHERE table_schema = 'main' AND column_name = 'exporter'
 		AND table_name IN ('r_ts', 'r_host', 'r_dim')`)
 	if err != nil {
 		log.Printf("store: summary tables: %v; keeping append mode", err)
@@ -580,7 +584,7 @@ func rebuildSummary(tx *sql.Tx, name, ddl, keys string) error {
 	if _, err := tx.Exec(`CREATE TABLE ` + name + `_new (` + ddl + `, PRIMARY KEY (` + keys + `))`); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(`INSERT INTO ` + name + `_new SELECT ` + keys + `, ` +
+	if _, err := tx.Exec(`INSERT INTO ` + name + `_new (` + keys + `, bytes, wire, pkts, flows) SELECT ` + keys + `, ` +
 		satSum("bytes") + `, ` + satSum("wire") + `, ` + satSum("pkts") + `, ` + satSum("flows") +
 		` FROM ` + name + ` GROUP BY ` + keys); err != nil {
 		return err

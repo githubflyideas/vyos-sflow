@@ -27,9 +27,9 @@ func TestRollingRetentionMixedSegmentAndRestart(t *testing.T) {
 	dim := map[DimKey]*Counters{}
 	for _, r := range rows {
 		c := &Counters{Bytes: r.Bytes, Wire: r.Wire}
-		ts[TSKey{r.TS, "HTTPS"}] = c
+		ts[TSKey{TS: r.TS, App: "HTTPS"}] = c
 		host[HostKey{TS: r.TS, IP: r.Src}] = c
-		dim[DimKey{r.TS, "proto", "6"}] = c
+		dim[DimKey{TS: r.TS, Dim: "proto", Val: "6"}] = c
 	}
 	if err = s.AppendRollups(ts, host, dim); err != nil {
 		t.Fatal(err)

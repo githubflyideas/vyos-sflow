@@ -59,10 +59,11 @@ type Server struct {
 	// Listen is the UDP collectors, for the first-run guide on Overview.
 	Listen []ListenInfo
 
-	mu       sync.Mutex
-	sessions map[string]session
-	fails    failLimiter
-	rates    rates
+	mu        sync.Mutex
+	cleanupMu sync.Mutex // serializes history deletion and device release
+	sessions  map[string]session
+	fails     failLimiter
+	rates     rates
 }
 
 // A session lasts sessionIdle after its last use and never longer than
