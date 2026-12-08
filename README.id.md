@@ -133,7 +133,7 @@ Untuk melihat sekilas melalui SSH, jalankan satu perintah:
 ```
 
 - **Tidak ada layanan lokal yang berjalan:** memulai kolektor sFlow sementara dan membuka dasbor terminal. Tidak diperlukan perintah `serve` terpisah, browser, atau instalasi layanan.
-- **Layanan lokal sudah berjalan:** terhubung ke layanan itu menggunakan kredensial lokalnya alih-alih memulai kolektor kedua. Suatu layanan dianggap berjalan ketika direktori data (`./vyso_sflow_data`, atau `VYOS_SFLOW_DATA`) menyimpan alamat yang ditulis layanan saat mulai dan alamat itu menjawab, atau ketika sesuatu mendengarkan di `127.0.0.1:8066`. `-data`, `-url`, atau `-user` selalu terhubung ke layanan yang ada.
+- **Layanan lokal sudah berjalan:** terhubung ke layanan itu menggunakan kredensial lokalnya alih-alih memulai kolektor kedua. Suatu layanan dianggap berjalan ketika direktori data (`./vyso_sflow_data`, atau `VYOS_SFLOW_DATA`) menyimpan alamat yang ditulis layanan saat mulai dan alamat itu menjawab, atau ketika sesuatu mendengarkan di `127.0.0.1:8066`. `-data`, `-url` selalu terhubung ke layanan yang ada.
 - **Keluar dengan `q` atau `Ctrl+C`:** menutup TUI dan kolektor sementara apa pun yang dimulainya. Layanan yang ada tetap berjalan.
 
 Riwayat TUI mandiri hanya bertahan selama sesi itu. Data sementaranya dihapus saat keluar; akun yang ada dan `./vyso_sflow_data` tidak dibersihkan. Terus gunakan `serve` atau layanan sistem opsional ketika Anda menginginkan pengumpulan terus-menerus dan riwayat yang persisten.

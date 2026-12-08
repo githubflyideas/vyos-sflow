@@ -133,7 +133,7 @@ Para echar un vistazo rápido por SSH, ejecuta un comando:
 ```
 
 - **Ningún servicio local en ejecución:** inicia un recopilador sFlow temporal y abre el panel en terminal. No se necesita ningún comando `serve` separado, navegador ni instalación de servicio.
-- **Servicio local ya en ejecución:** se conecta a él usando sus credenciales locales en lugar de iniciar un segundo recopilador. Un servicio cuenta como en ejecución cuando el directorio de datos (`./vyso_sflow_data`, o `VYOS_SFLOW_DATA`) contiene la dirección que el servicio escribió al inicio y esa dirección responde, o cuando algo escucha en `127.0.0.1:8066`. `-data`, `-url` o `-user` siempre se conectan a un servicio existente.
+- **Servicio local ya en ejecución:** se conecta a él usando sus credenciales locales en lugar de iniciar un segundo recopilador. Un servicio cuenta como en ejecución cuando el directorio de datos (`./vyso_sflow_data`, o `VYOS_SFLOW_DATA`) contiene la dirección que el servicio escribió al inicio y esa dirección responde, o cuando algo escucha en `127.0.0.1:8066`. `-data`, `-url` siempre se conectan a un servicio existente.
 - **Salir con `q` o `Ctrl+C`:** cierra la TUI y cualquier recopilador temporal que haya iniciado. Un servicio existente sigue en ejecución.
 
 El historial de la TUI independiente dura solo esa sesión. Sus datos temporales se eliminan al salir; las cuentas existentes y `./vyso_sflow_data` no se borran. Sigue usando `serve` o el servicio del sistema opcional cuando quieras recopilación continua e historial persistente.

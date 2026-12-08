@@ -133,7 +133,7 @@ Mở `http://HOST_IP:8066` và đăng nhập với tên `admin` bằng mật kh�
 ```
 
 - **Không có dịch vụ cục bộ nào đang chạy:** khởi động một bộ thu thập sFlow tạm thời và mở bảng điều khiển terminal. Không cần lệnh `serve` riêng, trình duyệt hay cài đặt dịch vụ.
-- **Dịch vụ cục bộ đã đang chạy:** kết nối tới nó bằng thông tin đăng nhập cục bộ của nó thay vì khởi động bộ thu thập thứ hai. Một dịch vụ được coi là đang chạy khi thư mục dữ liệu (`./vyso_sflow_data`, hoặc `VYOS_SFLOW_DATA`) chứa địa chỉ dịch vụ đã viết lúc khởi động và địa chỉ đó trả lời, hoặc khi có thứ gì đó lắng nghe trên `127.0.0.1:8066`. `-data`, `-url` hoặc `-user` luôn kết nối tới một dịch vụ hiện có.
+- **Dịch vụ cục bộ đã đang chạy:** kết nối tới nó bằng thông tin đăng nhập cục bộ của nó thay vì khởi động bộ thu thập thứ hai. Một dịch vụ được coi là đang chạy khi thư mục dữ liệu (`./vyso_sflow_data`, hoặc `VYOS_SFLOW_DATA`) chứa địa chỉ dịch vụ đã viết lúc khởi động và địa chỉ đó trả lời, hoặc khi có thứ gì đó lắng nghe trên `127.0.0.1:8066`. `-data`, `-url` luôn kết nối tới một dịch vụ hiện có.
 - **Thoát bằng `q` hoặc `Ctrl+C`:** đóng TUI và bất kỳ bộ thu thập tạm thời nào nó đã khởi động. Một dịch vụ hiện có vẫn tiếp tục chạy.
 
 Lịch sử TUI độc lập chỉ kéo dài trong phiên đó. Dữ liệu tạm thời của nó bị xóa khi thoát; các tài khoản hiện có và `./vyso_sflow_data` không bị xóa. Hãy tiếp tục dùng `serve` hoặc dịch vụ hệ thống tùy chọn khi bạn muốn thu thập liên tục và lịch sử bền vững.

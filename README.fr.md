@@ -133,7 +133,7 @@ Pour un coup d'œil rapide par SSH, lancez une commande :
 ```
 
 - **Aucun service local en cours :** démarre un collecteur sFlow temporaire et ouvre le tableau de bord en terminal. Aucune commande `serve` séparée, aucun navigateur ni installation de service n'est nécessaire.
-- **Service local déjà en cours :** s'y connecte avec ses identifiants locaux au lieu de démarrer un second collecteur. Un service compte comme en cours quand le répertoire de données (`./vyso_sflow_data`, ou `VYOS_SFLOW_DATA`) contient l'adresse que le service a écrite au démarrage et que cette adresse répond, ou quand quelque chose écoute sur `127.0.0.1:8066`. `-data`, `-url` ou `-user` se connectent toujours à un service existant.
+- **Service local déjà en cours :** s'y connecte avec ses identifiants locaux au lieu de démarrer un second collecteur. Un service compte comme en cours quand le répertoire de données (`./vyso_sflow_data`, ou `VYOS_SFLOW_DATA`) contient l'adresse que le service a écrite au démarrage et que cette adresse répond, ou quand quelque chose écoute sur `127.0.0.1:8066`. `-data`, `-url` se connectent toujours à un service existant.
 - **Quitter avec `q` ou `Ctrl+C` :** ferme la TUI et tout collecteur temporaire qu'elle a démarré. Un service existant continue de tourner.
 
 L'historique de la TUI autonome ne dure que le temps de cette session. Ses données temporaires sont supprimées à la sortie ; les comptes existants et `./vyso_sflow_data` ne sont pas effacés. Continuez d'utiliser `serve` ou le service système optionnel quand vous voulez une collecte continue et un historique persistant.

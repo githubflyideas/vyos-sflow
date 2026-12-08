@@ -400,7 +400,7 @@ const mdSlug = (s, seen) => {
 function mdHref(u) {
   let m;
   if (u.startsWith('#')) return {href: u, cls: 'mdin'};
-  if ((m = /^MANUAL(?:\.([a-z]{2}(?:-[A-Z]{2})?))?\.md(#.*)?$/.exec(u))) return {href: '#v=help', lang: m[1] || 'en'};
+  if ((m = /^MANUAL(?:\.([a-z]{2}))?\.md(#.*)?$/.exec(u))) return {href: '#v=help', lang: m[1] || 'en'};
   if (/^https?:\/\//.test(u)) return {href: u, ext: true};
   if ((m = /^\.\.\/([\w.-]+\.md)$/.exec(u))) return {href: GH + m[1], ext: true};
   return null;

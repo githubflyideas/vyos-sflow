@@ -133,7 +133,7 @@ Für einen schnellen Blick über SSH führen Sie einen Befehl aus:
 ```
 
 - **Kein lokaler Dienst läuft:** startet einen temporären sFlow-Kollektor und öffnet das Terminal-Dashboard. Kein separater `serve`-Befehl, Browser oder Dienstinstallation ist nötig.
-- **Lokaler Dienst läuft bereits:** verbindet sich mit ihm mit seinen lokalen Anmeldedaten, statt einen zweiten Kollektor zu starten. Ein Dienst gilt als laufend, wenn das Datenverzeichnis (`./vyso_sflow_data` oder `VYOS_SFLOW_DATA`) die Adresse enthält, die der Dienst beim Start geschrieben hat, und diese Adresse antwortet, oder wenn etwas auf `127.0.0.1:8066` hört. `-data`, `-url` oder `-user` verbinden sich immer mit einem vorhandenen Dienst.
+- **Lokaler Dienst läuft bereits:** verbindet sich mit ihm mit seinen lokalen Anmeldedaten, statt einen zweiten Kollektor zu starten. Ein Dienst gilt als laufend, wenn das Datenverzeichnis (`./vyso_sflow_data` oder `VYOS_SFLOW_DATA`) die Adresse enthält, die der Dienst beim Start geschrieben hat, und diese Adresse antwortet, oder wenn etwas auf `127.0.0.1:8066` hört. `-data`, `-url` verbinden sich immer mit einem vorhandenen Dienst.
 - **Beenden mit `q` oder `Ctrl+C`:** schließt die TUI und jeden temporären Kollektor, den sie gestartet hat. Ein vorhandener Dienst läuft weiter.
 
 Die History der eigenständigen TUI dauert nur für diese Sitzung. Ihre temporären Daten werden beim Beenden entfernt; vorhandene Konten und `./vyso_sflow_data` werden nicht gelöscht. Verwenden Sie weiterhin `serve` oder den optionalen Systemdienst, wenn Sie kontinuierliche Sammlung und dauerhafte History möchten.

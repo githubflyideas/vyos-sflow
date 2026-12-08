@@ -11,7 +11,7 @@
 
 **▶ [試用線上展示（唯讀，模擬流量）](https://githubflyideas.github.io/vyos-sflow/demo/)**
 
-[快速開始](#快速開始) · [更多設定](#更多設定) · [終端機檢視](#臨時終端機檢視tui) · [截圖](#截圖) · [使用者手冊](docs/MANUAL.zh-TW.md) · [服務安裝](docs/VYOS.md)
+[快速開始](#快速開始) · [更多設定](#更多設定) · [終端機檢視](#臨時終端機檢視tui) · [截圖](#截圖) · [使用者手冊](docs/MANUAL.md) · [服務安裝](docs/VYOS.md)
 
 [Buy Me a Coffee](https://www.buymeacoffee.com/route66traffic66) —— 如果 vyos-sflow 對你有用，可以在這裡支持這個專案。
 
@@ -133,7 +133,7 @@ docker run -d --name vyos-sflow \
 ```
 
 - **沒有本機服務在執行：** 啟動一個臨時 sFlow 收集器並開啟終端機儀表板。不需要單獨的 `serve` 指令、瀏覽器或服務安裝。
-- **本機服務已在執行：** 用它的本機憑證連上去，而不是再啟動第二個收集器。服務在執行的判定：資料目錄（`./vyso_sflow_data`，或 `VYOS_SFLOW_DATA`）裡存著服務啟動時寫入的位址且該位址有回應，或者有東西在監聽 `127.0.0.1:8066`。`-data`、`-url` 或 `-user` 始終連接既有服務。
+- **本機服務已在執行：** 用它的本機憑證連上去，而不是再啟動第二個收集器。服務在執行的判定：資料目錄（`./vyso_sflow_data`，或 `VYOS_SFLOW_DATA`）裡存著服務啟動時寫入的位址且該位址有回應，或者有東西在監聽 `127.0.0.1:8066`。`-data`、`-url` 始終連接既有服務。
 - **用 `q` 或 `Ctrl+C` 離開：** 關閉 TUI 和它啟動的臨時收集器。既有服務繼續執行。
 
 獨立 TUI 的歷史只存在於本次工作階段。離開時臨時資料會被刪除；既有帳號和 `./vyso_sflow_data` 不會被清。想要持續收集和持久歷史，繼續用 `serve` 或可選的系統服務。
@@ -149,7 +149,7 @@ curl -H "Authorization: Bearer $(cat ./vyso_sflow_data/api-token-readonly)" \
   http://127.0.0.1:8066/api/v1/status
 ```
 
-唯讀權杖只能讀；管理員呼叫對它關閉。完整說明在 `/api/v1/openapi.json` 提供，也保存在 [docs/openapi.json](docs/openapi.json)；[手冊](docs/MANUAL.zh-TW.md)裡有細節。
+唯讀權杖只能讀；管理員呼叫對它關閉。完整說明在 `/api/v1/openapi.json` 提供，也保存在 [docs/openapi.json](docs/openapi.json)；[手冊](docs/MANUAL.md)裡有細節。
 
 ## 怎麼讀這些數字
 
@@ -198,7 +198,7 @@ v1.2.9 在 VyOS 上的原生截圖：路由器自身的 sFlow 以 1/1000 取樣�
 
 想要自動啟動？[安裝為服務](docs/VYOS.md)。否則，繼續直接執行可執行檔。
 
-[設定](docs/VYOS.md) · [使用者手冊](docs/MANUAL.zh-TW.md) · [相容性與驗證](docs/VALIDATION.md) · [安全與校驗下載](SECURITY.md)
+[設定](docs/VYOS.md) · [使用者手冊](docs/MANUAL.md) · [相容性與驗證](docs/VALIDATION.md) · [安全與校驗下載](SECURITY.md)
 
 ## 授權與商標
 
