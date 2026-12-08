@@ -23,11 +23,15 @@ func audit(r *http.Request, event string, fields ...any) {
 	log.Print(b.String())
 }
 
-// actorOf names who made a request: the signed-in user, "local" for this
-// machine's own token (the TUI and the subcommands), "" before sign-in.
+// actorOf names who made a request: the signed-in user, "local" for a
+// read-write token (the terminal view, the subcommands, a script),
+// "api-read-only" for the read-only API token, "" before sign-in.
 func actorOf(r *http.Request) string {
 	if u := userOf(r); u != "" {
 		return u
+	}
+	if tokenTier(r) == "read_only" {
+		return "api-read-only"
 	}
 	if local(r) {
 		return "local"

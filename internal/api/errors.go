@@ -29,6 +29,7 @@ var errorText = map[string]string{
 	"change_password":    "The default password must be changed first.",
 	"cross_origin":       "The request came from another site.",
 	"not_admin":          "Only the administrator may do this.",
+	"read_only":          "This API token is read-only; it cannot change anything.",
 	"fixed":              "The passwords were given at start and cannot be changed here.",
 	"exists":             "A user with this name already exists.",
 	"no_user":            "There is no such user.",

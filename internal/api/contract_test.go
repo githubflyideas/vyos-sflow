@@ -104,7 +104,7 @@ func TestWrongMethodIs405WithAllow(t *testing.T) {
 // are still served.
 func TestUnknownRouteIsJSON404(t *testing.T) {
 	h := contractServer(t)
-	for _, c := range []struct{ method, path string }{{"GET", "/api/nope"}, {"POST", "/api/nope"}, {"GET", "/api/v1/me"}, {"DELETE", "/api/"}} {
+	for _, c := range []struct{ method, path string }{{"GET", "/api/nope"}, {"POST", "/api/nope"}, {"GET", "/api/v1/nope"}, {"GET", "/api/v2/me"}, {"DELETE", "/api/"}, {"DELETE", "/api/v1/"}} {
 		w := call(h, c.method, c.path, "")
 		if w.Code != http.StatusNotFound || errorOf(t, w) != "not_found" {
 			t.Errorf("%s %s: %d %s", c.method, c.path, w.Code, w.Body)
@@ -264,7 +264,7 @@ func TestOpenAPIMatchesTheRoutes(t *testing.T) {
 	var documented, registered []string
 	for p, ops := range doc.Paths {
 		for m := range ops {
-			documented = append(documented, strings.ToUpper(m)+" /api"+p)
+			documented = append(documented, strings.ToUpper(m)+" /api/v1"+p)
 		}
 	}
 	s := &Server{}

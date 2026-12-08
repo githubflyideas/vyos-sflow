@@ -1,4 +1,4 @@
-// Package docs embeds the product's operator manual.
+// Package docs embeds the product's operator manual and API description.
 package docs
 
 import "embed"
@@ -7,3 +7,8 @@ import "embed"
 //
 //go:embed MANUAL.md
 var FS embed.FS
+
+// OpenAPIJSON is the API description served at /api/v1/openapi.json.
+//
+//go:embed openapi.json
+var OpenAPIJSON []byte

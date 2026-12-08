@@ -138,6 +138,17 @@ Standalone TUI history lasts only for that session. Its temporary data is remove
 
 Press `?` for keyboard help. The terminal view runs on the router itself, over SSH, and attaches to the service there with the service's own token; `-data DIR` names the service's data directory when it is not the default. From another machine, use the web page. Explicit connection options never start a replacement collector if the connection fails.
 
+### API for scripts
+
+Everything the pages show is also a JSON API under `/api/v1` (the older `/api` spelling of each route still works). No setting turns it on: on first start the service writes two API tokens into the data directory, `api-token` (read-write) and `api-token-readonly` (read-only, for handing to a monitoring system). Send one as a bearer token:
+
+```sh
+curl -H "Authorization: Bearer $(cat ./vyso_sflow_data/api-token-readonly)" \
+  http://127.0.0.1:8066/api/v1/status
+```
+
+The read-only token can only read; the administrator calls stay closed to it. The full description is served at `/api/v1/openapi.json` and kept in [docs/openapi.json](docs/openapi.json); the [manual](docs/MANUAL.md) has the details.
+
 ## Reading the numbers
 
 | View | What the numbers mean |
