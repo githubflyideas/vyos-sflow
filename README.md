@@ -2,6 +2,8 @@
   <img src="docs/images/vyos-sflow-logo.png" alt="vyos-sflow logo" width="240">
 </p>
 
+**English** · [简体中文](README.zh.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [اردو](README.ur.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [한국어](README.ko.md) · [繁體中文](README.zh-TW.md)
+
 # vyos-sflow
 <img width="1280" height="720" alt="vyos-sflow: download, run and open the dashboard" src="docs/images/vyos-sflow-quickstart.gif" />
 

@@ -9,7 +9,7 @@ import (
 	"github.com/githubflyideas/vyos-sflow/docs"
 )
 
-var manualLang = regexp.MustCompile(`^[a-z]{2}$`)
+var manualLang = regexp.MustCompile(`^[a-z]{2}(-[A-Z]{2})?$`)
 
 // manual serves the user manual in the language asked for, else English.
 // It is markdown; the page renders it, escaping everything in it.

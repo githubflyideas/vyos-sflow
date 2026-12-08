@@ -3,7 +3,7 @@
 
 // ------------------------------------------------------------ i18n
 // Ordered by total number of speakers (Ethnologue).
-const LANGS = [['en','English'],['zh','中文'],['hi','हिन्दी'],['es','Español'],['ar','العربية'],['fr','Français'],
+const LANGS = [['en','English'],['zh','简体中文'],['hi','हिन्दी'],['es','Español'],['ar','العربية'],['fr','Français'],
   ['bn','বাংলা'],['pt','Português'],['ru','Русский'],['id','Bahasa Indonesia'],['ur','اردو'],['de','Deutsch'],['ja','日本語'],['vi','Tiếng Việt'],['ko','한국어']];
 const RTL = new Set(['ar', 'ur']);
 let LANG = 'en', DICT = {}, EN = {};
@@ -400,7 +400,7 @@ const mdSlug = (s, seen) => {
 function mdHref(u) {
   let m;
   if (u.startsWith('#')) return {href: u, cls: 'mdin'};
-  if ((m = /^MANUAL(?:\.([a-z]{2}))?\.md(#.*)?$/.exec(u))) return {href: '#v=help', lang: m[1] || 'en'};
+  if ((m = /^MANUAL(?:\.([a-z]{2}(?:-[A-Z]{2})?))?\.md(#.*)?$/.exec(u))) return {href: '#v=help', lang: m[1] || 'en'};
   if (/^https?:\/\//.test(u)) return {href: u, ext: true};
   if ((m = /^\.\.\/([\w.-]+\.md)$/.exec(u))) return {href: GH + m[1], ext: true};
   return null;
