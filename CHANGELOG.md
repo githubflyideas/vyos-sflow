@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.10
+
+- The History page's daily rankings now start from 2 days ago instead of 3, so the day just outside the 48-hour detail window has its own ranking tab like the days after it.
+
 ## 1.5.9
 
 - The HTTP API is now a formal, versioned interface for scripts: every route answers under `/api/v1/` (the old `/api/` spelling keeps working), and the API description is served by the program itself at `GET /api/v1/openapi.json`. Two token files are created in the data directory on first start, `api-token` (read-write) and `api-token-readonly` (read-only); a read-only token can query everything and change nothing, so monitoring systems and scripts no longer need an administrator login. Existing deployments need no change: the tokens appear on their own, and clearing a token file disables that tier.
