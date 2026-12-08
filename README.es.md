@@ -19,7 +19,7 @@ Análisis local de tráfico sFlow para VyOS y Linux. Consulta el ancho de banda,
 | --- | --- |
 | Web | Ancho de banda, tráfico de interfaces desde los propios contadores del dispositivo, clasificaciones de clientes/servidores y registros de flujo; cinco temas de claro a oscuro |
 | TUI | Un comando para una vista temporal por SSH |
-| History | Registros de flujo de 2 días (48 horas); menos cuando el disco escasea. Clasificaciones por host, aplicación, protocolo y AS para cada uno de los días de hace 2 a 7 días cuando configuras `retention-days`, y totales por hora por servicio de puerto durante 120 días. Los resúmenes que los respaldan tienen un tamaño limitado, de modo que la base de datos no puede llenar el disco. Almacenado con DuckDB™ |
+| History | Registros de flujo de 2 días (48 horas); menos cuando el disco escasea. Clasificaciones por host, aplicación, protocolo para cada uno de los días de hace 2 a 7 días cuando configuras `retention-days`, y totales por hora por servicio de puerto durante 120 días. Los resúmenes que los respaldan tienen un tamaño limitado, de modo que la base de datos no puede llenar el disco. Almacenado con DuckDB™ |
 | Texto de la UI | 15 idiomas de interfaz |
 | Compilación | Linux amd64, incluido VyOS |
 
@@ -81,7 +81,7 @@ Para cuando quieres más que el inicio rápido: cuánto tiempo se guarda el hist
 
 ### Cuántos días clasifica la página History
 
-Los registros de flujo siempre se guardan 2 días (48 horas). La página History también puede clasificar hosts, aplicaciones, protocolos y números AS para cada uno de los días de hace 2 a 7 días; configura `retention-days` con cuántos días atrás quieres, de 3 a 7. El valor predeterminado es 2, que no muestra pestañas de días. El número es la pestaña más antigua: 5 da los días de hace 2, 3, 4 y 5 días. Los totales por hora que lo respaldan son pequeños: unas pocas filas por host, aplicación, protocolo y AS cada hora, no una por flujo.
+Los registros de flujo siempre se guardan 2 días (48 horas). La página History también puede clasificar hosts, aplicaciones, protocolos para cada uno de los días de hace 2 a 7 días; configura `retention-days` con cuántos días atrás quieres, de 3 a 7. El valor predeterminado es 2, que no muestra pestañas de días. El número es la pestaña más antigua: 5 da los días de hace 2, 3, 4 y 5 días. Los totales por hora que lo respaldan son pequeños: unas pocas filas por host, aplicación, protocolo cada hora, no una por flujo.
 
 **Ejecutar el binario directamente** (paso 2 anterior), 7 días atrás:
 

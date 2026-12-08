@@ -481,19 +481,6 @@ func (p *Pipeline) process(r *flow.Record) {
 	default:
 		dir = store.DirTransit
 	}
-	// The peer is the external end of the flow; its AS is the one the router
-	// reported for that address. Without BGP the router reports none (0).
-	var peerAS uint32
-	cliAS, srvAS := r.SrcAS, r.DstAS
-	if !srcIsClient {
-		cliAS, srvAS = srvAS, cliAS
-	}
-	switch dir {
-	case store.DirOutbound:
-		peerAS = srvAS
-	case store.DirInbound:
-		peerAS = cliAS
-	}
 	svcPort := sport
 	if r.Proto != 6 && r.Proto != 17 && r.Proto != 132 {
 		svcPort = 0
@@ -528,7 +515,6 @@ func (p *Pipeline) process(r *flow.Record) {
 		InIf: r.InIf, OutIf: r.OutIf, VLAN: r.VLAN, Encap: uint8(r.Encap), Dir: dir,
 
 		TCPFlags: r.TCPFlags, Mult: float32(mult), SampKnown: r.SamplingKnown, CliInt: cliInt, SrvInt: srvInt,
-		PeerASN: peerAS,
 	}
 	key := dkey{src, dst, r.SrcPort, r.DstPort, r.Proto}
 	org2 := origin{r.Exporter, r.Domain, r.Observation, r.InIf, r.OutIf, r.Direction}
@@ -659,9 +645,6 @@ func (p *Pipeline) rollup(r *store.Row) {
 	}
 	for _, k := range dims {
 		add(p.rDim, k)
-	}
-	if r.PeerASN != 0 {
-		add(p.rDim, store.DimKey{TS: bucket, Dim: "as", Val: strconv.FormatUint(uint64(r.PeerASN), 10), Exporter: r.Exporter})
 	}
 }
 

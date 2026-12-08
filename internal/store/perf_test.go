@@ -36,7 +36,7 @@ func TestHistoryRankingsOnABusyNetwork(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for _, dim := range []string{"app", "proto", "as"} {
+	for _, dim := range []string{"app", "proto"} {
 		q := fmt.Sprintf(`INSERT INTO r_dim (ts, dim, val, bytes, wire, pkts, flows) SELECT ?::TIMESTAMP + to_hours(h), '%s', 'v' || i, i * 1000, i * 1100, 10, 2 FROM range(%d) a(h), range(300) b(i)`, dim, hours)
 		if _, err = s.DB.Exec(q, start); err != nil {
 			t.Fatal(err)
@@ -55,7 +55,7 @@ func TestHistoryRankingsOnABusyNetwork(t *testing.T) {
 			for _, c := range []struct {
 				dim   string
 				limit int
-			}{{"client", 33}, {"server", 33}, {"app", 66}, {"proto", 66}, {"as", 66}} {
+			}{{"client", 33}, {"server", 33}, {"app", 66}, {"proto", 66}} {
 				t1 := time.Now()
 				got, err := s.TopNBy(Query{From: from, To: from.Add(2 * time.Hour)}, c.dim, c.limit, "wire")
 				d := time.Since(t1)

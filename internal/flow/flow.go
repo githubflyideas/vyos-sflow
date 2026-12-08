@@ -84,8 +84,6 @@ type Record struct {
 	// all packets, which cannot tell.
 	Opener int8
 
-	SrcAS, DstAS uint32
-
 	Exporter netip.Addr
 	// Domain is the sFlow sub-agent, so logical exporters stay apart.
 	Domain uint32

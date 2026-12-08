@@ -23,7 +23,7 @@ const keyOf = u => {
   if (!login.ok()) throw new Error('login ' + login.status());
   const seen = new Set();
   const visit = async h => { if (seen.has(h)) return; seen.add(h); await p.goto(base + '/' + h); await p.waitForTimeout(1500); };
-  const R = ['15m', '30m', '1h', '2h', '4h', '6h', '8h', '12h', '18h', '1d', '2d'], D = ['host', 'app', 'proto', 'as'];
+  const R = ['15m', '30m', '1h', '2h', '4h', '6h', '8h', '12h', '18h', '1d', '2d'], D = ['host', 'app', 'proto'];
   for (const r of R) {
     await visit(`#v=overview&r=${r}`);
     await visit(`#v=topn&r=${r}`);
@@ -42,7 +42,7 @@ const keyOf = u => {
   const st = responses['/api/status'];
   const now = Date.now(), H = 36e5, top = Math.floor(now / H) * H;
   const windows = {};
-  const dims = [['client', 33], ['server', 33], ['app', 66], ['proto', 66], ['as', 66]];
+  const dims = [['client', 33], ['server', 33], ['app', 66], ['proto', 66]];
   for (let s = top - 8 * 24 * H; s <= top - 2 * 24 * H; s += H) {
     for (const [dim, limit] of dims) {
       const q = new URLSearchParams({range: '1h', from: String(s), to: String(s + 2 * H), dim, limit: String(limit), tz: '0'});

@@ -893,8 +893,7 @@
         "client",
         "server",
         "app",
-        "proto",
-        "as"
+        "proto"
        ]
       }
      },
