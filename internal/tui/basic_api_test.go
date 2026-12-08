@@ -71,12 +71,12 @@ func TestBasicPagesOnlyRequestSupportedAPI(t *testing.T) {
 }
 
 func TestHistoryRangesMatch48HourBoundary(t *testing.T) {
-	want := []string{"15m", "30m", "1h", "6h", "12h", "24h", "48h"}
+	want := []string{"15m", "30m", "1h", "2h", "4h", "6h", "8h", "12h", "18h", "1d", "2d"}
 	if !slices.Equal(ranges, want) {
 		t.Fatalf("ranges: %v", ranges)
 	}
 	if rangeDur[len(rangeDur)-1] != 48*time.Hour {
-		t.Fatal("48h duration mismatch")
+		t.Fatal("2d duration mismatch")
 	}
 	a := newApp(Options{Lang: "en"})
 	if ranges[a.rng] != "1h" {

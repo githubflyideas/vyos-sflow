@@ -41,8 +41,8 @@ async function verifySemantics(page) {
   for (const text of await page.locator('#v-topn .sum').allTextContents()) assert.match(text, /not Top 33 subtotal/);
   await page.locator('#nav [data-v=records]').click();
   await page.locator('#recordWindow').waitFor({state:'visible'});
-  const response = page.waitForResponse(r => new URL(r.url()).pathname === '/api/records' && new URL(r.url()).searchParams.get('range') === '48h');
-  await page.locator('#range [data-r="48h"]').click();
+  const response = page.waitForResponse(r => new URL(r.url()).pathname === '/api/records' && new URL(r.url()).searchParams.get('range') === '2d');
+  await page.locator('#range [data-r="2d"]').click();
   const res = await response;
   assert.equal(res.status(),200);
   const data = await res.json();
@@ -54,7 +54,7 @@ async function verifySemantics(page) {
   const multipliers = await page.locator('.rec tbody tr:not(:has(.empty)) td:last-child').allTextContents();
   assert.equal(multipliers.length,data.rows.length);
   data.rows.forEach((row,i) => assert.equal(multipliers[i], Number.isFinite(row.mult) && row.mult>0 ? 'Estimated ×'+new Intl.NumberFormat('en',{maximumFractionDigits:2,minimumFractionDigits:2}).format(row.mult) : '—'));
-  assert.equal(await page.locator('#range [data-r="48h"]').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#range [data-r="2d"]').getAttribute('aria-pressed'),'true');
   await page.locator('#range [data-r="1h"]').click();
 }
 async function verify(page) {
@@ -84,13 +84,13 @@ async function verify(page) {
   for (const [view,endpoint] of [['overview','overview'],['topn','topn']]) {
     await page.locator(`#nav [data-v=${view}]`).click();
     await page.locator(`#v-${view}.on .panel`).first().waitFor({state:'visible'});
-    for (const range of ['15m','30m','1h','6h','12h','24h','48h']) {
+    for (const range of ['15m','30m','1h','2h','4h','6h','8h','12h','18h','1d','2d']) {
       const response = page.waitForResponse(r => new URL(r.url()).pathname === '/api/'+endpoint && new URL(r.url()).searchParams.get('range') === range);
       await page.locator(`#range [data-r="${range}"]`).click();
       assert.equal((await response).status(),200);
     }
   }
-  assert.deepEqual(await page.locator('#range [data-r]').evaluateAll(xs=>xs.map(x=>x.dataset.r)),['15m','30m','1h','6h','12h','24h','48h']);
+  assert.deepEqual(await page.locator('#range [data-r]').evaluateAll(xs=>xs.map(x=>x.dataset.r)),['15m','30m','1h','2h','4h','6h','8h','12h','18h','1d','2d']);
   await page.locator('#range [data-r="1h"]').click();
   for (const code of await page.locator('#lang option').evaluateAll(xs=>xs.map(x=>x.value))) {
     const catalogResponse = await page.request.get(new URL(`i18n/${code}.json`, page.url()).href);
