@@ -19,7 +19,7 @@ Analyse locale du trafic sFlow pour VyOS et Linux. Consultez la bande passante, 
 | --- | --- |
 | Web | Bande passante, trafic des interfaces d'après les compteurs propres de l'appareil, classements des clients/serveurs et enregistrements de flux ; cinq thèmes, du clair au sombre |
 | TUI | Une commande pour une vue temporaire par SSH |
-| History | Enregistrements de flux pendant 2 jours (48 heures) ; moins quand le disque vient à manquer. Classements par hôte, application, protocole et AS pour chacun des jours d'il y a 2 à 7 jours quand vous définissez `retention-days`, et totaux horaires par service de port pendant 120 jours. Les résumés qui les sous-tendent sont de taille limitée, donc la base de données ne peut pas remplir le disque. Stocké avec DuckDB™ |
+| History | Enregistrements de flux pendant 2 jours (48 heures) ; moins quand le disque vient à manquer. Classements par hôte, application, protocole pour chacun des jours d'il y a 2 à 7 jours quand vous définissez `retention-days`, et totaux horaires par service de port pendant 120 jours. Les résumés qui les sous-tendent sont de taille limitée, donc la base de données ne peut pas remplir le disque. Stocké avec DuckDB™ |
 | Texte de l'interface | 15 langues d'interface |
 | Compilation | Linux amd64, y compris VyOS |
 
@@ -81,7 +81,7 @@ Pour quand vous voulez plus que le démarrage rapide : combien de temps l'histor
 
 ### Combien de jours la page History classe
 
-Les enregistrements de flux sont toujours conservés 2 jours (48 heures). La page History peut aussi classer les hôtes, applications, protocoles et numéros AS pour chacun des jours d'il y a 2 à 7 jours ; définissez `retention-days` sur le nombre de jours en arrière que vous voulez, de 3 à 7. La valeur par défaut est 2, ce qui n'affiche aucun onglet de jour. Le nombre est l'onglet le plus ancien : 5 donne les jours d'il y a 2, 3, 4 et 5 jours. Les totaux horaires qui les sous-tendent sont petits : quelques lignes par hôte, application, protocole et AS chaque heure, pas une par flux.
+Les enregistrements de flux sont toujours conservés 2 jours (48 heures). La page History peut aussi classer les hôtes, applications, protocoles pour chacun des jours d'il y a 2 à 7 jours ; définissez `retention-days` sur le nombre de jours en arrière que vous voulez, de 3 à 7. La valeur par défaut est 2, ce qui n'affiche aucun onglet de jour. Le nombre est l'onglet le plus ancien : 5 donne les jours d'il y a 2, 3, 4 et 5 jours. Les totaux horaires qui les sous-tendent sont petits : quelques lignes par hôte, application, protocole chaque heure, pas une par flux.
 
 **Exécution directe du binaire** (étape 2 ci-dessus), 7 jours en arrière :
 

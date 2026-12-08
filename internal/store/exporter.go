@@ -187,8 +187,7 @@ func (s *Store) rebuildSummaries(from, to time.Time) error {
 			SELECT time_bucket(INTERVAL '5' MINUTE, ts), 'app', app, ` + counters + `, exporter FROM ` + src + ` WHERE ts >= ? AND ts < ? AND NOT dup GROUP BY 1, 2, 3, exporter
 			UNION ALL
 			SELECT time_bucket(INTERVAL '5' MINUTE, ts), 'proto', CAST(proto AS VARCHAR), ` + counters + `, exporter FROM ` + src + ` WHERE ts >= ? AND ts < ? AND NOT dup GROUP BY 1, 2, 3, exporter
-			UNION ALL
-			SELECT time_bucket(INTERVAL '5' MINUTE, ts), 'as', CAST(peer_asn AS VARCHAR), ` + counters + `, exporter FROM ` + src + ` WHERE ts >= ? AND ts < ? AND NOT dup AND peer_asn <> 0 GROUP BY 1, 2, 3, exporter`, []any{from, to, from, to, from, to}},
+`, []any{from, to, from, to}},
 		{`DELETE FROM r_hour WHERE ts >= ? AND ts < ?`, []any{from, to}},
 		{`INSERT INTO r_hour SELECT date_trunc('hour', ts), app, ` + clampCol("wire") + `, coalesce(exporter, '') FROM r_ts WHERE ts >= ? AND ts < ? GROUP BY 1, 2, exporter`, []any{from, to}},
 	}

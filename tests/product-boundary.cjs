@@ -12,4 +12,4 @@ test('no advanced pipeline or counter storage',()=>{
  for(const s of ['ASNDB','Threats','.Match(','.Lookup(','AppendCounter','chan []flow.IfCounters','Dim: "asn"','Dim: "country"','Dim: "segment"','noteObs('])assert(!pipeline.includes(s),s);
  const store=read('internal/store/store.go');for(const s of ['CREATE TABLE IF NOT EXISTS ifc','appIfc','findingSchema','reconSchema'])assert(!store.includes(s),s);
 });
-test('top and series dimensions',()=>{for(const [name,v,want] of [['query.go','dims',['app','as','client','host','proto','server']],['series.go','seriesDims',['app','host','proto']]]){const block=read('internal/store/'+name).split('var '+v+' = ')[1].split('\n}')[0];assert.deepEqual([...block.matchAll(/^\s*"([^"\n]+)":/gm)].map(m=>m[1]).sort(),want);}});
+test('top and series dimensions',()=>{for(const [name,v,want] of [['query.go','dims',['app','client','host','proto','server']],['series.go','seriesDims',['app','host','proto']]]){const block=read('internal/store/'+name).split('var '+v+' = ')[1].split('\n}')[0];assert.deepEqual([...block.matchAll(/^\s*"([^"\n]+)":/gm)].map(m=>m[1]).sort(),want);}});

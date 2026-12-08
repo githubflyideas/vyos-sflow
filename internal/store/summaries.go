@@ -31,17 +31,16 @@ import (
 //     cannot fill the disk.
 //
 // With the caps, one hour of summaries is at most about
-// (8192 hosts + 3072 dimension values) × 12 buckets + 512 applications ×
-// 60 minutes ≈ 166k rows, and the 125 days of hourly totals at most
+// (8192 hosts + 768 dimension values) × 12 buckets + 512 applications ×
+// 60 minutes ≈ 138k rows, and the 125 days of hourly totals at most
 // 512 × 3000 ≈ 1.5M rows. At the measured ~48 bytes a row that is a
-// worst case near 8 MB an hour of summaries — reached only with every
+// worst case near 7 MB an hour of summaries — reached only with every
 // admitted key active in every bucket — against a legitimate hour's
 // few thousand rows.
 const (
 	overflowKey       = "__other__"
 	maxHostsPerHour   = 8192
 	maxAppsPerHour    = 512
-	maxASPerHour      = 2048
 	maxDimValsPerHour = 2048
 )
 
@@ -54,8 +53,6 @@ func dimCap(dim string) int {
 	switch dim {
 	case "app":
 		return maxAppsPerHour
-	case "as":
-		return maxASPerHour
 	default:
 		return maxDimValsPerHour
 	}

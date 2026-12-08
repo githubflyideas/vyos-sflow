@@ -95,11 +95,11 @@ func TestSummaryCardinalityCaps(t *testing.T) {
 		ts[TSKey{TS: bucket, App: app}] = &Counters{Wire: w, Flows: 1}
 		dim[DimKey{TS: bucket, Dim: "app", Val: app}] = &Counters{Wire: w, Flows: 1}
 	}
-	var asWire uint64
-	for i := 0; i < maxASPerHour+300; i++ {
+	var dimWire uint64
+	for i := 0; i < maxDimValsPerHour+300; i++ {
 		w := uint64(10 + i)
-		asWire += w
-		dim[DimKey{TS: bucket, Dim: "as", Val: fmt.Sprint(100000 + i)}] = &Counters{Wire: w, Flows: 1}
+		dimWire += w
+		dim[DimKey{TS: bucket, Dim: "proto", Val: fmt.Sprint(100000 + i)}] = &Counters{Wire: w, Flows: 1}
 	}
 	if err := s.AppendRollups(ts, hosts, dim); err != nil {
 		t.Fatal(err)
@@ -128,11 +128,11 @@ func TestSummaryCardinalityCaps(t *testing.T) {
 	if n := countRows(t, s, `SELECT count(DISTINCT val) FROM r_dim WHERE dim = 'app'`); n != maxAppsPerHour+1 {
 		t.Errorf("distinct dim apps %d, want cap+overflow %d", n, maxAppsPerHour+1)
 	}
-	if n := countRows(t, s, `SELECT count(DISTINCT val) FROM r_dim WHERE dim = 'as'`); n != maxASPerHour+1 {
-		t.Errorf("distinct AS %d, want cap+overflow %d", n, maxASPerHour+1)
+	if n := countRows(t, s, `SELECT count(DISTINCT val) FROM r_dim WHERE dim = 'proto'`); n != maxDimValsPerHour+1 {
+		t.Errorf("distinct dim values %d, want cap+overflow %d", n, maxDimValsPerHour+1)
 	}
-	if n := countRows(t, s, `SELECT sum(wire) FROM r_dim WHERE dim = 'as'`); n != int64(asWire) {
-		t.Errorf("r_dim as wire %d, want exact total %d", n, asWire)
+	if n := countRows(t, s, `SELECT sum(wire) FROM r_dim WHERE dim = 'proto'`); n != int64(dimWire) {
+		t.Errorf("r_dim proto wire %d, want exact total %d", n, dimWire)
 	}
 	if s.SummaryFolded() == 0 {
 		t.Error("folded counter did not move")

@@ -19,7 +19,7 @@ Phân tích lưu lượng sFlow cục bộ cho VyOS và Linux. Xem băng thông,
 | --- | --- |
 | Web | Băng thông, lưu lượng giao diện từ bộ đếm của chính thiết bị, bảng xếp hạng máy khách/máy chủ và bản ghi luồng; năm giao diện từ sáng đến tối |
 | TUI | Một lệnh cho chế độ xem tạm thời qua SSH |
-| History | Bản ghi luồng trong 2 ngày (48 giờ); ít hơn khi đĩa sắp hết. Bảng xếp hạng theo máy chủ, ứng dụng, giao thức và AS cho mỗi ngày trong số các ngày cách đây 2 đến 7 ngày khi bạn đặt `retention-days`, và tổng theo giờ theo dịch vụ cổng trong 120 ngày. Các bản tóm tắt phía sau chúng bị giới hạn kích thước, nên cơ sở dữ liệu không thể làm đầy đĩa. Được lưu trữ bằng DuckDB™ |
+| History | Bản ghi luồng trong 2 ngày (48 giờ); ít hơn khi đĩa sắp hết. Bảng xếp hạng theo máy chủ, ứng dụng, giao thức cho mỗi ngày trong số các ngày cách đây 2 đến 7 ngày khi bạn đặt `retention-days`, và tổng theo giờ theo dịch vụ cổng trong 120 ngày. Các bản tóm tắt phía sau chúng bị giới hạn kích thước, nên cơ sở dữ liệu không thể làm đầy đĩa. Được lưu trữ bằng DuckDB™ |
 | Văn bản giao diện | 15 ngôn ngữ giao diện |
 | Bản dựng | Linux amd64, bao gồm VyOS |
 
@@ -81,7 +81,7 @@ Dành cho khi bạn muốn nhiều hơn phần bắt đầu nhanh: lịch sử �
 
 ### Trang History xếp hạng bao nhiêu ngày
 
-Bản ghi luồng luôn được giữ 2 ngày (48 giờ). Trang History cũng có thể xếp hạng máy chủ, ứng dụng, giao thức và số AS cho mỗi ngày trong số các ngày cách đây 2 đến 7 ngày; hãy đặt `retention-days` thành số ngày ngược lại bạn muốn, từ 3 đến 7. Mặc định là 2, không hiển thị thẻ ngày nào. Con số là thẻ cũ nhất: 5 cho các ngày cách đây 2, 3, 4 và 5 ngày. Các tổng theo giờ phía sau nó rất nhỏ: vài hàng cho mỗi máy chủ, ứng dụng, giao thức và AS mỗi giờ, không phải một hàng cho mỗi luồng.
+Bản ghi luồng luôn được giữ 2 ngày (48 giờ). Trang History cũng có thể xếp hạng máy chủ, ứng dụng, giao thức cho mỗi ngày trong số các ngày cách đây 2 đến 7 ngày; hãy đặt `retention-days` thành số ngày ngược lại bạn muốn, từ 3 đến 7. Mặc định là 2, không hiển thị thẻ ngày nào. Con số là thẻ cũ nhất: 5 cho các ngày cách đây 2, 3, 4 và 5 ngày. Các tổng theo giờ phía sau nó rất nhỏ: vài hàng cho mỗi máy chủ, ứng dụng, giao thức mỗi giờ, không phải một hàng cho mỗi luồng.
 
 **Chạy trực tiếp tệp nhị phân** (bước 2 ở trên), ngược lại 7 ngày:
 

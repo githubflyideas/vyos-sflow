@@ -142,3 +142,23 @@ func TestTopRangesReachExactlyTheirSpan(t *testing.T) {
 		}
 	}
 }
+
+// The AS ranking is gone: dim=as is refused like any unknown dimension,
+// with the unified JSON error.
+func TestTopNRefusesASDimension(t *testing.T) {
+	st, err := store.Open(store.Options{Dir: t.TempDir(), Threads: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	s := &Server{Store: st}
+	w := httptest.NewRecorder()
+	s.topn(w, httptest.NewRequest("GET", "/api/topn?dim=as&range=1h", nil))
+	if w.Code != 400 {
+		t.Fatalf("dim=as: %d %s", w.Code, w.Body)
+	}
+	var e struct{ Error, Message string }
+	if err := json.Unmarshal(w.Body.Bytes(), &e); err != nil || e.Error != "bad_request" || e.Message == "" {
+		t.Fatalf("dim=as error shape: %s (%v)", w.Body, err)
+	}
+}

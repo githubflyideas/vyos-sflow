@@ -44,12 +44,10 @@ type Row struct {
 	VLAN     uint16
 	Encap    uint8
 	Dir      uint8
-	// PeerASN is the AS of the external end, as the router's sFlow reports
-	// it (0 when it does not). The other legacy enrichment columns remain
-	// blank on new writes, preserving old DuckDB/Parquet schemas without
-	// rewriting or deleting user data.
+	// The legacy enrichment columns (peer_cc, peer_asn, peer_org, segment,
+	// threat) remain blank on new writes, preserving old DuckDB/Parquet
+	// schemas without rewriting or deleting user data.
 	PeerCC    string
-	PeerASN   uint32
 	PeerOrg   string
 	Segment   string
 	Threat    string
@@ -335,7 +333,7 @@ func (s *Store) AppendRows(rows []Row) error {
 		}
 		if err := s.appHot.AppendRow(r.TS.UTC(), r.Src, r.Dst, r.SPort, r.DPort, r.Proto, r.Client, r.Server, r.Cli4, r.Srv4,
 			r.SvcPort, r.App, r.Bytes, r.Wire, r.Pkts, r.Flows, r.Exporter, r.SrcType, r.InIf, r.OutIf, r.VLAN, r.Encap, r.Dir,
-			r.PeerCC, r.PeerASN, r.PeerOrg, r.Segment, r.Threat, r.TCPFlags, r.Mult, r.SampKnown, r.Dup, r.CliInt, r.SrvInt); err != nil {
+			r.PeerCC, 0, r.PeerOrg, r.Segment, r.Threat, r.TCPFlags, r.Mult, r.SampKnown, r.Dup, r.CliInt, r.SrvInt); err != nil {
 			return err
 		}
 	}
@@ -559,7 +557,7 @@ func TotalMemory() uint64 { return totalMemory() }
 func (s *Store) RetentionDays() int { return s.opt.RawDays }
 
 // SummaryDays is how far back the History rankings reach, in days: the
-// hourly totals (host, application, protocol, AS) they read are kept one
+// hourly totals (host, application, protocol) they read are kept one
 // more day than that, so that the oldest day is whole. 2 means none.
 func (s *Store) SummaryDays() int {
 	if s.opt.RollupDays > 2 {

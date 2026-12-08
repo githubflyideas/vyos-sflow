@@ -2,63 +2,48 @@ package sflow
 
 import (
 	"encoding/binary"
+	"net/netip"
 	"testing"
+	"time"
 
-	"github.com/githubflyideas/vyos-sflow/internal/flow"
+	"github.com/githubflyideas/vyos-sflow/internal/encode"
 )
 
-// gatewayRecord builds an extended_gateway record body with an IPv4 next
-// hop: router AS, source AS, source peer AS, then the destination path.
-func gatewayRecord(as, srcAS uint32, segments ...[]uint32) []byte {
+// An extended_gateway record (1003) is skipped by its declared length like
+// any record the analyzer does not use: the sample still decodes from its
+// packet header. Typical exporters send no AS data, so no AS ranking is
+// built from it.
+func TestExtendedGatewayRecordSkipped(t *testing.T) {
 	w := func(b []byte, v uint32) []byte { return binary.BigEndian.AppendUint32(b, v) }
-	b := w(nil, 1)                  // next hop: IPv4
-	b = append(b, 192, 0, 2, 1)     // next hop address
-	b = w(w(w(b, as), srcAS), 0)    // as, src_as, src_peer_as
-	b = w(b, uint32(len(segments))) // dst_as_path segment count
-	for _, s := range segments {
-		b = w(w(b, 2), uint32(len(s))) // AS_SEQUENCE, length
-		for _, a := range s {
-			b = w(b, a)
-		}
+	hdr, flen := encode.Frame(netip.MustParseAddr("10.10.3.27"), netip.MustParseAddr("203.0.113.66"), 50522, 443, 6, 0, 1400, 0x10)
+	raw := w(w(w(w(nil, 1), flen), 4), uint32(len(hdr))) // ethernet, frame len, FCS stripped, header len
+	raw = append(raw, hdr...)
+	for len(raw)%4 != 0 {
+		raw = append(raw, 0)
 	}
-	return b
-}
-
-func TestGatewayDestinationAS(t *testing.T) {
-	long := make([]uint32, 70) // longer than a segment was ever read
-	for i := range long {
-		long[i] = 64500 // prepended
+	gw := w(nil, 1)               // next hop: IPv4
+	gw = append(gw, 192, 0, 2, 1) // next hop address
+	gw = w(w(w(gw, 65000), 65100), 0)
+	gw = w(gw, 1)       // one AS path segment
+	gw = w(w(gw, 2), 2) // AS_SEQUENCE, two ASes
+	gw = w(w(gw, 3356), 15169)
+	sample := w(w(w(w(w(nil, 5), 3), 1000), 400000), 0) // seq, source, rate, pool, drops
+	sample = w(w(sample, 3), 9)                         // in, out
+	sample = w(sample, 2)                               // two records
+	sample = w(w(sample, 1), uint32(len(raw)))          // raw packet header
+	sample = append(sample, raw...)
+	sample = w(w(sample, 1003), uint32(len(gw))) // extended_gateway
+	sample = append(sample, gw...)
+	pkt := w(w(nil, 5), 1) // version, agent address type IPv4
+	pkt = append(pkt, 10, 0, 0, 2)
+	pkt = w(w(w(w(pkt, 0), 1), 1000), 1) // sub-agent, seq, uptime, one sample
+	pkt = w(w(pkt, 1), uint32(len(sample)))
+	pkt = append(pkt, sample...)
+	d, err := Decode(pkt, time.Unix(1700000000, 0))
+	if err != nil {
+		t.Fatal(err)
 	}
-	long[len(long)-1] = 64501
-	for _, tc := range []struct {
-		name    string
-		body    []byte
-		wantDst uint32
-	}{
-		{"one segment", gatewayRecord(65000, 65100, []uint32{3356, 15169}), 15169},
-		{"two segments", gatewayRecord(65000, 65100, []uint32{3356}, []uint32{174, 13335}), 13335},
-		{"no path: the router's own AS", gatewayRecord(65000, 65100), 65000},
-		{"a segment over 64 ASes", gatewayRecord(65000, 65100, long, []uint32{64502}), 64502},
-		{"one long segment", gatewayRecord(65000, 65100, long), 64501},
-	} {
-		var rec flow.Record
-		gatewayAS(tc.body, &rec)
-		if rec.DstAS != tc.wantDst || rec.SrcAS != 65100 {
-			t.Errorf("%s: dst=%d src=%d, want dst=%d src=65100", tc.name, rec.DstAS, rec.SrcAS, tc.wantDst)
-		}
+	if len(d.Flows) != 1 || !d.Flows[0].Decoded || d.Flows[0].Record.DstPort != 443 {
+		t.Fatalf("got %+v", d.Flows)
 	}
-}
-
-// A path cut short is not read as if its last word were the destination.
-func TestGatewayTruncatedPath(t *testing.T) {
-	body := gatewayRecord(65000, 65100, []uint32{3356, 15169})
-	var rec flow.Record
-	gatewayAS(body[:len(body)-2], &rec)
-	if rec.DstAS != 65000 {
-		t.Errorf("dst=%d, want the router's AS 65000", rec.DstAS)
-	}
-	// a forged segment length must end at the record, not spin
-	forged := gatewayRecord(65000, 65100, []uint32{3356})
-	binary.BigEndian.PutUint32(forged[len(forged)-8:], 0xFFFFFFFF)
-	gatewayAS(forged, &rec)
 }

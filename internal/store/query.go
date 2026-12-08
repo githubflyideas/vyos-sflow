@@ -226,8 +226,6 @@ var dims = map[string]dimDef{
 	"server": {expr: "server", rollup: "server"},
 	"app":    {expr: "app", rollup: "app"},
 	"proto":  {expr: "CAST(proto AS VARCHAR)", rollup: "proto"},
-	// the external end's AS, for flows whose router reported one
-	"as": {expr: "CAST(peer_asn AS VARCHAR)", rollup: "as", cond: "peer_asn<>0"},
 }
 var topOrder = map[string]string{"wire": "wire", "bytes": "bytes", "pkts": "pkts", "flows": "flows"}
 

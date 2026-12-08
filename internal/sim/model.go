@@ -46,24 +46,20 @@ const (
 
 type ext struct {
 	addr netip.Addr
-	cc   string
-	asn  uint32
-	org  string
 }
 
 // External endpoints (documentation / benchmarking address space).
 var (
-	extBackup  = ext{netip.MustParseAddr("198.51.100.10"), "JP", 64601, "Demo Backup DC"}
-	extCDN     = ext{netip.MustParseAddr("198.51.100.130"), "US", 64602, "Demo CDN"}
-	extVideo   = ext{netip.MustParseAddr("198.18.1.10"), "JP", 64603, "Demo Video Meetings"}
-	extCode    = ext{netip.MustParseAddr("198.18.2.20"), "US", 64604, "Demo Code Hosting"}
-	extMirror  = ext{netip.MustParseAddr("198.18.3.30"), "CN", 64605, "Demo Mirror"}
-	extSaaS    = ext{netip.MustParseAddr("198.18.4.40"), "SG", 64606, "Demo SaaS"}
-	extUpdates = ext{netip.MustParseAddr("198.18.5.50"), "DE", 64607, "Demo Updates"}
-	extDesign  = ext{netip.MustParseAddr("198.18.6.60"), "US", 64608, "Demo Design Cloud"}
-	extC2      = ext{netip.MustParseAddr("203.0.113.200"), "RU", 64609, "Demo Hosting"}
-	extScanner = ext{netip.MustParseAddr("192.0.2.66"), "NL", 64610, "Demo Scanner Net"}
-	extVisitor = ext{netip.MustParseAddr("198.18.7.0"), "JP", 64611, "Demo Consumer ISP"}
+	extBackup  = ext{netip.MustParseAddr("198.51.100.10")}
+	extCDN     = ext{netip.MustParseAddr("198.51.100.130")}
+	extVideo   = ext{netip.MustParseAddr("198.18.1.10")}
+	extCode    = ext{netip.MustParseAddr("198.18.2.20")}
+	extMirror  = ext{netip.MustParseAddr("198.18.3.30")}
+	extSaaS    = ext{netip.MustParseAddr("198.18.4.40")}
+	extUpdates = ext{netip.MustParseAddr("198.18.5.50")}
+	extDesign  = ext{netip.MustParseAddr("198.18.6.60")}
+	extC2      = ext{netip.MustParseAddr("203.0.113.200")}
+	extScanner = ext{netip.MustParseAddr("192.0.2.66")}
 	dmzWeb     = netip.MustParseAddr("203.0.113.5")
 	dnsServer  = netip.MustParseAddr("10.20.0.53")
 	fileServer = netip.MustParseAddr("10.20.0.15")
@@ -71,22 +67,6 @@ var (
 	financePC  = netip.MustParseAddr("10.10.3.27")
 	designNAS  = netip.MustParseAddr("10.10.5.40")
 )
-
-var externals = []ext{extBackup, extCDN, extVideo, extCode, extMirror, extSaaS, extUpdates, extDesign, extC2, extScanner, extVisitor}
-
-// ASNTable returns a TSV table (range_start range_end asn cc org) covering
-// the demo's external addresses.
-func ASNTable() string {
-	s := ""
-	for _, e := range externals {
-		lo, hi := e.addr, e.addr
-		if e == extVisitor {
-			hi = netip.MustParseAddr("198.18.7.255")
-		}
-		s += fmt.Sprintf("%s	%s	%d	%s	%s\n", lo, hi, e.asn, e.cc, e.org)
-	}
-	return s
-}
 
 // ThreatList returns the demo threat list entries.
 func ThreatList() (c2, scanners string) {

@@ -26,7 +26,6 @@ const (
 	recIPv6Data         = 4
 	recExtSwitch        = 1001
 	recExtRouter        = 1002
-	recExtGateway       = 1003
 	ctrGenericInterface = 1
 	headerProtoEthernet = 1
 	headerProtoIPv4     = 11
@@ -200,8 +199,6 @@ func (d *Datagram) flowSample(b []byte, expanded bool, now time.Time) error {
 			if er.Err() == nil && rec.VLAN == 0 {
 				rec.VLAN = uint16(srcVLAN & 0x0FFF)
 			}
-		case recExtGateway:
-			gatewayAS(body, rec)
 		}
 	}
 	d.Flows = append(d.Flows, s)
@@ -267,51 +264,6 @@ func ipData(b []byte, v6 bool, rec *flow.Record) bool {
 	rec.TOS = uint8(tos)
 	packet.EncapFromTuple(rec)
 	return true
-}
-
-func gatewayAS(b []byte, rec *flow.Record) {
-	r := wire.New(b)
-	switch r.U32() { // next hop address type
-	case 1:
-		r.Skip(4)
-	case 2:
-		r.Skip(16)
-	default:
-		return
-	}
-	as := r.U32()
-	srcAS := r.U32()
-	srcPeerAS := r.U32()
-	_ = srcPeerAS
-	if r.Err() != nil {
-		return
-	}
-	if rec.SrcAS == 0 {
-		rec.SrcAS = srcAS
-	}
-	// dst AS: the last AS of the path, the one that originates the
-	// destination. Every segment is read in full: stopping early inside a
-	// segment (paths longer than 64 ASes, prepending makes them) read the
-	// next segment's type and length out of the middle of this one and
-	// took an arbitrary word for the AS. The reader bounds the loops: it
-	// stops at the end of the record, so a forged count costs nothing.
-	nseg := r.U32()
-	var last uint32
-	for i := uint32(0); i < nseg && r.Err() == nil; i++ {
-		r.U32() // segment type
-		n := r.U32()
-		for j := uint32(0); j < n && r.Err() == nil; j++ {
-			last = r.U32()
-		}
-	}
-	if r.Err() != nil {
-		last = 0 // a truncated path: its last word is not its last AS
-	}
-	if last != 0 {
-		rec.DstAS = last
-	} else if as != 0 {
-		rec.DstAS = as
-	}
 }
 
 func (d *Datagram) counterSample(b []byte, expanded bool, now time.Time) error {

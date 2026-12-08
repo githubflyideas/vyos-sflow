@@ -19,7 +19,7 @@ Analisis lalu lintas sFlow lokal untuk VyOS dan Linux. Lihat bandwidth, pengirim
 | --- | --- |
 | Web | Bandwidth, lalu lintas antarmuka dari penghitung perangkat itu sendiri, peringkat klien/server, dan catatan aliran; lima tema dari terang hingga gelap |
 | TUI | Satu perintah untuk tampilan sementara melalui SSH |
-| History | Catatan aliran selama 2 hari (48 jam); lebih sedikit ketika ruang disk menipis. Peringkat menurut host, aplikasi, protokol, dan AS untuk setiap hari dari 2 hingga 7 hari yang lalu ketika Anda mengatur `retention-days`, serta total per jam menurut layanan port selama 120 hari. Ringkasan di baliknya terbatas ukurannya, sehingga basis data tidak dapat memenuhi disk. Disimpan dengan DuckDB™ |
+| History | Catatan aliran selama 2 hari (48 jam); lebih sedikit ketika ruang disk menipis. Peringkat menurut host, aplikasi, protokol untuk setiap hari dari 2 hingga 7 hari yang lalu ketika Anda mengatur `retention-days`, serta total per jam menurut layanan port selama 120 hari. Ringkasan di baliknya terbatas ukurannya, sehingga basis data tidak dapat memenuhi disk. Disimpan dengan DuckDB™ |
 | Teks antarmuka | 15 bahasa antarmuka |
 | Build | Linux amd64, termasuk VyOS |
 
@@ -81,7 +81,7 @@ Untuk saat Anda menginginkan lebih dari mulai cepat: berapa lama riwayat disimpa
 
 ### Jumlah hari peringkat halaman History
 
-Catatan aliran selalu disimpan 2 hari (48 jam). Halaman History juga dapat memberi peringkat host, aplikasi, protokol, dan nomor AS untuk setiap hari dari 2 hingga 7 hari yang lalu; atur `retention-days` ke berapa hari ke belakang yang Anda inginkan, 3 hingga 7. Bawaannya adalah 2, yang tidak menampilkan tab hari. Angkanya adalah tab tertua: 5 memberikan hari 2, 3, 4, dan 5 hari yang lalu. Total per jam di baliknya kecil: beberapa baris per host, aplikasi, protokol, dan AS setiap jam, bukan satu per aliran.
+Catatan aliran selalu disimpan 2 hari (48 jam). Halaman History juga dapat memberi peringkat host, aplikasi, protokol untuk setiap hari dari 2 hingga 7 hari yang lalu; atur `retention-days` ke berapa hari ke belakang yang Anda inginkan, 3 hingga 7. Bawaannya adalah 2, yang tidak menampilkan tab hari. Angkanya adalah tab tertua: 5 memberikan hari 2, 3, 4, dan 5 hari yang lalu. Total per jam di baliknya kecil: beberapa baris per host, aplikasi, protokol setiap jam, bukan satu per aliran.
 
 **Menjalankan biner secara langsung** (langkah 2 di atas), 7 hari ke belakang:
 

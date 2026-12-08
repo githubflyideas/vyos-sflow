@@ -19,7 +19,7 @@ Lokale sFlow-Traffic-Analyse für VyOS und Linux. Sehen Sie sich Bandbreite, die
 | --- | --- |
 | Web | Bandbreite, Interface-Traffic aus den eigenen Zählern des Geräts, Client-/Server-Ranglisten und Flow-Datensätze; fünf Themes von hell bis dunkel |
 | TUI | Ein Befehl für eine temporäre Ansicht über SSH |
-| History | Flow-Datensätze für 2 Tage (48 Stunden); weniger, wenn der Speicherplatz knapp wird. Ranglisten nach Host, Anwendung, Protokoll und AS für jeden der Tage vor 2 bis 7 Tagen, wenn Sie `retention-days` setzen, und stündliche Summen nach Port-Dienst für 120 Tage. Die zugrunde liegenden Zusammenfassungen sind größenbegrenzt, sodass die Datenbank die Festplatte nicht füllen kann. Gespeichert mit DuckDB™ |
+| History | Flow-Datensätze für 2 Tage (48 Stunden); weniger, wenn der Speicherplatz knapp wird. Ranglisten nach Host, Anwendung, Protokoll für jeden der Tage vor 2 bis 7 Tagen, wenn Sie `retention-days` setzen, und stündliche Summen nach Port-Dienst für 120 Tage. Die zugrunde liegenden Zusammenfassungen sind größenbegrenzt, sodass die Datenbank die Festplatte nicht füllen kann. Gespeichert mit DuckDB™ |
 | UI-Text | 15 Sprachen der Oberfläche |
 | Build | Linux amd64, einschließlich VyOS |
 
@@ -81,7 +81,7 @@ Für den Fall, dass Sie mehr als den Schnellstart möchten: wie lange die Histor
 
 ### Wie viele Tage die History-Seite auswertet
 
-Flow-Datensätze werden immer 2 Tage (48 Stunden) aufbewahrt. Die History-Seite kann außerdem Hosts, Anwendungen, Protokolle und AS-Nummern für jeden der Tage vor 2 bis 7 Tagen auswerten; setzen Sie `retention-days` auf die Anzahl der Tage zurück, die Sie möchten, 3 bis 7. Der Standardwert ist 2, was keine Tages-Tabs zeigt. Die Zahl ist der älteste Tab: 5 ergibt die Tage vor 2, 3, 4 und 5 Tagen. Die stündlichen Summen dahinter sind klein: ein paar Zeilen pro Host, Anwendung, Protokoll und AS jede Stunde, nicht eine pro Flow.
+Flow-Datensätze werden immer 2 Tage (48 Stunden) aufbewahrt. Die History-Seite kann außerdem Hosts, Anwendungen, Protokolle für jeden der Tage vor 2 bis 7 Tagen auswerten; setzen Sie `retention-days` auf die Anzahl der Tage zurück, die Sie möchten, 3 bis 7. Der Standardwert ist 2, was keine Tages-Tabs zeigt. Die Zahl ist der älteste Tab: 5 ergibt die Tage vor 2, 3, 4 und 5 Tagen. Die stündlichen Summen dahinter sind klein: ein paar Zeilen pro Host, Anwendung, Protokoll jede Stunde, nicht eine pro Flow.
 
 **Die Binärdatei direkt ausführen** (Schritt 2 oben), 7 Tage zurück:
 

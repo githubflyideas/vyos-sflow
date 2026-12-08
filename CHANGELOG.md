@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The AS ranking is removed. Typical exporters (VyOS's hsflowd among them) send no AS data, so the table was empty for most users while the documentation claimed it. The TOP and History pages now rank by host, application and protocol. This is a breaking API change: `dim=as` on the topn endpoint is refused with `400` and error code `bad_request`, like any unknown dimension. Existing stored data is untouched; old AS summary rows simply stop being written and age out with the rest.
+
 ## 1.5.12
 
 - Time ranges now run from 15 minutes to 2 days in eleven steps: 15m, 30m, 1h, 2h, 4h, 6h, 8h, 12h, 18h, 1d and 2d. The steps are finer near the present, so today's traffic can be looked at in more detail.

@@ -19,7 +19,7 @@ Análise local de tráfego sFlow para VyOS e Linux. Veja a largura de banda, os 
 | --- | --- |
 | Web | Largura de banda, tráfego das interfaces a partir dos contadores do próprio dispositivo, rankings de clientes/servidores e registros de fluxo; cinco temas, do claro ao escuro |
 | TUI | Um comando para uma visualização temporária por SSH |
-| History | Registros de fluxo por 2 dias (48 horas); menos quando o disco fica curto. Rankings por host, aplicativo, protocolo e AS para cada um dos dias de 2 a 7 dias atrás quando você define `retention-days`, e totais por hora por serviço de porta por 120 dias. Os resumos por trás deles têm tamanho limitado, então o banco de dados não pode encher o disco. Armazenado com DuckDB™ |
+| History | Registros de fluxo por 2 dias (48 horas); menos quando o disco fica curto. Rankings por host, aplicativo, protocolo para cada um dos dias de 2 a 7 dias atrás quando você define `retention-days`, e totais por hora por serviço de porta por 120 dias. Os resumos por trás deles têm tamanho limitado, então o banco de dados não pode encher o disco. Armazenado com DuckDB™ |
 | Texto da interface | 15 idiomas de interface |
 | Compilação | Linux amd64, incluindo VyOS |
 
@@ -81,7 +81,7 @@ Para quando você quer mais do que o início rápido: por quanto tempo o histór
 
 ### Quantos dias a página History classifica
 
-Os registros de fluxo são sempre mantidos por 2 dias (48 horas). A página History também pode classificar hosts, aplicativos, protocolos e números de AS para cada um dos dias de 2 a 7 dias atrás; defina `retention-days` com quantos dias para trás você quer, de 3 a 7. O padrão é 2, que não mostra nenhuma aba de dia. O número é a aba mais antiga: 5 dá os dias de 2, 3, 4 e 5 dias atrás. Os totais por hora por trás disso são pequenos: algumas linhas por host, aplicativo, protocolo e AS a cada hora, não uma por fluxo.
+Os registros de fluxo são sempre mantidos por 2 dias (48 horas). A página History também pode classificar hosts, aplicativos, protocolos para cada um dos dias de 2 a 7 dias atrás; defina `retention-days` com quantos dias para trás você quer, de 3 a 7. O padrão é 2, que não mostra nenhuma aba de dia. O número é a aba mais antiga: 5 dá os dias de 2, 3, 4 e 5 dias atrás. Os totais por hora por trás disso são pequenos: algumas linhas por host, aplicativo, protocolo a cada hora, não uma por fluxo.
 
 **Executando o binário diretamente** (passo 2 acima), 7 dias para trás:
 

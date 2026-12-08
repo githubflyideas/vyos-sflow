@@ -97,7 +97,7 @@ func TestBasicDimensionsAndNoAdvancedFilters(t *testing.T) {
 			t.Fatalf("%s: %+v %v", dim, se, err)
 		}
 	}
-	for _, dim := range []string{"conv", "service", "country", "asn", "org", "threat", "segment", "dir", "exporter", "port", "vlan", "encap"} {
+	for _, dim := range []string{"as", "conv", "service", "country", "asn", "org", "threat", "segment", "dir", "exporter", "port", "vlan", "encap"} {
 		if _, err := s.TopN(q, dim, 10); err == nil {
 			t.Errorf("removed top dimension accepted: %s", dim)
 		}

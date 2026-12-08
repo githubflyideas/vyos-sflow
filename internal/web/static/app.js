@@ -167,7 +167,7 @@ const bar = (x, max, col) => `<div class="sb"><span style="width:${Math.max(1.5,
 
 
 const VIEWS = ['overview', 'topn', 'records', 'history', 'sources', 'account', 'cleanup', 'help'];
-const DIMS = ['host', 'app', 'proto', 'as'];
+const DIMS = ['host', 'app', 'proto'];
 const RANGES = ['15m', '30m', '1h', '2h', '4h', '6h', '8h', '12h', '18h', '1d', '2d'];
 // the buttons say M, H, D: short in every language; the full name in the
 // viewer's language is the tooltip and what a screen reader says
@@ -495,7 +495,7 @@ views.help = async (el) => {
 
 // "exp/2196,exp/2204" as "exp / 2196 + 2204"
 const ifaceList = v => { const by = {}; for (const one of v.split(',')) { const i = one.lastIndexOf('/'); (by[one.slice(0, i)] ||= []).push(one.slice(i + 1)); } return Object.entries(by).map(([e, ix]) => e + ' / ' + ix.join(' + ')).join(', '); };
-const dimLabel = d => t(d === 'app' ? 'col.service' : d === 'host' ? 'kpi.hosts' : d === 'as' ? 'col.asn' : 'col.proto');
+const dimLabel = d => t(d === 'app' ? 'col.service' : d === 'host' ? 'kpi.hosts' : 'col.proto');
 // totals and rankings over a period with minutes of no data are marked
 // partial, so they are not read as covering the whole period
 const partialBadge = p => p ? ` <span class="partial">${esc(t('data.partial'))}</span>` : '';
@@ -651,8 +651,8 @@ async function talkers(el) {
   ${panel('c6', t('topn.top_servers'), esc(t('topn.top_n', {n: TALKERS})), table(sv.rows, 'col.server'))}</div>`;
  bindMode(el);
 }
-// one ranking cell: a protocol, a service, an AS number or an address
-const rankCell = (dim, k) => dim === 'proto' ? esc(proto(k)) : dim === 'app' ? esc(k) : dim === 'as' ? 'AS' + esc(k) : ipCell(k);
+// one ranking cell: a protocol, a service or an address
+const rankCell = (dim, k) => dim === 'proto' ? esc(proto(k)) : dim === 'app' ? esc(k) : ipCell(k);
 async function topTable(el, dim) {
  dim = DIMS.includes(dim) ? dim : 'host';
  const d = await api('topn', {dim, limit: 66}), rows = d.rows || [];

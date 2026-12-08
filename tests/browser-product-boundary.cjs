@@ -74,8 +74,8 @@ async function verify(page) {
   await page.locator('#nav [data-v=topn]').click();
   await page.locator('#v-topn [data-tm=table]').click();
   await page.locator('#topDim').waitFor({state:'visible'});
-  assert.deepEqual(await page.locator('#topDim option').evaluateAll(xs => xs.map(x=>x.value)), ['host','app','proto','as']);
-  for (const dim of ['app','proto','host','as']) {
+  assert.deepEqual(await page.locator('#topDim option').evaluateAll(xs => xs.map(x=>x.value)), ['host','app','proto']);
+  for (const dim of ['app','proto','host']) {
     const response = page.waitForResponse(r => new URL(r.url()).pathname === '/api/topn' && new URL(r.url()).searchParams.get('dim') === dim);
     await page.locator('#topDim').selectOption(dim);
     assert.equal((await response).status(),200);
