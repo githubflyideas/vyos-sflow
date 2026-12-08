@@ -19,7 +19,7 @@ Análise local de tráfego sFlow para VyOS e Linux. Veja a largura de banda, os 
 | --- | --- |
 | Web | Largura de banda, tráfego das interfaces a partir dos contadores do próprio dispositivo, rankings de clientes/servidores e registros de fluxo; cinco temas, do claro ao escuro |
 | TUI | Um comando para uma visualização temporária por SSH |
-| History | Registros de fluxo por 2 dias (48 horas); menos quando o disco fica curto. Rankings por host, aplicativo, protocolo e AS para cada um dos dias de 3 a 7 dias atrás quando você define `retention-days`, e totais por hora por serviço de porta por 120 dias. Os resumos por trás deles têm tamanho limitado, então o banco de dados não pode encher o disco. Armazenado com DuckDB™ |
+| History | Registros de fluxo por 2 dias (48 horas); menos quando o disco fica curto. Rankings por host, aplicativo, protocolo e AS para cada um dos dias de 2 a 7 dias atrás quando você define `retention-days`, e totais por hora por serviço de porta por 120 dias. Os resumos por trás deles têm tamanho limitado, então o banco de dados não pode encher o disco. Armazenado com DuckDB™ |
 | Texto da interface | 15 idiomas de interface |
 | Compilação | Linux amd64, incluindo VyOS |
 
@@ -58,7 +58,7 @@ cd vyos-sflow-1.5.9-linux-amd64 &&
 
 No prompt do endereço Web, digite o IP LAN privado deste roteador (por exemplo, `192.168.1.1`) para abrir o painel a partir da sua rede. Pressione **Enter** para mantê-lo apenas nesta máquina (`127.0.0.1`); digite `0.0.0.0` só se você realmente quiser todas as interfaces. Sem terminal (scripts, pipes) não há prompt e a interface Web fica em `127.0.0.1`.
 
-Quer que a página History classifique cada dia de 3 a 7 dias atrás? Execute `./vyos-sflow serve -retention-days 7` em vez de `./vyos-sflow serve` (qualquer valor de 3 a 7; veja [Dias do histórico](#quantos-dias-a-página-history-classifica)).
+Quer que a página History classifique cada dia de 2 a 7 dias atrás? Execute `./vyos-sflow serve -retention-days 7` em vez de `./vyos-sflow serve` (qualquer valor de 3 a 7; veja [Dias do histórico](#quantos-dias-a-página-history-classifica)).
 
 ### 3. Abra o painel
 
@@ -81,7 +81,7 @@ Para quando você quer mais do que o início rápido: por quanto tempo o histór
 
 ### Quantos dias a página History classifica
 
-Os registros de fluxo são sempre mantidos por 2 dias (48 horas). A página History também pode classificar hosts, aplicativos, protocolos e números de AS para cada um dos dias de 3 a 7 dias atrás; defina `retention-days` com quantos dias para trás você quer, de 3 a 7. O padrão é 2, que não mostra nenhuma aba de dia. O número é a aba mais antiga: 5 dá os dias de 3, 4 e 5 dias atrás. Os totais por hora por trás disso são pequenos: algumas linhas por host, aplicativo, protocolo e AS a cada hora, não uma por fluxo.
+Os registros de fluxo são sempre mantidos por 2 dias (48 horas). A página History também pode classificar hosts, aplicativos, protocolos e números de AS para cada um dos dias de 2 a 7 dias atrás; defina `retention-days` com quantos dias para trás você quer, de 3 a 7. O padrão é 2, que não mostra nenhuma aba de dia. O número é a aba mais antiga: 5 dá os dias de 2, 3, 4 e 5 dias atrás. Os totais por hora por trás disso são pequenos: algumas linhas por host, aplicativo, protocolo e AS a cada hora, não uma por fluxo.
 
 **Executando o binário diretamente** (passo 2 acima), 7 dias para trás:
 

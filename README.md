@@ -19,7 +19,7 @@ Local sFlow traffic analysis for VyOS and Linux. View bandwidth, top talkers and
 | --- | --- |
 | Web | Bandwidth, interface traffic from the device’s own counters, client/server rankings and flow records; five themes from light to dark |
 | TUI | One command for a temporary view over SSH |
-| History | Flow records for 2 days (48 hours); less when the disk runs short. Rankings by host, application, protocol and AS for each of the days 3 to 7 days ago when you set `retention-days`, and hourly totals by port service for 120 days. The summaries behind them are bounded in size, so the database cannot fill the disk. Stored with DuckDB™ |
+| History | Flow records for 2 days (48 hours); less when the disk runs short. Rankings by host, application, protocol and AS for each of the days 2 to 7 days ago when you set `retention-days`, and hourly totals by port service for 120 days. The summaries behind them are bounded in size, so the database cannot fill the disk. Stored with DuckDB™ |
 | UI text | 15 interface languages |
 | Build | Linux amd64, including VyOS |
 
@@ -58,7 +58,7 @@ cd vyos-sflow-1.5.9-linux-amd64 &&
 
 At the Web address prompt, type this router's private LAN IP (for example `192.168.1.1`) to open the dashboard from your network. Press **Enter** to keep it on this machine only (`127.0.0.1`); type `0.0.0.0` only if you really want every interface. Without a terminal (scripts, pipes) there is no prompt and the Web UI stays on `127.0.0.1`.
 
-Want the History page to rank each day from 3 to 7 days ago? Run `./vyos-sflow serve -retention-days 7` instead of `./vyos-sflow serve` (any of 3 to 7; see [History days](#how-many-days-the-history-page-ranks)).
+Want the History page to rank each day from 2 to 7 days ago? Run `./vyos-sflow serve -retention-days 7` instead of `./vyos-sflow serve` (any of 3 to 7; see [History days](#how-many-days-the-history-page-ranks)).
 
 ### 3. Open the dashboard
 
@@ -81,7 +81,7 @@ For when you want more than the quick start: how long history is kept, stopping 
 
 ### How many days the History page ranks
 
-Flow records are always kept 2 days (48 hours). The History page can also rank hosts, applications, protocols and AS numbers for each of the days 3 to 7 days ago; set `retention-days` to how many days back you want, 3 to 7. The default is 2, which shows no day tabs. The number is the oldest tab: 5 gives the days 3, 4 and 5 days ago. The hourly totals behind it are small: a few rows per host, application, protocol and AS each hour, not one per flow.
+Flow records are always kept 2 days (48 hours). The History page can also rank hosts, applications, protocols and AS numbers for each of the days 2 to 7 days ago; set `retention-days` to how many days back you want, 3 to 7. The default is 2, which shows no day tabs. The number is the oldest tab: 5 gives the days 2, 3, 4 and 5 days ago. The hourly totals behind it are small: a few rows per host, application, protocol and AS each hour, not one per flow.
 
 **Running the binary directly** (step 2 above), 7 days back:
 

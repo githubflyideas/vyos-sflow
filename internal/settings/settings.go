@@ -16,7 +16,7 @@ import (
 // retention-days is how far back the History page's day-by-day rankings
 // reach: 2 by default, which is the 48 hours the TOP page has and needs no
 // more; 3 to 7 opt in, the number being the oldest day tab (a setting of 5
-// gives the days 3, 4 and 5 days ago). A whole calendar day that far back
+// gives the days 2, 3, 4 and 5 days ago). A whole calendar day that far back
 // needs one more day of hourly totals, which RollupDays works out. The flow
 // records themselves stay 48 hours either way.
 // maxDetailDays is one less than store.DetailDays (the store tests that);
@@ -72,7 +72,7 @@ func Parse(args []string, getenv func(string) string) (Config, error) {
 	fs.StringVar(&c.User, "user", c.User, "initial administrator")
 	fs.StringVar(&c.TLSCert, "tls-cert", "", "TLS certificate PEM")
 	fs.StringVar(&c.TLSKey, "tls-key", "", "TLS private key PEM")
-	fs.IntVar(&c.RetentionDays, "retention-days", c.RetentionDays, "how far back the History page ranks, in days: 2 (the default), or 3 to 7 for the days 3 to that many days ago; flow records stay 48 hours")
+	fs.IntVar(&c.RetentionDays, "retention-days", c.RetentionDays, "how far back the History page ranks, in days: 2 (the default), or 3 to 7 for the days 2 to that many days ago; flow records stay 48 hours")
 	fs.IntVar(&c.DBThreads, "db-threads", c.DBThreads, "DuckDB query threads")
 	fs.Float64Var(&c.MemoryFraction, "memory", c.MemoryFraction, "database memory fraction; Go uses a separate soft budget")
 	fs.BoolVar(&c.AllowRemoteHTTP, "allow-remote-http", false, "deprecated no-op; HTTP is allowed on any configured interface")
