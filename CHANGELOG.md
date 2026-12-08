@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.11
+
+- On the History page, the day's two-hour stretches now all start collapsed; open the stretch you want to see its rankings. This applies to every ranking view: hosts, applications, protocols and AS numbers.
+
 ## 1.5.10
 
 - The History page's daily rankings now start from 2 days ago instead of 3, so the day just outside the 48-hour detail window has its own ranking tab like the days after it.

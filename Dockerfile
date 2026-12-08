@@ -8,7 +8,7 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-ARG VERSION=1.5.10
+ARG VERSION=1.5.11
 ARG COMMIT=unknown
 ENV CGO_ENABLED=1 GOFLAGS=-buildvcs=false
 RUN mkdir -p /out \
