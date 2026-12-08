@@ -48,11 +48,11 @@ exit
 라우터의 쓰기 가능한 디렉터리에서:
 
 ```sh
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.8/vyos-sflow-1.5.8-linux-amd64.tar.gz &&
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.8/SHA256SUMS &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.9/vyos-sflow-1.5.9-linux-amd64.tar.gz &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.9/SHA256SUMS &&
 sha256sum --ignore-missing -c SHA256SUMS &&
-tar -xzf vyos-sflow-1.5.8-linux-amd64.tar.gz &&
-cd vyos-sflow-1.5.8-linux-amd64 &&
+tar -xzf vyos-sflow-1.5.9-linux-amd64.tar.gz &&
+cd vyos-sflow-1.5.9-linux-amd64 &&
 ./vyos-sflow serve
 ```
 
@@ -122,7 +122,7 @@ docker run -d --name vyos-sflow \
 
 둘 중 하나를 실행하세요. 2부터 7까지만 허용됩니다. 기존 컨테이너를 변경하려면 이를 제거하고(`docker rm -f vyos-sflow`) 같은 볼륨으로 다른 명령을 실행하세요: 일수를 늘리면 모든 것이 유지됩니다; 일수를 줄이면 2일보다 오래된 시간당 순위가 영구히 삭제되므로 `-e VYOS_SFLOW_ACCEPT_48H_RETENTION=true`도 필요합니다(먼저 볼륨을 백업하세요).
 
-`http://HOST_IP:8066`을 열고 설정한 비밀번호로 `admin`으로 로그인하세요. 비밀번호는 최소 12자 이상이어야 하며 새 볼륨에만 적용됩니다; 기존 볼륨은 계정을 유지합니다. 라우터의 sFlow를 호스트의 UDP 6343으로 향하게 하세요; 처음 전송한 장치만 허용됩니다. 데이터베이스는 데이터 볼륨에 내장되어 있어 별도로 설치하거나 실행할 데이터베이스 서버가 없습니다. 원한다면 `latest` 대신 릴리스를 고정하세요. 예를 들어 `ghcr.io/githubflyideas/vyos-sflow:1.5.8`입니다.
+`http://HOST_IP:8066`을 열고 설정한 비밀번호로 `admin`으로 로그인하세요. 비밀번호는 최소 12자 이상이어야 하며 새 볼륨에만 적용됩니다; 기존 볼륨은 계정을 유지합니다. 라우터의 sFlow를 호스트의 UDP 6343으로 향하게 하세요; 처음 전송한 장치만 허용됩니다. 데이터베이스는 데이터 볼륨에 내장되어 있어 별도로 설치하거나 실행할 데이터베이스 서버가 없습니다. 원한다면 `latest` 대신 릴리스를 고정하세요. 예를 들어 `ghcr.io/githubflyideas/vyos-sflow:1.5.9`입니다.
 
 ### 임시 터미널 보기 (TUI)
 

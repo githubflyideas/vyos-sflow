@@ -48,11 +48,11 @@ exit
 En un directorio con permiso de escritura en el router:
 
 ```sh
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.8/vyos-sflow-1.5.8-linux-amd64.tar.gz &&
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.8/SHA256SUMS &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.9/vyos-sflow-1.5.9-linux-amd64.tar.gz &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.9/SHA256SUMS &&
 sha256sum --ignore-missing -c SHA256SUMS &&
-tar -xzf vyos-sflow-1.5.8-linux-amd64.tar.gz &&
-cd vyos-sflow-1.5.8-linux-amd64 &&
+tar -xzf vyos-sflow-1.5.9-linux-amd64.tar.gz &&
+cd vyos-sflow-1.5.9-linux-amd64 &&
 ./vyos-sflow serve
 ```
 
@@ -122,7 +122,7 @@ docker run -d --name vyos-sflow \
 
 Ejecuta uno de los dos. Solo se aceptan de 2 a 7. Para cambiar un contenedor existente, elimínalo (`docker rm -f vyos-sflow`) y ejecuta el otro comando con el mismo volumen: pasar a más días conserva todo; pasar a menos días necesita también `-e VYOS_SFLOW_ACCEPT_48H_RETENTION=true`, porque las clasificaciones por hora de más de 2 días se eliminan entonces para siempre (haz primero una copia de seguridad del volumen).
 
-Abre `http://HOST_IP:8066` e inicia sesión como `admin` con la contraseña que configuraste. La contraseña necesita al menos 12 caracteres y solo se aplica a un volumen nuevo; un volumen existente conserva sus cuentas. Apunta el sFlow de tu router a UDP 6343 en el host; el primer dispositivo que envía es el único aceptado. La base de datos está integrada en el volumen de datos, así que no hay ningún servidor de base de datos separado que instalar o ejecutar. Fija una versión en lugar de `latest` si lo prefieres, por ejemplo `ghcr.io/githubflyideas/vyos-sflow:1.5.8`.
+Abre `http://HOST_IP:8066` e inicia sesión como `admin` con la contraseña que configuraste. La contraseña necesita al menos 12 caracteres y solo se aplica a un volumen nuevo; un volumen existente conserva sus cuentas. Apunta el sFlow de tu router a UDP 6343 en el host; el primer dispositivo que envía es el único aceptado. La base de datos está integrada en el volumen de datos, así que no hay ningún servidor de base de datos separado que instalar o ejecutar. Fija una versión en lugar de `latest` si lo prefieres, por ejemplo `ghcr.io/githubflyideas/vyos-sflow:1.5.9`.
 
 ### Vista temporal en terminal (TUI)
 

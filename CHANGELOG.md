@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.9
+
+- The HTTP API is now a formal, versioned interface for scripts: every route answers under `/api/v1/` (the old `/api/` spelling keeps working), and the API description is served by the program itself at `GET /api/v1/openapi.json`. Two token files are created in the data directory on first start, `api-token` (read-write) and `api-token-readonly` (read-only); a read-only token can query everything and change nothing, so monitoring systems and scripts no longer need an administrator login. Existing deployments need no change: the tokens appear on their own, and clearing a token file disables that tier.
+- The README now comes in 16 languages, with a language switch line at the top of each. The manual stays in English and was brought up to date: a terminal-view example that could not run as written is corrected, and page and button names now match the interface.
+
 ## 1.5.8
 
 - Deleting one exporter address's stored data now removes its summaries and its 120-day hourly totals as well as its flow records, and data arriving while the deletion runs does not come back afterwards. The cleanup page's stored-data list is administrator-only to read, as deleting already was, and `/api/me` now reports the local token as `local: true` with `admin: false` instead of claiming administrator.
