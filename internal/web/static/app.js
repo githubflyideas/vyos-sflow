@@ -521,12 +521,12 @@ const icState = r => {
  return off ? ['warn', t('ov.if_off')] : ['', t('ov.if_ok')];
 };
 // The History page: where the hourly totals are kept for it, a calendar day
-// of the viewer's from 3 days ago back as far as retention-days (up to 7) says, in two-hour stretches with the top
+// of the viewer's from 2 days ago back as far as retention-days (up to 7) says, in two-hour stretches with the top
 // ten of each; and 120 days of hourly totals as a chart. Neither takes the
 // range bar or the filters. The rankings read the hourly totals, never the
 // flow records, so they cost little however busy the link. Today and
 // yesterday are the TOP page's, which has the records for them.
-let histAgo = 3, histDim = 'host';
+let histAgo = 2, histDim = 'host';
 // one side of a stretch, laid out as on the TOP page
 const twoWay = (rows, head, title) => `<div class="tablewrap"><h3 class="slotH">${esc(t(title))}</h3><table><thead><tr><th><span class="vh">#</span></th><th>${t(head)}</th><th>${t('col.traffic')}</th><th>${t('col.pkts')}</th><th>${t('col.flows')}</th></tr></thead><tbody>
   ${rows.map((r, i) => `<tr><td class="rank">${i + 1}</td><td>${ipCell(r.key)}</td><td>${fmtBytes(r.wire)}</td><td>${nf(r.pkts || 0)}</td><td>${nf(r.flows || 0)}</td></tr>`).join('') || `<tr><td colspan="5" class="empty">${emptyText()}</td></tr>`}</tbody></table></div>`;
@@ -536,9 +536,9 @@ views.history = async el => {
  const dim = DIMS.includes(histDim) ? histDim : 'host';
  let rank = '';
  if (longer) {
-  // one tab for each day from 3 days ago back to the reach that retention-days sets
-  const tabs = Array.from({length: reach - 2}, (_, i) => i + 3);
-  const ago = tabs.includes(histAgo) ? histAgo : 3, H = 36e5;
+  // one tab for each day from 2 days ago back to the reach that retention-days sets
+  const tabs = Array.from({length: reach - 1}, (_, i) => i + 2);
+  const ago = tabs.includes(histAgo) ? histAgo : 2, H = 36e5;
   // the day on the browser's clock, cut to whole hours for the server
   const d0 = new Date(); d0.setHours(0, 0, 0, 0); d0.setDate(d0.getDate() - ago);
   const d1 = new Date(d0); d1.setDate(d1.getDate() + 1);
