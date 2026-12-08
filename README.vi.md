@@ -48,11 +48,11 @@ exit
 Trong một thư mục có thể ghi trên bộ định tuyến:
 
 ```sh
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.11/vyos-sflow-1.5.11-linux-amd64.tar.gz &&
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.11/SHA256SUMS &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.12/vyos-sflow-1.5.12-linux-amd64.tar.gz &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.12/SHA256SUMS &&
 sha256sum --ignore-missing -c SHA256SUMS &&
-tar -xzf vyos-sflow-1.5.11-linux-amd64.tar.gz &&
-cd vyos-sflow-1.5.11-linux-amd64 &&
+tar -xzf vyos-sflow-1.5.12-linux-amd64.tar.gz &&
+cd vyos-sflow-1.5.12-linux-amd64 &&
 ./vyos-sflow serve
 ```
 
@@ -122,7 +122,7 @@ docker run -d --name vyos-sflow \
 
 Chạy một trong hai lệnh. Chỉ các giá trị từ 2 đến 7 được chấp nhận. Để thay đổi một container hiện có, hãy xóa nó (`docker rm -f vyos-sflow`) và chạy lệnh còn lại với cùng volume: chuyển sang nhiều ngày hơn sẽ giữ mọi thứ; chuyển sang ít ngày hơn cũng cần `-e VYOS_SFLOW_ACCEPT_48H_RETENTION=true`, vì các bảng xếp hạng theo giờ cũ hơn 2 ngày khi đó sẽ bị xóa vĩnh viễn (hãy sao lưu volume trước).
 
-Mở `http://HOST_IP:8066` và đăng nhập với tên `admin` bằng mật khẩu bạn đã đặt. Mật khẩu cần ít nhất 12 ký tự và chỉ áp dụng cho một volume mới; một volume hiện có giữ nguyên các tài khoản của nó. Hãy trỏ sFlow của bộ định tuyến tới UDP 6343 trên máy chủ; thiết bị đầu tiên gửi là thiết bị duy nhất được chấp nhận. Cơ sở dữ liệu được nhúng trong volume dữ liệu, nên không có máy chủ cơ sở dữ liệu riêng nào phải cài đặt hay chạy. Hãy cố định một bản phát hành thay vì `latest` nếu bạn muốn, ví dụ `ghcr.io/githubflyideas/vyos-sflow:1.5.11`.
+Mở `http://HOST_IP:8066` và đăng nhập với tên `admin` bằng mật khẩu bạn đã đặt. Mật khẩu cần ít nhất 12 ký tự và chỉ áp dụng cho một volume mới; một volume hiện có giữ nguyên các tài khoản của nó. Hãy trỏ sFlow của bộ định tuyến tới UDP 6343 trên máy chủ; thiết bị đầu tiên gửi là thiết bị duy nhất được chấp nhận. Cơ sở dữ liệu được nhúng trong volume dữ liệu, nên không có máy chủ cơ sở dữ liệu riêng nào phải cài đặt hay chạy. Hãy cố định một bản phát hành thay vì `latest` nếu bạn muốn, ví dụ `ghcr.io/githubflyideas/vyos-sflow:1.5.12`.
 
 ### Chế độ xem terminal tạm thời (TUI)
 

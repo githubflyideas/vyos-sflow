@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.12
+
+- Time ranges now run from 15 minutes to 2 days in eleven steps: 15m, 30m, 1h, 2h, 4h, 6h, 8h, 12h, 18h, 1d and 2d. The steps are finer near the present, so today's traffic can be looked at in more detail.
+
 ## 1.5.11
 
 - On the History page, the day's two-hour stretches now all start collapsed; open the stretch you want to see its rankings. This applies to every ranking view: hosts, applications, protocols and AS numbers.

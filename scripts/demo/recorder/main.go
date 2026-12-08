@@ -78,7 +78,7 @@ func main() {
 		}
 	}
 	fmt.Fprintf(os.Stderr, "done: %d records in %v\n", n, time.Since(t0).Round(time.Second))
-	srv := &api.Server{DNS: dnsres.New(dnsres.Options{PerSecond: 1, MaxConcurr: 1, TTL: time.Hour}), Store: st, Pipe: pipe, Col: col, Static: web.FS(), Version: "1.5.11", BuildKind: "official",
+	srv := &api.Server{DNS: dnsres.New(dnsres.Options{PerSecond: 1, MaxConcurr: 1, TTL: time.Hour}), Store: st, Pipe: pipe, Col: col, Static: web.FS(), Version: "1.5.12", BuildKind: "official",
 		Users: map[string]string{"demo": "demo"}, Started: now.Add(-9 * 24 * time.Hour), DataDir: *dir,
 		Listen: []api.ListenInfo{{Name: "sflow", Port: "6343"}}}
 	ctx := context.Background()
