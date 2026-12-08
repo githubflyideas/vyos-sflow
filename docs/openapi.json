@@ -2,12 +2,12 @@
  "openapi": "3.1.0",
  "info": {
   "title": "vyos-sflow API",
-  "version": "internal",
-  "description": "Internal: the routes the web page and the terminal view use. It is not a supported public interface and may change in any release; it is kept here so a test can hold it equal to the route table. Request and response fields are snake_case. Errors are {\"error\": code, \"message\": text}: the code is stable and listed below, the text is for people. A wrong method is answered 405 with an Allow header. x-admin-required says whether an administrator is required; false means the administrator is not required; the operation description states any own-account or file condition, and an empty security list means no sign-in. stream.source_address is the accepted UDP source address; sources[].agent_address and cleanup exporters[].exporter_address are agent addresses from sFlow headers."
+  "version": "1.0",
+  "description": "The supported API for scripts and monitoring systems. The base path is /api/v1; the older /api spelling of every route is kept working as an alias. Sign in with POST /login for a session cookie, or send an API token as Authorization: Bearer <token>. Two token tiers are kept in the data directory: api-token (read-write) and api-token-readonly (read-only: GET only, and the administrator calls stay closed to it, reading included). Request and response fields are snake_case. Errors are {\"error\": code, \"message\": text}: the code is stable and listed below, the text is for people. A wrong method is answered 405 with an Allow header. x-admin-required says whether an administrator is required; false means the administrator is not required; the operation description states any own-account or file condition, and an empty security list means no sign-in. stream.source_address is the accepted UDP source address; sources[].agent_address and cleanup exporters[].exporter_address are agent addresses from sFlow headers."
  },
  "servers": [
   {
-   "url": "/api"
+   "url": "/api/v1"
   }
  ],
  "security": [
@@ -15,7 +15,7 @@
    "session": []
   },
   {
-   "local": []
+   "token": []
   }
  ],
  "paths": {
@@ -51,7 +51,20 @@
       "content": {
        "application/json": {
         "schema": {
-         "type": "object"
+         "type": "object",
+         "properties": {
+          "user": {
+           "type": "string"
+          },
+          "must_change": {
+           "type": "boolean",
+           "description": "True while the default password must be changed before anything else."
+          }
+         },
+         "required": [
+          "user",
+          "must_change"
+         ]
         }
        }
       }
@@ -80,7 +93,9 @@
       "content": {
        "application/json": {
         "schema": {
-         "type": "object"
+         "type": "object",
+         "additionalProperties": false,
+         "description": "Empty."
         }
        }
       }
@@ -109,7 +124,28 @@
       "content": {
        "application/json": {
         "schema": {
-         "type": "object"
+         "type": "object",
+         "properties": {
+          "demo": {
+           "type": "boolean"
+          },
+          "default": {
+           "type": "boolean",
+           "description": "True while some account still has the default password."
+          },
+          "user": {
+           "type": "string",
+           "description": "Demo only."
+          },
+          "password": {
+           "type": "string",
+           "description": "Demo only."
+          }
+         },
+         "required": [
+          "demo",
+          "default"
+         ]
         }
        }
       }
@@ -153,6 +189,56 @@
       }
      }
     },
+    "x-admin-required": false,
+    "security": [
+     {
+      "session": []
+     },
+     {
+      "token": []
+     },
+     {
+      "token_readonly": []
+     }
+    ]
+   }
+  },
+  "/openapi.json": {
+   "get": {
+    "summary": "This API description, as served by the service.",
+    "responses": {
+     "200": {
+      "description": "The OpenAPI description.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "An error.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "session": []
+     },
+     {
+      "token": []
+     },
+     {
+      "token_readonly": []
+     }
+    ],
     "x-admin-required": false
    }
   },
@@ -192,7 +278,18 @@
       }
      }
     },
-    "x-admin-required": false
+    "x-admin-required": false,
+    "security": [
+     {
+      "session": []
+     },
+     {
+      "token": []
+     },
+     {
+      "token_readonly": []
+     }
+    ]
    }
   },
   "/manual/images/{name}": {
@@ -231,12 +328,23 @@
      }
     },
     "x-admin-required": false,
-    "description": "The route is retained for compatibility with the manual renderer, but no manual screenshots are embedded in this build, so every name currently answers 404 with code not_found."
+    "description": "The route is retained for compatibility with the manual renderer, but no manual screenshots are embedded in this build, so every name currently answers 404 with code not_found.",
+    "security": [
+     {
+      "session": []
+     },
+     {
+      "token": []
+     },
+     {
+      "token_readonly": []
+     }
+    ]
    }
   },
   "/me": {
    "get": {
-    "summary": "The caller, whether a signed-in user is the administrator, whether this machine's token is in use, and whether the password must be changed.",
+    "summary": "The caller, whether a signed-in user is the administrator, which token tier is in use, and whether the password must be changed.",
     "responses": {
      "200": {
       "description": "The caller.",
@@ -247,15 +355,24 @@
          "properties": {
           "user": {
            "type": "string",
-           "description": "The signed-in user, or empty for this machine's token."
+           "description": "The signed-in user, or empty for a token caller."
           },
           "admin": {
            "type": "boolean",
-           "description": "True only for the signed-in administrator; this machine's token reports false."
+           "description": "True only for the signed-in administrator; a token reports false."
           },
           "local": {
            "type": "boolean",
-           "description": "True when this machine's token is in use."
+           "description": "True when an API token (or the terminal view token) is in use."
+          },
+          "token": {
+           "type": "string",
+           "enum": [
+            "",
+            "read_write",
+            "read_only"
+           ],
+           "description": "The token tier in use; empty for a signed-in user."
           },
           "must_change": {
            "type": "boolean"
@@ -282,7 +399,18 @@
       }
      }
     },
-    "x-admin-required": false
+    "x-admin-required": false,
+    "security": [
+     {
+      "session": []
+     },
+     {
+      "token": []
+     },
+     {
+      "token_readonly": []
+     }
+    ]
    }
   },
   "/password": {
@@ -316,7 +444,9 @@
       "content": {
        "application/json": {
         "schema": {
-         "type": "object"
+         "type": "object",
+         "additionalProperties": false,
+         "description": "Empty."
         }
        }
       }
@@ -333,7 +463,7 @@
      }
     },
     "x-admin-required": false,
-    "description": "Changes the signed-in user's own password and requires a writable password file; the local token alone is not enough."
+    "description": "Changes the signed-in user's own password and requires a writable password file; an API token alone is not enough."
    }
   },
   "/users": {
@@ -345,7 +475,23 @@
       "content": {
        "application/json": {
         "schema": {
-         "type": "object"
+         "type": "object",
+         "properties": {
+          "users": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "admin": {
+           "type": "string",
+           "description": "The administrator account."
+          }
+         },
+         "required": [
+          "users",
+          "admin"
+         ]
         }
        }
       }
@@ -362,7 +508,7 @@
      }
     },
     "x-admin-required": true,
-    "description": "Requires the signed-in administrator and a writable password file; the local token alone is not enough."
+    "description": "Requires the signed-in administrator and a writable password file; an API token alone is not enough."
    },
    "post": {
     "summary": "Add a user, or with reset reset a user's password (administrator).",
@@ -397,7 +543,9 @@
       "content": {
        "application/json": {
         "schema": {
-         "type": "object"
+         "type": "object",
+         "additionalProperties": false,
+         "description": "Empty."
         }
        }
       }
@@ -414,7 +562,7 @@
      }
     },
     "x-admin-required": true,
-    "description": "Requires the signed-in administrator and a writable password file; the local token alone is not enough."
+    "description": "Requires the signed-in administrator and a writable password file; an API token alone is not enough."
    },
    "delete": {
     "summary": "Delete a user (administrator).",
@@ -435,7 +583,9 @@
       "content": {
        "application/json": {
         "schema": {
-         "type": "object"
+         "type": "object",
+         "additionalProperties": false,
+         "description": "Empty."
         }
        }
       }
@@ -452,7 +602,7 @@
      }
     },
     "x-admin-required": true,
-    "description": "Requires the signed-in administrator and a writable password file; the local token alone is not enough."
+    "description": "Requires the signed-in administrator and a writable password file; an API token alone is not enough."
    }
   },
   "/overview": {
@@ -549,7 +699,73 @@
       "content": {
        "application/json": {
         "schema": {
-         "type": "object"
+         "type": "object",
+         "properties": {
+          "from": {
+           "type": "integer",
+           "description": "Period start, Unix milliseconds."
+          },
+          "to": {
+           "type": "integer",
+           "description": "Period end, Unix milliseconds."
+          },
+          "totals": {
+           "type": "object",
+           "properties": {
+            "bytes": {
+             "type": "integer"
+            },
+            "wire": {
+             "type": "integer"
+            },
+            "pkts": {
+             "type": "integer"
+            },
+            "flows": {
+             "type": "integer"
+            }
+           },
+           "required": [
+            "bytes",
+            "wire",
+            "pkts",
+            "flows"
+           ]
+          },
+          "now_bps": {
+           "type": "number",
+           "description": "Wire bits per second averaged over the last five complete minutes."
+          },
+          "series": {
+           "$ref": "#/components/schemas/Series"
+          },
+          "partial": {
+           "type": "boolean"
+          },
+          "peak_bps": {
+           "type": "number"
+          },
+          "peak_at": {
+           "type": "integer",
+           "description": "Unix milliseconds."
+          },
+          "dir_iface": {
+           "type": "string",
+           "description": "With dir: the sampled interfaces the direction chart covers."
+          },
+          "dir_series": {
+           "$ref": "#/components/schemas/Series"
+          }
+         },
+         "required": [
+          "from",
+          "to",
+          "totals",
+          "series",
+          "partial",
+          "peak_bps",
+          "peak_at"
+         ]
         }
        }
       }
@@ -565,7 +781,18 @@
       }
      }
     },
-    "x-admin-required": false
+    "x-admin-required": false,
+    "security": [
+     {
+      "session": []
+     },
+     {
+      "token": []
+     },
+     {
+      "token_readonly": []
+     }
+    ]
    }
   },
   "/topn": {
@@ -718,7 +945,18 @@
       }
      }
     },
-    "x-admin-required": false
+    "x-admin-required": false,
+    "security": [
+     {
+      "session": []
+     },
+     {
+      "token": []
+     },
+     {
+      "token_readonly": []
+     }
+    ]
    }
   },
   "/series": {
@@ -838,7 +1076,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "type": "object"
+         "$ref": "#/components/schemas/Series"
         }
        }
       }
@@ -854,7 +1092,18 @@
       }
      }
     },
-    "x-admin-required": false
+    "x-admin-required": false,
+    "security": [
+     {
+      "session": []
+     },
+     {
+      "token": []
+     },
+     {
+      "token_readonly": []
+     }
+    ]
    }
   },
   "/history": {
@@ -867,7 +1116,45 @@
       "content": {
        "application/json": {
         "schema": {
-         "type": "object"
+         "type": "object",
+         "properties": {
+          "step": {
+           "type": "integer",
+           "description": "3600: one hour, in seconds."
+          },
+          "times": {
+           "type": "array",
+           "items": {
+            "type": "integer"
+           },
+           "description": "Hour start times, Unix milliseconds; 2,880 of them."
+          },
+          "names": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "values": {
+           "type": "array",
+           "items": {
+            "type": "array",
+            "items": {
+             "type": [
+              "number",
+              "null"
+             ]
+            }
+           },
+           "description": "[series][hour] wire bytes; an hour with nothing recorded is null."
+          }
+         },
+         "required": [
+          "step",
+          "times",
+          "names",
+          "values"
+         ]
         }
        }
       }
@@ -883,7 +1170,18 @@
       }
      }
     },
-    "x-admin-required": false
+    "x-admin-required": false,
+    "security": [
+     {
+      "session": []
+     },
+     {
+      "token": []
+     },
+     {
+      "token_readonly": []
+     }
+    ]
    }
   },
   "/records": {
@@ -1001,7 +1299,18 @@
       }
      }
     },
-    "x-admin-required": false
+    "x-admin-required": false,
+    "security": [
+     {
+      "session": []
+     },
+     {
+      "token": []
+     },
+     {
+      "token_readonly": []
+     }
+    ]
    }
   },
   "/sources": {
@@ -1029,7 +1338,18 @@
       }
      }
     },
-    "x-admin-required": false
+    "x-admin-required": false,
+    "security": [
+     {
+      "session": []
+     },
+     {
+      "token": []
+     },
+     {
+      "token_readonly": []
+     }
+    ]
    }
   },
   "/resolve": {
@@ -1143,7 +1463,26 @@
       "content": {
        "application/json": {
         "schema": {
-         "type": "object"
+         "type": "object",
+         "properties": {
+          "files": {
+           "type": "integer",
+           "description": "Hourly flow files deleted."
+          },
+          "bytes": {
+           "type": "integer",
+           "description": "Disk bytes freed."
+          },
+          "rows": {
+           "type": "integer",
+           "description": "Flow records deleted."
+          }
+         },
+         "required": [
+          "files",
+          "bytes",
+          "rows"
+         ]
         }
        }
       }
@@ -1193,7 +1532,26 @@
       "content": {
        "application/json": {
         "schema": {
-         "type": "object"
+         "type": "object",
+         "properties": {
+          "files": {
+           "type": "integer",
+           "description": "Hourly flow files deleted."
+          },
+          "bytes": {
+           "type": "integer",
+           "description": "Disk bytes freed."
+          },
+          "rows": {
+           "type": "integer",
+           "description": "Flow records deleted."
+          }
+         },
+         "required": [
+          "files",
+          "bytes",
+          "rows"
+         ]
         }
        }
       }
@@ -1272,10 +1630,15 @@
     "name": "t66s",
     "description": "Set by POST /login."
    },
-   "local": {
+   "token": {
     "type": "http",
     "scheme": "bearer",
-    "description": "This machine's own token from the data directory's .tui-token; it changes at every start. It may read and call the administrator data/device endpoints, but it is not a signed-in user: /me reports admin:false and local:true, and password and user management require the signed-in administrator and a writable password file."
+    "description": "The read-write API token from the data directory's api-token file (the terminal view's .tui-token also works while the service runs). It may read and call the administrator data/device endpoints, but it is not a signed-in user: /me reports admin:false, local:true and token:\"read_write\", and password and user management require the signed-in administrator and a writable password file."
+   },
+   "token_readonly": {
+    "type": "http",
+    "scheme": "bearer",
+    "description": "The read-only API token from the data directory's api-token-readonly file, for handing to a monitoring system. GET only: a changing call is answered 403 read_only, and the administrator calls answer 403 not_admin, reading included. /me reports token:\"read_only\"."
    }
   },
   "schemas": {
@@ -1305,6 +1668,7 @@
        "change_password",
        "cross_origin",
        "not_admin",
+       "read_only",
        "fixed",
        "exists",
        "no_user",
@@ -2111,6 +2475,71 @@
      "disk_bytes",
      "oldest",
      "exporters"
+    ]
+   },
+   "Series": {
+    "type": "object",
+    "properties": {
+     "step": {
+      "type": "integer",
+      "description": "Bucket width in seconds."
+     },
+     "times": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      },
+      "description": "Bucket start times, Unix milliseconds."
+     },
+     "names": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "values": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": [
+         "number",
+         "null"
+        ]
+       }
+      },
+      "description": "[series][bucket] rate. A bucket no minute of which has data recorded is null in every series: a gap, not zero."
+     },
+     "partial": {
+      "type": "boolean",
+      "description": "True when minutes of the period have no data, so totals over it do not cover the whole period."
+     },
+     "totals": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "description": "Each series total over the range; only from /series."
+     },
+     "distinct": {
+      "type": "integer",
+      "description": "Distinct values there were; only from /series."
+     },
+     "settled_to": {
+      "type": "integer",
+      "description": "Unix milliseconds up to which the data is complete; absent when the whole range is settled."
+     },
+     "data_from": {
+      "type": "integer",
+      "description": "Unix milliseconds when stored data begins, when that is inside the range."
+     }
+    },
+    "required": [
+     "step",
+     "times",
+     "names",
+     "values",
+     "partial"
     ]
    }
   }

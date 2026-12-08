@@ -50,6 +50,12 @@ type Server struct {
 	Check    func(user, pw string) bool // login check; replaces Users when set
 	Exists   func(user string) bool     // whether a user still exists; signed-in sessions of deleted users end
 	LocalTok string                     // token for the TUI on this machine
+	// APITok and APITokRO are the persistent API tokens for scripts, kept
+	// in the data directory (api-token, api-token-readonly). The first
+	// may do everything the local token may; the second may only read.
+	// Either may be empty, which disables it.
+	APITok   string
+	APITokRO string
 	// Accounts is the password file: changing passwords and managing users
 	// from the web UI. Nil in tests and when it does not apply.
 	Accounts *auth.FileChecker
@@ -105,6 +111,25 @@ func local(r *http.Request) bool {
 	return v
 }
 
+// tierKey carries which API token tier a request arrived on: "read_write"
+// or "read_only". It is absent for a signed-in user.
+type tierKey struct{}
+
+// tokenTier reports the request's token tier, "" for a signed-in user.
+func tokenTier(r *http.Request) string {
+	v, _ := r.Context().Value(tierKey{}).(string)
+	return v
+}
+
+// apiPath is the request path with the version prefix taken off, so a
+// check written against /api/... holds for /api/v1/... too.
+func apiPath(r *http.Request) string {
+	if rest, ok := strings.CutPrefix(r.URL.Path, "/api/v1/"); ok {
+		return "/api/" + rest
+	}
+	return r.URL.Path
+}
+
 // allowedBeforeChange are the calls a session that must change its
 // password may make.
 var allowedBeforeChange = map[string]bool{"/api/me": true, "/api/password": true, "/api/status": true}
@@ -122,11 +147,18 @@ func (s *Server) Handler() http.Handler {
 	}
 	mux := http.NewServeMux()
 	s.routes = nil
-	// route registers an API route and keeps it in s.routes, the list of
-	// paths an unknown one is told apart from
+	var registered []string
+	// route registers an API route under both /api/v1/... and the older
+	// /api/... spelling, so scripts written against either keep working.
+	// s.routes keeps the canonical /api/v1 form: it is the list the API
+	// description is held equal to.
 	route := func(pattern string, h http.Handler) {
-		s.routes = append(s.routes, pattern)
+		method, path, _ := strings.Cut(pattern, " ")
+		v1 := method + " /api/v1" + strings.TrimPrefix(path, "/api")
+		s.routes = append(s.routes, v1)
+		registered = append(registered, pattern, v1)
 		mux.Handle(pattern, h)
+		mux.Handle(v1, h)
 	}
 	route("POST /api/login", s.sameOriginOnly(s.login))
 	route("POST /api/logout", s.sameOriginOnly(s.logout))
@@ -141,6 +173,7 @@ func (s *Server) Handler() http.Handler {
 	// of one they can forget to make at all.
 	adminAPI := func(pattern string, h http.HandlerFunc) { api(pattern, s.adminOnly(h)) }
 	api("GET /api/status", s.status)
+	api("GET /api/openapi.json", s.openAPI)
 	api("GET /api/manual", s.manual)
 	api("GET /api/manual/images/{name}", s.manualImage)
 	api("GET /api/me", s.me)
@@ -164,7 +197,7 @@ func (s *Server) Handler() http.Handler {
 	// with a wrong one can be told which ones are allowed
 	paths := map[string]bool{}
 	methodsByPath := map[string][]string{}
-	for _, p := range s.routes {
+	for _, p := range registered {
 		m, path, _ := strings.Cut(p, " ")
 		path = strings.TrimSuffix(path, "{name}")
 		paths[path] = true
@@ -201,7 +234,15 @@ func (s *Server) Handler() http.Handler {
 		static.ServeHTTP(w, r)
 	})
 	known := func(path string) bool {
-		return paths[path] || strings.HasPrefix(path, "/api/manual/images/") && len(path) > len("/api/manual/images/")
+		if paths[path] {
+			return true
+		}
+		for _, prefix := range []string{"/api/manual/images/", "/api/v1/manual/images/"} {
+			if strings.HasPrefix(path, prefix) && len(path) > len(prefix) {
+				return true
+			}
+		}
+		return false
 	}
 	return securityHeaders(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !strings.HasPrefix(r.URL.Path, "/api/") {
@@ -328,22 +369,41 @@ func (s *Server) auth(next http.HandlerFunc) http.Handler {
 			apiError(w, http.StatusForbidden, "cross_origin")
 			return
 		}
-		if tok := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "); tok != "" && s.LocalTok != "" &&
-			subtle.ConstantTimeCompare([]byte(tok), []byte(s.LocalTok)) == 1 {
-			// The local TUI token is not an escape hatch from first-login
-			// onboarding. Recheck the account file so changing the password
-			// unlocks local clients without restarting the service.
-			if !s.Demo && s.Accounts != nil && s.Accounts.HasDefault() && !allowedBeforeChange[r.URL.Path] {
-				apiError(w, http.StatusForbidden, "change_password")
+		if tok := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "); tok != "" {
+			// The terminal view's token and the read-write API token may
+			// do everything a token may; the read-only API token may only
+			// read, so it can be handed to a monitoring system.
+			tier := ""
+			for _, cand := range []struct {
+				tok, tier string
+			}{{s.LocalTok, "read_write"}, {s.APITok, "read_write"}, {s.APITokRO, "read_only"}} {
+				if cand.tok != "" && subtle.ConstantTimeCompare([]byte(tok), []byte(cand.tok)) == 1 {
+					tier = cand.tier
+					break
+				}
+			}
+			if tier != "" {
+				// A token is not an escape hatch from first-login
+				// onboarding. Recheck the account file so changing the
+				// password unlocks local clients without restarting the
+				// service.
+				if !s.Demo && s.Accounts != nil && s.Accounts.HasDefault() && !allowedBeforeChange[apiPath(r)] {
+					apiError(w, http.StatusForbidden, "change_password")
+					return
+				}
+				if tier == "read_only" && r.Method != http.MethodGet && r.Method != http.MethodHead {
+					apiError(w, http.StatusForbidden, "read_only")
+					return
+				}
+				ctx := context.WithValue(r.Context(), localKey{}, true)
+				ctx = context.WithValue(ctx, tierKey{}, tier)
+				next(w, r.WithContext(ctx))
 				return
 			}
-			next(w, r.WithContext(context.WithValue(r.Context(), localKey{}, true)))
-			return
 		}
-		// HTTP Basic is not taken: the API is the web page's and the
-		// terminal view's, not an interface for scripts, so a password is
-		// given only at /api/login, where failures are slowed and locked
-		// out, and never again with every request.
+		// HTTP Basic is not taken: scripts use an API token, and a
+		// password is given only at /api/login, where failures are slowed
+		// and locked out, and never again with every request.
 		if c, err := r.Cookie(cookieName); err == nil {
 			s.mu.Lock()
 			se, ok := s.sessions[c.Value]
@@ -358,7 +418,7 @@ func (s *Server) auth(next http.HandlerFunc) http.Handler {
 				}
 				s.sessions[c.Value] = se
 				s.mu.Unlock()
-				if se.mustChange && !allowedBeforeChange[r.URL.Path] {
+				if se.mustChange && !allowedBeforeChange[apiPath(r)] {
 					apiError(w, http.StatusForbidden, "change_password")
 					return
 				}

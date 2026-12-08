@@ -33,14 +33,15 @@ func (s *Server) loginHint(w http.ResponseWriter, r *http.Request) {
 
 // me describes the caller: whether a signed-in user manages the others,
 // whether they must change the default password, and whether passwords can
-// be changed here at all (not when given with -password). This machine's
-// token is marked local instead of being reported as the administrator: it
-// may use the administrator data calls, but it is not a signed-in user and
-// cannot manage accounts or passwords.
+// be changed here at all (not when given with -password). A token caller is
+// marked local instead of being reported as the administrator, and token
+// names its tier ("read_write" or "read_only"; empty for a signed-in user):
+// a read-write token may use the administrator data calls, but no token is
+// a signed-in user and none can manage accounts or passwords.
 func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 	u := userOf(r)
 	isLocal := local(r)
-	out := map[string]any{"user": u, "admin": !isLocal && s.isAdmin(r), "local": isLocal, "must_change": false, "fixed": true, "ldap": false}
+	out := map[string]any{"user": u, "admin": !isLocal && s.isAdmin(r), "local": isLocal, "token": tokenTier(r), "must_change": false, "fixed": true, "ldap": false}
 	if s.Accounts != nil {
 		out["fixed"] = s.Accounts.Fixed()
 	}

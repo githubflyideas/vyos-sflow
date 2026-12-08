@@ -8,9 +8,11 @@ import "net/http"
 func (s *Server) isAdmin(r *http.Request) bool {
 	// This machine's own token counts: the TUI and the local subcommands
 	// carry it, and whoever can read it from the data directory could
-	// have changed the files there directly.
+	// have changed the files there directly. The read-only API token
+	// does not: it is for handing to a monitoring system, and the
+	// administrator calls stay closed to it, reading included.
 	if local(r) {
-		return true
+		return tokenTier(r) != "read_only"
 	}
 	if s.Accounts == nil {
 		return false

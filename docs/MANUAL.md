@@ -34,9 +34,25 @@ Administrators can clear all historical flow records and summaries through the c
 
 For the README foreground command, history and accounts are in `./vyso_sflow_data` relative to the directory where you launch the process. Keep that directory when restarting or replacing the executable. An installed service uses `/config/vyos-sflow/data` by default. Flow records are kept 48 hours; the hourly rankings behind the History page are kept 2 days by default, or longer with `retention-days` (3 to 7). The service removes what has expired once an hour. When the file system holding the data has less than a tenth free (counted as at least 1 GB and at most 5 GB), the oldest flow records are removed early, never the last hour, and the collection status shows in red how far records now go back: how much they take depends on the traffic and on the router's sampling rate. The hourly rankings are not touched by this. They are bounded in size: each hour names at most a fixed number of hosts, applications and AS numbers, and anything past that is counted in an `__other__` row, so totals stay exact. Only when free space is critically low (a sixteenth of the file system, counted as at least 4 MB and at most 64 MB) are the oldest rankings removed, and then the oldest of the 125 days of hourly totals, never the last day. One total per hour and port service is kept for 125 days, for the 120-day chart. Stop the service before backing up the entire directory, including account files and Parquet data. Keep backups private.
 
+## API
+
+Everything the pages show is a JSON API under `/api/v1` on the same address as the web UI. The older `/api` spelling of each route is kept working as an alias; new scripts should use `/api/v1`. There is no setting for it: on first start the service writes two API tokens into the data directory, readable only by the service's user:
+
+- `api-token` — read-write. It may read everything and call the administrator data calls (cleanup, freeing the accepted device's place), but it is not a signed-in user: it cannot manage accounts or passwords.
+- `api-token-readonly` — read-only, for handing to a monitoring system. It may only read (`GET`); a changing call is answered `403` with error code `read_only`, and the administrator calls are closed to it, reading included.
+
+Send a token as `Authorization: Bearer <token>`:
+
+```sh
+curl -H "Authorization: Bearer $(cat ./vyso_sflow_data/api-token-readonly)" \
+  http://127.0.0.1:8066/api/v1/status
+```
+
+The tokens survive restarts. To rotate one, replace the file's contents with your own secret and restart; to disable a tier, empty its file — an empty file is not refilled. `GET /api/v1/me` says which tier a token is (`token`: `read_write` or `read_only`). Errors are `{"error": code, "message": text}` with a stable code; a wrong method is answered `405` with an `Allow` header. The full description is served at `/api/v1/openapi.json` (sign-in or a token required) and ships as `docs/openapi.json`. Until the default password is changed, tokens are refused like everyone else except for `/api/v1/me` and `/api/v1/status`. Treat the read-write token like the administrator password: anyone who has it can delete the stored history. Over plain HTTP a token travels unencrypted, so keep the API on a private network or use TLS.
+
 ## Audit trail
 
-Signing in and out, failed sign-ins and lock-outs (five failures from one address lock it out for a minute), password changes and resets, accounts created and deleted, and deleted data each write one line to the service log, starting with `audit:` and naming the account it concerns, who did it (`by`, `local` for the terminal view on this machine) and the address it came from. Passwords never appear in it. For an installed service:
+Signing in and out, failed sign-ins and lock-outs (five failures from one address lock it out for a minute), password changes and resets, accounts created and deleted, and deleted data each write one line to the service log, starting with `audit:` and naming the account it concerns, who did it (`by`: `local` for the terminal view and read-write API token, `api-read-only` for the read-only token) and the address it came from. Passwords never appear in it. For an installed service:
 
 ```sh
 sudo journalctl -u vyos-sflow.service --no-pager | grep audit:

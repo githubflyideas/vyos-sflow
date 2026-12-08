@@ -178,9 +178,13 @@ func serveConfigured(ctx context.Context, cfg settings.Config, initialPassword s
 		return err
 	}
 	defer os.Remove(tokenPath)
+	// The API tokens for scripts live in the data directory and survive
+	// restarts, so a monitoring system can be given the read-only one
+	// once. They are made on first start; no setting turns them on.
+	apiTok, apiTokRO := ensureAPITokens(cfg.Data)
 	_, port, _ := net.SplitHostPort(listener.LocalAddr())
 	srv := &api.Server{Store: st, Pipe: pipe, Col: col, DNS: dnsres.New(dnsres.Options{PerSecond: 50, MaxConcurr: 32, TTL: 10 * time.Minute}),
-		Static: web.FS(), Version: version, BuildKind: "community", Check: checker.Check, Exists: checker.Exists, Accounts: checker, LocalTok: token, DataDir: cfg.Data, Started: time.Now(),
+		Static: web.FS(), Version: version, BuildKind: "community", Check: checker.Check, Exists: checker.Exists, Accounts: checker, LocalTok: token, APITok: apiTok, APITokRO: apiTokRO, DataDir: cfg.Data, Started: time.Now(),
 		Listen: []api.ListenInfo{{Name: "sflow", Port: port}}}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
@@ -334,6 +338,45 @@ func localURL(scheme string, a net.Addr) string {
 		host = "127.0.0.1"
 	}
 	return scheme + "://" + net.JoinHostPort(host, port)
+}
+
+// ensureAPITokens returns the read-write and read-only API tokens,
+// making each on first start and keeping it across restarts: the files
+// api-token and api-token-readonly in the data directory, readable only
+// by this user. A file that exists is used as it stands, so replacing
+// its contents rotates the token; an empty file disables that tier and
+// is not refilled. A token that cannot be made or read is reported and
+// left disabled rather than stopping the service: collection matters
+// more than the script interface.
+func ensureAPITokens(dataDir string) (readWrite, readOnly string) {
+	for _, f := range []struct {
+		name string
+		out  *string
+	}{{"api-token", &readWrite}, {"api-token-readonly", &readOnly}} {
+		path := filepath.Join(dataDir, f.name)
+		b, err := os.ReadFile(path)
+		if err == nil {
+			*f.out = strings.TrimSpace(string(b))
+			continue
+		}
+		if !os.IsNotExist(err) {
+			log.Printf("api token %s: %v (that tier is disabled)", path, err)
+			continue
+		}
+		raw := make([]byte, 24)
+		if _, err := rand.Read(raw); err != nil {
+			log.Printf("api token %s: %v (that tier is disabled)", path, err)
+			continue
+		}
+		*f.out = hex.EncodeToString(raw)
+		if err := writePrivate(path, *f.out+"\n"); err != nil {
+			log.Printf("api token %s: %v (that tier is disabled)", path, err)
+			*f.out = ""
+			continue
+		}
+		log.Printf("api token made: %s", path)
+	}
+	return readWrite, readOnly
 }
 
 // writePrivate writes a file only this user can read. A file left by an

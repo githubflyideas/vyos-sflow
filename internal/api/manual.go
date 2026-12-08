@@ -47,3 +47,13 @@ func (s *Server) manualImage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Write(b)
 }
+
+// openAPI serves the API description, the same docs/openapi.json that
+// ships with the release, so a script can fetch the contract from the
+// service it is about to call.
+func (s *Server) openAPI(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "private, max-age=300")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Write(docs.OpenAPIJSON)
+}
