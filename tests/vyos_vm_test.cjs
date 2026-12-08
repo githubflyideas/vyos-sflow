@@ -69,7 +69,7 @@ test("ISO selection rejects unsafe, ambiguous and mismatched members", () => {
     assert.ok(vm.LIVE_BOOT_ARGS.split(" ").includes(arg));
   assert.equal(
     vm.ISO_SHA256,
-    "786e33a26a6645d2791aa7fb40980953e4578f45f92c7b1a20f253750989d1f3",
+    "c4009352e42b0c1e0dd468cc5006f6990d456c812b50f5083927d3ee613547ff",
   );
 });
 test("exact official release digest required", () => {

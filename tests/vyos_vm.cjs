@@ -59,11 +59,13 @@ class BootTranscript {
     this.closed = true;
   }
 }
-const VERSION = "2026.10.30-0020-rolling";
-const ISO_URL = `https://github.com/vyos/vyos-nightly-build/releases/download/${VERSION}/vyos-${VERSION}-generic-amd64.iso`;
-// Official release asset digest, pinned alongside the pre-migration ISO version.
+const VERSION = "2026.12.08-0015-rolling";
+// Unmodified mirror of the official VyOS nightly ISO: upstream deletes old
+// nightlies, so CI downloads the pinned copy from our own asset repository.
+// The checksum below is the official release asset digest and is mandatory.
+const ISO_URL = `https://github.com/githubflyideas/vyos-sflow-ci-assets/releases/download/vyos-${VERSION}/vyos-${VERSION}-generic-amd64.iso`;
 const ISO_SHA256 =
-  "786e33a26a6645d2791aa7fb40980953e4578f45f92c7b1a20f253750989d1f3";
+  "c4009352e42b0c1e0dd468cc5006f6990d456c812b50f5083927d3ee613547ff";
 const LIVE_BOOT_ARGS =
   "boot=live components hostname=vyos username=live nopersistence noautologin nonetworking union=overlay console=tty0 console=ttyS0,115200n8 net.ifnames=0 biosdevname=0";
 const NATIVE_CONFIG = [
@@ -688,9 +690,11 @@ async function sha256(file) {
 }
 async function fetchISO(url, expected, dest, signal) {
   const match = url.match(
-    /^https:\/\/github.com\/vyos\/vyos-nightly-build\/releases\/download\/([^/]+)\/([^/]+\.iso)$/,
+    /^https:\/\/github.com\/(vyos\/vyos-nightly-build|githubflyideas\/vyos-sflow-ci-assets)\/releases\/download\/([^/]+)\/([^/]+\.iso)$/,
   );
-  if (!match) throw new Error("exact official ISO URL required");
+  if (!match) throw new Error("exact pinned ISO URL required");
+  if (!expected && match[1] !== "vyos/vyos-nightly-build")
+    throw new Error("ISO checksum required");
   if (!expected) {
     const headers = {
       Accept: "application/vnd.github+json",
@@ -700,11 +704,11 @@ async function fetchISO(url, expected, dest, signal) {
       headers.Authorization = "Bearer " + process.env.GH_TOKEN;
     const response = await fetch(
       "https://api.github.com/repos/vyos/vyos-nightly-build/releases/tags/" +
-        match[1],
+        match[2],
       { headers, signal },
     );
     if (!response.ok) throw new Error("official release unavailable");
-    const [official, digest] = releaseAsset(await response.json(), match[2]);
+    const [official, digest] = releaseAsset(await response.json(), match[3]);
     if (official !== url) throw new Error("asset URL differs");
     expected = digest;
   }
