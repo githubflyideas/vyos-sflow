@@ -559,14 +559,14 @@ views.history = async el => {
    x.n = dim === 'host' ? x.cl.length + x.sv.length : x.rows.length;
    return x;
   }));
-  const top = Math.max(0, ...slots.map(x => x.wire || 0)), busiest = top > 0 ? slots.findIndex(x => x.wire === top) : slots.findIndex(x => x.n);
+  const top = Math.max(0, ...slots.map(x => x.wire || 0));
   const hm = ms => new Date(ms).toLocaleTimeString(LANG, {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
   rank = `<div class="panel c12"><div class="ph"><h2>${esc(t('hi.days_title'))}</h2><span class="sub">${esc(t('hi.days_sub'))}</span>
   <div class="tools" style="margin-inline-start:auto"><div class="seg" role="group">${tabs.map(n =>
    `<button data-hd="${n}" aria-pressed="${ago === n}">${esc(t('hi.ago', {n}))}</button>`).join('')}</div></div></div>
   <label style="display:block;margin-block:12px">${t('nav.topn')} <select id="hiDim">${DIMS.map(k => `<option value="${k}" ${dim === k ? 'selected' : ''}>${dimLabel(k)}</option>`).join('')}</select>
   <span class="muted">${esc(new Date(from).toLocaleDateString(LANG, {weekday: 'short', year: 'numeric', month: 'short', day: 'numeric'}))}</span></label>
-  ${slots.map((x, i) => `<details class="slot"${i === busiest ? ' open' : ''}><summary><span class="slotT">${hm(x.from)}–${hm(x.to)}</span><span class="slotBar"><i style="width:${top ? Math.max(x.wire ? 2 : 0, Math.round(100 * x.wire / top)) : 0}%"></i></span><b>${x.wire ? fmtBytes(x.wire) : '—'}</b>${partialBadge(x.partial)}</summary>
+  ${slots.map(x => `<details class="slot"><summary><span class="slotT">${hm(x.from)}–${hm(x.to)}</span><span class="slotBar"><i style="width:${top ? Math.max(x.wire ? 2 : 0, Math.round(100 * x.wire / top)) : 0}%"></i></span><b>${x.wire ? fmtBytes(x.wire) : '—'}</b>${partialBadge(x.partial)}</summary>
   ${dim === 'host' ? `<div class="pair">${twoWay(x.cl, 'col.client', 'ov.top_clients')}${twoWay(x.sv, 'col.server', 'topn.top_servers')}</div>` : `<div class="tablewrap"><table><thead><tr><th>${dimLabel(dim)}</th><th>${t('col.traffic')}</th><th>${t('col.pkts')}</th><th>${t('col.flows')}</th></tr></thead><tbody>
   ${x.rows.map(r => `<tr><td>${rankCell(dim, r.key)}</td><td>${fmtBytes(r.wire)}</td><td>${nf(r.pkts || 0)}</td><td>${nf(r.flows || 0)}</td></tr>`).join('') || `<tr><td colspan="4" class="empty">${emptyText()}</td></tr>`}</tbody></table></div>`}</details>`).join('')}</div>`;
  }
