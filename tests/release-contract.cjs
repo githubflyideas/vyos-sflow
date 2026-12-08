@@ -53,7 +53,7 @@ for (const file of ['packaging/setup.sh', 'packaging/install.sh', 'packaging/vyo
     assert.equal(match[1], release, `stale package version in ${file}`);
   }
 }
-for (const f of ['README.md', ...fs.readdirSync(path.join(root, 'docs')).filter(f => f.endsWith('.md')).map(f => `docs/${f}`)]) {
+for (const f of ['README.md', ...fs.readdirSync(root).filter(f => /^README\..+\.md$/.test(f)), ...fs.readdirSync(path.join(root, 'docs')).filter(f => f.endsWith('.md')).map(f => `docs/${f}`)]) {
   const text = fs.readFileSync(path.join(root, f), 'utf8');
   for (const m of text.matchAll(/\]\(([^)]+)\)/g)) {
     if (/^(?:https?:|#)/.test(m[1])) continue;

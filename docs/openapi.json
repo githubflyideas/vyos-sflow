@@ -250,7 +250,7 @@
       "name": "lang",
       "in": "query",
       "required": false,
-      "description": "Language code, such as en or zh.",
+      "description": "Language code, such as en or zh. The manual ships in English; any code returns the English manual.",
       "schema": {
        "type": "string"
       }
