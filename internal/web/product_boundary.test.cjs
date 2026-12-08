@@ -13,6 +13,9 @@ test('only basic product views, dimensions and assets ship', () => {
  // the day-by-day rankings is drawn only where the longer retention is on
  assert.match(js, /views\.history = [\s\S]*?history_days[\s\S]*?> 2[\s\S]*?i \+ 2[\s\S]*?data-hd/);
  assert.doesNotMatch(js, /i \+ 3|histAgo = 3/);
+ // every two-hour stretch starts collapsed; the user opens the one they want
+ assert.match(js, /<details class="slot"><summary>/);
+ assert.doesNotMatch(js, /<details class="slot"[^>]*\bopen\b/);
  assert.match(js, /const RANGES = \['15m', '30m', '1h', '6h', '12h', '24h', '48h'\]/);
  assert.match(js, /'48h': 1728e5/);
  for (const f of ['world.json','embed.js','embed.css']) assert.equal(fs.existsSync(path.join(root,f)),false,f);
