@@ -128,7 +128,7 @@ async function verify(page) {
     assert.equal(await page.locator('#sponsor, #licText, #markChip, #markNote, body.marked').count(),0);
   }
   await page.setViewportSize({width:390,height:844});
-  assert.equal(await page.locator('#range [data-r]').count(),7);
+  assert.equal(await page.locator('#range [data-r]').count(),11);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true,'mobile horizontal overflow');
   await page.setViewportSize({width:1440,height:1000});
   for (const asset of ['/world.json','/embed.js','/embed.css','/sponsor.js']) {
