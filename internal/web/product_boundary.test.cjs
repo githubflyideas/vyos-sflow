@@ -16,8 +16,8 @@ test('only basic product views, dimensions and assets ship', () => {
  // every two-hour stretch starts collapsed; the user opens the one they want
  assert.match(js, /<details class="slot"><summary>/);
  assert.doesNotMatch(js, /<details class="slot"[^>]*\bopen\b/);
- assert.match(js, /const RANGES = \['15m', '30m', '1h', '6h', '12h', '24h', '48h'\]/);
- assert.match(js, /'48h': 1728e5/);
+ assert.match(js, /const RANGES = \['15m', '30m', '1h', '2h', '4h', '6h', '8h', '12h', '18h', '1d', '2d'\]/);
+ assert.match(js, /'2d': 1728e5/);
  for (const f of ['world.json','embed.js','embed.css']) assert.equal(fs.existsSync(path.join(root,f)),false,f);
  for (const f of fs.readdirSync(path.join(root,'i18n'))) {
    const d = JSON.parse(fs.readFileSync(path.join(root,'i18n',f),'utf8'));

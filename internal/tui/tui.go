@@ -165,11 +165,11 @@ type page struct {
 }
 
 var pageKeys = []string{"overview", "top", "traffic", "sources", "help"}
-var ranges = []string{"15m", "30m", "1h", "6h", "12h", "24h", "48h"}
+var ranges = []string{"15m", "30m", "1h", "2h", "4h", "6h", "8h", "12h", "18h", "1d", "2d"}
 
 // the range as the web page labels it: M, H, D
 var rangeShort = []string{"15M", "30M", "1H", "6H", "12H", "1D", "2D"}
-var rangeDur = []time.Duration{15 * time.Minute, 30 * time.Minute, time.Hour, 6 * time.Hour, 12 * time.Hour, 24 * time.Hour, 48 * time.Hour}
+var rangeDur = []time.Duration{15 * time.Minute, 30 * time.Minute, time.Hour, 2 * time.Hour, 4 * time.Hour, 6 * time.Hour, 8 * time.Hour, 12 * time.Hour, 18 * time.Hour, 24 * time.Hour, 48 * time.Hour}
 var dims = []string{"host", "app", "proto"}
 var units = []string{"bps", "bytes", "pps"}
 var intervals = []time.Duration{2 * time.Second, 5 * time.Second, 10 * time.Second, 30 * time.Second}

@@ -23,7 +23,7 @@ const keyOf = u => {
   if (!login.ok()) throw new Error('login ' + login.status());
   const seen = new Set();
   const visit = async h => { if (seen.has(h)) return; seen.add(h); await p.goto(base + '/' + h); await p.waitForTimeout(1500); };
-  const R = ['15m', '30m', '1h', '6h', '12h', '24h', '48h'], D = ['host', 'app', 'proto', 'as'];
+  const R = ['15m', '30m', '1h', '2h', '4h', '6h', '8h', '12h', '18h', '1d', '2d'], D = ['host', 'app', 'proto', 'as'];
   for (const r of R) {
     await visit(`#v=overview&r=${r}`);
     await visit(`#v=topn&r=${r}`);

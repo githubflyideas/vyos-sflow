@@ -173,7 +173,7 @@ test('records show fractional estimated multipliers and actual bounded windows e
   for (const empty of [false, true]) {
     const h = harness(), el = h.element();
     h.testing.setCatalog({'rec.window':'Effective {from} — {to}; limit {limit}', 'rec.multiplier':'Estimated ×{n}'});
-    h.testing.state.r = '48h'; h.testing.state.ip = empty ? '203.0.113.9' : '';
+    h.testing.state.r = '2d'; h.testing.state.ip = empty ? '203.0.113.9' : '';
     const rendering = h.testing.views.records(el);
     const from = '2026-01-02T00:00:00Z', to = '2026-01-03T00:00:00Z';
     h.pending[0].resolve({ok:true, json:async () => ({from,to,limit:500,rows:empty ? [] : [{ts:to,client:'192.0.2.10',server:'198.51.100.20',mult:9.090909,wire:100,pkts:3}]})});

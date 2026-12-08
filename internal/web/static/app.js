@@ -168,11 +168,11 @@ const bar = (x, max, col) => `<div class="sb"><span style="width:${Math.max(1.5,
 
 const VIEWS = ['overview', 'topn', 'records', 'history', 'sources', 'account', 'cleanup', 'help'];
 const DIMS = ['host', 'app', 'proto', 'as'];
-const RANGES = ['15m', '30m', '1h', '6h', '12h', '24h', '48h'];
+const RANGES = ['15m', '30m', '1h', '2h', '4h', '6h', '8h', '12h', '18h', '1d', '2d'];
 // the buttons say M, H, D: short in every language; the full name in the
 // viewer's language is the tooltip and what a screen reader says
-const RANGE_SHORT = {'15m': '15M', '30m': '30M', '1h': '1H', '6h': '6H', '12h': '12H', '24h': '1D', '48h': '2D'};
-const REFRESH_MS = {'15m': 20000, '30m': 30000, '1h': 30000, '6h': 60000, '12h': 60000, '24h': 60000, '48h': 300000};
+const RANGE_SHORT = {'15m': '15M', '30m': '30M', '1h': '1H', '2h': '2H', '4h': '4H', '6h': '6H', '8h': '8H', '12h': '12H', '18h': '18H', '1d': '1D', '2d': '2D'};
+const REFRESH_MS = {'15m': 20000, '30m': 30000, '1h': 30000, '2h': 30000, '4h': 60000, '6h': 60000, '8h': 60000, '12h': 60000, '18h': 60000, '1d': 60000, '2d': 300000};
 const LIVE_VIEWS = new Set(['overview', 'topn', 'records', 'sources']);
 const state = {v: 'overview', r: '1h', dim: 'host', f: [], od: '', tm: 'talkers', ip: ''};
 function readHash() {
@@ -190,7 +190,7 @@ function writeHash(push) {
  if (push && h !== location.hash) history.pushState(null, '', h); else history.replaceState(null, '', h);
 }
 let clockSkew = 0, waiting = null, setup = null;
-const spanMs = () => ({'15m': 9e5, '30m': 18e5, '1h': 36e5, '6h': 216e5, '12h': 432e5, '24h': 864e5, '48h': 1728e5})[state.r];
+const spanMs = () => ({'15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '6h': 216e5, '8h': 288e5, '12h': 432e5, '18h': 648e5, '1d': 864e5, '2d': 1728e5})[state.r];
 const rangeLabel = () => t('range.' + state.r);
 function renderRange() {
  $('#range').innerHTML = RANGES.map(r => `<button data-r="${r}" aria-pressed="${r === state.r}" title="${esc(t('range.' + r))}" aria-label="${esc(RANGE_SHORT[r] + ' (' + t('range.' + r) + ')')}">${RANGE_SHORT[r]}</button>`).join('');

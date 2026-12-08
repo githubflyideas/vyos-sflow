@@ -25,8 +25,11 @@
   const zh = (navigator.language || '').startsWith('zh');
   const json = (status, body) => new Response(JSON.stringify(body), {status, headers: {'Content-Type': 'application/json'}});
   const NOT_SAVED = {error: 'demo', message: zh ? '这是演示站，修改不会保存。下载安装后即可使用全部功能。' : 'This is the demo: changes are not saved. Download it to use everything.'};
+  // recordings made before the 2h/4h/8h/18h/1d/2d ranges answer those
+  // from the nearest recorded range (1d and 2d are 24h and 48h exactly)
+  const RANGE_ALIAS = {'2h': '1h', '4h': '6h', '8h': '6h', '18h': '12h', '1d': '24h', '2d': '48h'};
   const keyOf = url => {
-    const q = [...url.searchParams].filter(([k]) => k !== 'tz' && k !== '_').sort().map(([k, v]) => k + '=' + v).join('&');
+    const q = [...url.searchParams].filter(([k]) => k !== 'tz' && k !== '_').map(([k, v]) => [k, k === 'range' ? (RANGE_ALIAS[v] || v) : v]).sort().map(([k, v]) => k + '=' + v).join('&');
     return url.pathname.slice(url.pathname.indexOf('/api/')) + (q ? '?' + q : '');
   };
   window.fetch = async (input, init) => {
