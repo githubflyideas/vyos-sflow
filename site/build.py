@@ -51,6 +51,13 @@ LANG_META = {
 def lang_tag(lang): return LANG_META.get(lang, (lang, lang, lang.upper()))[0]
 def og_locale(lang): return LANG_META.get(lang, (lang, lang, ""))[1]
 def lang_label(lang): return LANG_META.get(lang, (lang, lang, lang.upper()))[2]
+# language switcher: population order, 繁體中文 after 한국어
+LANG_ORDER = ["en", "zh", "hi", "es", "ar", "fr", "bn", "pt", "ru", "id",
+              "ur", "de", "ja", "vi", "ko", "zh-tw"]
+SWITCH_LABEL = {"en": "English", "zh": "简体中文", "hi": "हिन्दी", "es": "Español",
+                "ar": "العربية", "fr": "Français", "bn": "বাংলা", "pt": "Português",
+                "ru": "Русский", "id": "Bahasa Indonesia", "ur": "اردو", "de": "Deutsch",
+                "ja": "日本語", "vi": "Tiếng Việt", "ko": "한국어", "zh-tw": "繁體中文"}
 # fonts for scripts the Latin faces do not cover: (Google Fonts families, display stack, body stack)
 SCRIPT_FONTS = {
     "zh": ("Noto+Serif+SC:wght@600;900&family=Noto+Sans+SC:wght@400;500;700",
@@ -84,7 +91,7 @@ def write(rel, text):
         f.write(text)
 
 
-def page(rel, title, desc, body, cur="", image="assets/img/screenshots/vyos/web-overview.png", kind="website", lang="en", root=None, alternates=()):
+def page(rel, title, desc, body, cur="", image="assets/img/screenshots/vyos/web-overview.png", kind="website", lang="en", root=None, alternates=(), jsonld=None):
     """A whole page at rel (e.g. "blog/index.html") around a body fragment.
     {root} in the fragment becomes the relative way back to the site root."""
     if root is None:
@@ -102,6 +109,11 @@ def page(rel, title, desc, body, cur="", image="assets/img/screenshots/vyos/web-
         extra = (f'<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family={fam}&display=swap">\n'
                  f'<style>:root{{--display:{disp};--body:{bod}}}</style>\n')
     alt = "".join(f'<link rel="alternate" hreflang="{h}" href="{u}">\n' for h, u in alternates)
+    ld = ""
+    if jsonld:
+        ld = ('<script type="application/ld+json">'
+              + json.dumps(jsonld, ensure_ascii=False).replace("</", "<\\/")
+              + "</script>\n")
     return f"""<!doctype html>
 <html lang="{lang_tag(lang)}" dir="{d}">
 <head>
@@ -116,6 +128,10 @@ def page(rel, title, desc, body, cur="", image="assets/img/screenshots/vyos/web-
 <meta property="og:url" content="{canon}">
 <meta property="og:image" content="{SITE}{image}">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{e(title)}">
+<meta name="twitter:description" content="{e(desc)}">
+<meta name="twitter:image" content="{SITE}{image}">
+{ld}
 <link rel="icon" href="{root}assets/logo-mark.svg" type="image/svg+xml">
 <link rel="alternate" type="application/atom+xml" title="vyos-sflow blog" href="{root}blog/feed.xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -235,7 +251,10 @@ def main():
     write("index.html", page("index.html", "vyos-sflow · sFlow traffic analysis for VyOS and Linux",
           "Local sFlow traffic analysis on the router itself: bandwidth, top talkers and flow records in a web "
           "dashboard or a terminal view over SSH. One binary for VyOS and Linux, deployed in 30 seconds.",
-          read("pages", "home.html").replace("{posts}", post_list(posts[:5], "{root}")), "home"))
+          read("pages", "home.html").replace("{posts}", post_list(posts[:5], "{root}")), "home",
+          jsonld={"@context": "https://schema.org", "@type": "WebSite",
+                  "name": "vyos-sflow", "url": SITE,
+                  "description": "Local sFlow traffic analysis for VyOS and Linux."}))
     write("blog/index.html", page("blog/index.html", "Blog · vyos-sflow",
           "Articles about sFlow traffic analysis on VyOS and Linux, and about vyos-sflow.",
           read("pages", "blog.html").replace("{posts}", post_list(posts, "{root}")), "blog"))
@@ -256,9 +275,27 @@ def main():
         rel = f'blog/{p["lang"]}/{p["slug"]}/index.html'
         body = (md_body(p, os.path.dirname(os.path.join(OUT, rel))) if "md" in p
                 else read("posts", p["lang"], p["slug"] + ".html"))
+        sibs = {q["lang"]: q for q in by_slug[p["slug"]]}
+        switch = "".join(
+            f'<a href="{{root}}blog/{l}/{p["slug"]}/" lang="{lang_tag(l)}" hreflang="{lang_tag(l)}"'
+            f'{" aria-current=\"true\"" if l == p["lang"] else ""}>{SWITCH_LABEL.get(l, l)}</a> '
+            for l in LANG_ORDER if l in sibs)
+        body += f'<nav class="lang-switch col" aria-label="Language">{switch}</nav>\n'
+        img = p.get("image", "assets/img/screenshots/vyos/web-overview.png")
         write(rel, page(rel, p["title"] + " · vyos-sflow", p["summary"], body,
-                        "blog", p.get("image", "assets/img/screenshots/vyos/web-overview.png"), "article", p["lang"],
-                        alternates=alternates(p)))
+                        "blog", img, "article", p["lang"],
+                        alternates=alternates(p),
+                        jsonld={"@context": "https://schema.org", "@type": "BlogPosting",
+                                "headline": p["title"], "description": p["summary"],
+                                "inLanguage": lang_tag(p["lang"]),
+                                "datePublished": p["date"],
+                                "author": {"@type": "Organization", "name": "vyos-sflow developers",
+                                           "url": "https://github.com/githubflyideas/vyos-sflow"},
+                                "publisher": {"@type": "Organization", "name": "vyos-sflow",
+                                              "url": SITE},
+                                "image": SITE + img,
+                                "mainEntityOfPage": {"@type": "WebPage",
+                                                     "@id": f'{SITE}blog/{p["lang"]}/{p["slug"]}/'}}))
 
     e = html.escape
     entries = "".join(
