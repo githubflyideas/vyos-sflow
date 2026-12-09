@@ -56,7 +56,7 @@ cd vyos-sflow-1.5.13-linux-amd64 &&
 ./vyos-sflow serve
 ```
 
-En la solicitud de dirección web, las direcciones LAN de este router se listan primero: escribe el número de una para abrir el panel desde tu red (varios números separados por comas escuchan en varias direcciones). Pulsa **Enter** para mantenerlo solo en esta máquina (`127.0.0.1`); elige `0.0.0.0` solo si realmente quieres todas las interfaces. Sin terminal (scripts, tuberías) no hay solicitud y la UI web permanece en `127.0.0.1`.
+En la solicitud de dirección web, las direcciones LAN de este router se listan primero: escribe el número de una para abrir el panel desde tu red. Pulsa **Enter** para mantenerlo solo en esta máquina (`127.0.0.1`); elige `0.0.0.0` solo si realmente quieres todas las interfaces. Sin terminal (scripts, tuberías) no hay solicitud y la UI web permanece en `127.0.0.1`.
 
 ¿Quieres que la página History clasifique cada día de hace 2 a 7 días? Ejecuta `./vyos-sflow serve -retention-days 7` en lugar de `./vyos-sflow serve` (cualquiera de 3 a 7; consulta [Días de History](#cuántos-días-clasifica-la-página-history)).
 

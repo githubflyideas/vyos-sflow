@@ -56,7 +56,7 @@ cd vyos-sflow-1.5.13-linux-amd64 &&
 ./vyos-sflow serve
 ```
 
-At the Web address prompt, the router's LAN addresses are listed first: type one's number to open the dashboard from your network (several numbers separated by commas listen on several addresses). Press **Enter** to keep it on this machine only (`127.0.0.1`); choose `0.0.0.0` only if you really want every interface. Without a terminal (scripts, pipes) there is no prompt and the Web UI stays on `127.0.0.1`.
+At the Web address prompt, the router's LAN address is listed first: type its number — or type an IP address — to open the dashboard from your network. Press **Enter** to keep it on this machine only (`127.0.0.1`); choose `0.0.0.0` only if you really want every interface. Without a terminal (scripts, pipes) there is no prompt and the Web UI stays on `127.0.0.1`.
 
 Want the History page to rank each day from 2 to 7 days ago? Run `./vyos-sflow serve -retention-days 7` instead of `./vyos-sflow serve` (any of 3 to 7; see [History days](#how-many-days-the-history-page-ranks)).
 

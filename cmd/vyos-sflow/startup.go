@@ -16,27 +16,35 @@ func logStartup(scheme string, addrs []string, listen, data string, defaultPassw
 	if scheme == "http" {
 		log.Print("Security notice: HTTP traffic is unencrypted, including credentials; avoid untrusted networks.")
 	}
-	exposed := ""
+	lan, wildcard := "", ""
 	for _, addr := range addrs {
 		host, port, err := net.SplitHostPort(addr)
 		if err != nil || loopbackOnly(addr) {
 			continue
 		}
 		if ip, err := netip.ParseAddr(host); err == nil && ip.IsUnspecified() {
-			exposed = scheme + "://<router-ip>:" + port
-		} else {
-			exposed = scheme + "://" + addr
+			wildcard = port
+		} else if lan == "" {
+			lan = scheme + "://" + addr
 		}
-		break
 	}
-	if exposed == "" {
-		log.Print("Listening on 127.0.0.1 only. Open it via SSH tunnel (ssh -N -L 8066:127.0.0.1:8066 <user>@<router-ip>), a reverse proxy on this machine, or restart and choose the LAN address.")
-		return
-	}
-	log.Printf("Open %s in your browser.", exposed)
-	log.Print("If the page does not open, check the VyOS firewall: allow TCP 8066 (web) and UDP 6343 (sFlow) to the router itself.")
-	if defaultPassword {
-		log.Print("The default password is still set; sign in and change it now.")
+	switch {
+	case wildcard != "":
+		log.Print("Warning: listening on all interfaces, including WAN. Check the firewall: allow TCP 8066 (web) and UDP 6343 (sFlow) only where intended.")
+		if defaultPassword {
+			log.Print("The default password is still set; sign in and change it now.")
+		}
+	case lan != "":
+		log.Printf("Open %s in your browser.", lan)
+		log.Print("If the page does not open, check the VyOS firewall: allow TCP 8066 (web) and UDP 6343 (sFlow) to the router itself.")
+		if defaultPassword {
+			log.Print("The default password is still set; sign in and change it now.")
+		}
+	default:
+		log.Print("Listening on 127.0.0.1 only. To access it from another machine:\n" +
+			"1. Restart and select the LAN address.\n" +
+			"2. Run ssh -N -L 8066:127.0.0.1:8066 <user>@<router-ip> on your client, then open http://127.0.0.1:8066 in your browser.\n" +
+			"3. Configure a reverse proxy on this machine, proxying to 127.0.0.1:8066.")
 	}
 }
 

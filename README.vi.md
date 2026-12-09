@@ -56,7 +56,7 @@ cd vyos-sflow-1.5.13-linux-amd64 &&
 ./vyos-sflow serve
 ```
 
-Tại lời nhắc địa chỉ Web, các địa chỉ LAN của bộ định tuyến này được liệt kê trước: nhập số của một địa chỉ để mở bảng điều khiển từ mạng của bạn (nhiều số cách nhau bằng dấu phẩy sẽ lắng nghe trên nhiều địa chỉ). Nhấn **Enter** để giữ nó chỉ trên máy này (`127.0.0.1`); chỉ chọn `0.0.0.0` nếu bạn thực sự muốn mọi giao diện. Không có terminal (script, pipe) thì không có lời nhắc và giao diện Web vẫn ở `127.0.0.1`.
+Tại lời nhắc địa chỉ Web, các địa chỉ LAN của bộ định tuyến này được liệt kê trước: nhập số của một địa chỉ để mở bảng điều khiển từ mạng của bạn. Nhấn **Enter** để giữ nó chỉ trên máy này (`127.0.0.1`); chỉ chọn `0.0.0.0` nếu bạn thực sự muốn mọi giao diện. Không có terminal (script, pipe) thì không có lời nhắc và giao diện Web vẫn ở `127.0.0.1`.
 
 Bạn muốn trang History xếp hạng mỗi ngày từ cách đây 2 đến 7 ngày? Hãy chạy `./vyos-sflow serve -retention-days 7` thay vì `./vyos-sflow serve` (bất kỳ giá trị nào từ 3 đến 7; xem [Số ngày History](#trang-history-xếp-hạng-bao-nhiêu-ngày)).
 

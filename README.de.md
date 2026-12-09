@@ -56,7 +56,7 @@ cd vyos-sflow-1.5.13-linux-amd64 &&
 ./vyos-sflow serve
 ```
 
-Bei der Abfrage der Web-Adresse stehen die LAN-Adressen dieses Routers zuerst in der Liste: Geben Sie die Nummer einer Adresse ein, um das Dashboard aus Ihrem Netzwerk zu öffnen (mehrere durch Kommas getrennte Nummern hören auf mehreren Adressen). Drücken Sie **Enter**, um es nur auf diesem Rechner zu lassen (`127.0.0.1`); wählen Sie `0.0.0.0` nur, wenn Sie wirklich jedes Interface möchten. Ohne Terminal (Skripte, Pipes) gibt es keine Abfrage und die Web-UI bleibt auf `127.0.0.1`.
+Bei der Abfrage der Web-Adresse stehen die LAN-Adressen dieses Routers zuerst in der Liste: Geben Sie die Nummer einer Adresse ein, um das Dashboard aus Ihrem Netzwerk zu öffnen. Drücken Sie **Enter**, um es nur auf diesem Rechner zu lassen (`127.0.0.1`); wählen Sie `0.0.0.0` nur, wenn Sie wirklich jedes Interface möchten. Ohne Terminal (Skripte, Pipes) gibt es keine Abfrage und die Web-UI bleibt auf `127.0.0.1`.
 
 Soll die History-Seite jeden Tag von vor 2 bis 7 Tagen auswerten? Führen Sie `./vyos-sflow serve -retention-days 7` statt `./vyos-sflow serve` aus (irgendein Wert von 3 bis 7; siehe [History-Tage](#wie-viele-tage-die-history-seite-auswertet)).
 

@@ -100,12 +100,25 @@ func TestStartupExposedMessages(t *testing.T) {
 	}
 	buf.Reset()
 	logStartup("http", []string{"127.0.0.1:8066"}, "0.0.0.0:6343", "/srv/flows", true)
-	for _, text := range []string{"Listening on 127.0.0.1 only.", "ssh -N -L 8066:127.0.0.1:8066", "reverse proxy", "restart and choose the LAN address"} {
+	for _, text := range []string{"Listening on 127.0.0.1 only. To access it from another machine:", "1. Restart and select the LAN address.", "2. Run ssh -N -L 8066:127.0.0.1:8066 <user>@<router-ip> on your client, then open http://127.0.0.1:8066 in your browser.", "3. Configure a reverse proxy on this machine, proxying to 127.0.0.1:8066."} {
 		if !strings.Contains(buf.String(), text) {
 			t.Errorf("missing %q in: %s", text, buf.String())
 		}
 	}
 	if strings.Contains(buf.String(), "default password is still set") {
 		t.Error("loopback-only startup nagged about the default password")
+	}
+}
+
+func TestStartupWildcardWarning(t *testing.T) {
+	var buf bytes.Buffer
+	old := log.Writer()
+	log.SetOutput(&buf)
+	defer log.SetOutput(old)
+	logStartup("http", []string{"0.0.0.0:8066"}, "0.0.0.0:6343", "/srv/flows", true)
+	for _, text := range []string{"listening on all interfaces, including WAN", "allow TCP 8066 (web) and UDP 6343 (sFlow) only where intended", "default password is still set"} {
+		if !strings.Contains(buf.String(), text) {
+			t.Errorf("missing %q in: %s", text, buf.String())
+		}
 	}
 }

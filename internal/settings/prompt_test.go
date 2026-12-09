@@ -42,12 +42,11 @@ func TestOptionalWebPrompt(t *testing.T) {
 		{name: "choose LAN by number", tty: true, input: "1\n", want: "192.168.1.2:8066"},
 		{name: "choose loopback by number", tty: true, input: "2\n", want: "127.0.0.1:8066"},
 		{name: "choose all by number", tty: true, input: "3\n", want: "0.0.0.0:8066"},
-		{name: "multi LAN and loopback", tty: true, input: "1,2\n", want: "192.168.1.2:8066,127.0.0.1:8066"},
-		{name: "multi raw IPs", tty: true, input: "192.168.1.2,127.0.0.1\n", want: "192.168.1.2:8066,127.0.0.1:8066"},
-		{name: "duplicate choice deduped", tty: true, input: "2,2\n", want: "127.0.0.1:8066"},
+		{name: "multi in prompt refused", tty: true, input: "1,2\n", bad: true},
+		{name: "multi raw IPs in prompt refused", tty: true, input: "192.168.1.2,127.0.0.1\n", bad: true},
 		{name: "number out of list", tty: true, input: "9\n", bad: true},
 		{name: "empty item", tty: true, input: "1,\n", bad: true},
-		{name: "wildcard combined", tty: true, input: "1,3\n", bad: true},
+		{name: "manual LAN IP", tty: true, input: "192.168.1.2\n", want: "192.168.1.2:8066"},
 		{name: "garbage", tty: true, input: "router\n", bad: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -102,12 +101,11 @@ func TestPromptListShape(t *testing.T) {
 	if err := c.PromptWebAddress(true, strings.NewReader("\n"), &out, local); err != nil {
 		t.Fatal(err)
 	}
-	want := "Web address (comma for several, Enter keeps this machine only):\n" +
-		"  1) 192.168.1.2 (eth0, LAN)\n" +
-		"  2) 10.0.0.1 (eth1, LAN)\n" +
-		"  3) 127.0.0.1 (this machine only)  <- Enter\n" +
-		"  4) 0.0.0.0 (all interfaces)\n" +
-		"Choose [3]: "
+	want := "Web address (Enter keeps this machine only):\n" +
+		"  1) 192.168.1.2 (LAN)\n" +
+		"  2) 127.0.0.1 (this machine only)  <- Enter\n" +
+		"  3) 0.0.0.0 (all interfaces)\n" +
+		"Choose [2], or type another LAN IP address: "
 	if out.String() != want {
 		t.Fatalf("prompt:\n%s\nwant:\n%s", out.String(), want)
 	}
@@ -125,7 +123,7 @@ func TestPromptWithoutLAN(t *testing.T) {
 	if err := c.PromptWebAddress(true, strings.NewReader("2\n"), &out, nil); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out.String(), "  1) 127.0.0.1 (this machine only)  <- Enter\n  2) 0.0.0.0 (all interfaces)\nChoose [1]: ") {
+	if !strings.Contains(out.String(), "  1) 127.0.0.1 (this machine only)  <- Enter\n  2) 0.0.0.0 (all interfaces)\nChoose [1], or type another LAN IP address: ") {
 		t.Fatalf("prompt without LAN:\n%s", out.String())
 	}
 	if c.Addr != "0.0.0.0:8066" {

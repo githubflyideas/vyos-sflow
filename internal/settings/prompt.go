@@ -21,27 +21,22 @@ type webChoice struct{ host, label string }
 // PromptWebAddress changes only the Web listener. Explicit flags/environment
 // and non-interactive callers never read stdin or emit a prompt.
 //
-// The list puts detected private LAN addresses first as the recommendation,
-// but Enter keeps 127.0.0.1: exposing the Web UI takes an explicit choice.
-// Several numbers separated by commas bind several addresses; typing a raw
-// private local IP, 127.0.0.1 or 0.0.0.0 also works, as before.
+// Three choices only: the first detected private LAN address first as the
+// recommendation, then 127.0.0.1, then 0.0.0.0. Enter keeps 127.0.0.1:
+// exposing the Web UI takes an explicit choice. Typing a raw private local
+// IP, 127.0.0.1 or 0.0.0.0 also works, as before. Listening on several
+// addresses at once stays available through -addr, not the prompt.
 func (c *Config) PromptWebAddress(interactive bool, in io.Reader, out io.Writer, local []LocalAddr) error {
 	if !interactive || c.addrExplicit {
 		return nil
 	}
 	var choices []webChoice
-	seen := map[netip.Addr]bool{}
 	for _, a := range local {
 		ip := a.IP.Unmap()
-		if !ip.Is4() || !ip.IsPrivate() || seen[ip] {
-			continue
+		if ip.Is4() && ip.IsPrivate() {
+			choices = append(choices, webChoice{ip.String(), ip.String() + " (LAN)"})
+			break
 		}
-		seen[ip] = true
-		label := ip.String() + " (LAN)"
-		if a.Iface != "" {
-			label = fmt.Sprintf("%s (%s, LAN)", ip, a.Iface)
-		}
-		choices = append(choices, webChoice{ip.String(), label})
 	}
 	loopback := len(choices) + 1
 	choices = append(choices,
@@ -49,7 +44,7 @@ func (c *Config) PromptWebAddress(interactive bool, in io.Reader, out io.Writer,
 		webChoice{"0.0.0.0", "0.0.0.0 (all interfaces)"},
 	)
 	var b strings.Builder
-	b.WriteString("Web address (comma for several, Enter keeps this machine only):\n")
+	b.WriteString("Web address (Enter keeps this machine only):\n")
 	for i, ch := range choices {
 		mark := ""
 		if i+1 == loopback {
@@ -57,7 +52,7 @@ func (c *Config) PromptWebAddress(interactive bool, in io.Reader, out io.Writer,
 		}
 		fmt.Fprintf(&b, "  %d) %s%s\n", i+1, ch.label, mark)
 	}
-	fmt.Fprintf(&b, "Choose [%d]: ", loopback)
+	fmt.Fprintf(&b, "Choose [%d], or type another LAN IP address: ", loopback)
 	if _, err := fmt.Fprint(out, b.String()); err != nil {
 		return err
 	}
@@ -85,39 +80,20 @@ func parseChoice(line string, choices []webChoice, loopback int, local []LocalAd
 	if line == "" {
 		return []string{"127.0.0.1"}, nil
 	}
-	var hosts []string
-	add := func(h string) {
-		for _, x := range hosts {
-			if x == h {
-				return
-			}
-		}
-		hosts = append(hosts, h)
+	if strings.Contains(line, ",") {
+		return nil, fmt.Errorf("web address choice %q: pick one number or one IP here; to listen on several addresses use -addr with a comma-separated list", line)
 	}
-	for _, tok := range strings.Split(line, ",") {
-		tok = strings.TrimSpace(tok)
-		if tok == "" {
-			return nil, fmt.Errorf("web address choice %q has an empty item; choose numbers like 1 or 1,%d, or type a private local IP", line, loopback)
+	if n, err := strconv.Atoi(line); err == nil {
+		if n < 1 || n > len(choices) {
+			return nil, fmt.Errorf("web address choice %d is not in the list (1 to %d); Enter keeps 127.0.0.1", n, len(choices))
 		}
-		if n, err := strconv.Atoi(tok); err == nil {
-			if n < 1 || n > len(choices) {
-				return nil, fmt.Errorf("web address choice %d is not in the list (1 to %d); Enter keeps 127.0.0.1", n, len(choices))
-			}
-			add(choices[n-1].host)
-			continue
-		}
-		host, err := parseRawHost(tok, local)
-		if err != nil {
-			return nil, err
-		}
-		add(host)
+		return []string{choices[n-1].host}, nil
 	}
-	for _, h := range hosts {
-		if (h == "0.0.0.0" || h == "::") && len(hosts) > 1 {
-			return nil, fmt.Errorf("web address %s already covers every interface; choose it on its own", h)
-		}
+	host, err := parseRawHost(line, local)
+	if err != nil {
+		return nil, err
 	}
-	return hosts, nil
+	return []string{host}, nil
 }
 
 func parseRawHost(host string, local []LocalAddr) (string, error) {

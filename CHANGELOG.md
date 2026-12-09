@@ -2,7 +2,7 @@
 
 ## 1.5.13
 
-- The startup Web address prompt is now a numbered list: the LAN addresses first, then 127.0.0.1 and 0.0.0.0. Enter still keeps 127.0.0.1 only, so exposing the Web UI takes an explicit choice; several numbers separated by commas listen on several addresses at once, and `-addr`/`VYOS_SFLOW_ADDR` accept the same comma-separated list. Startup now prints the address to open in your browser, a VyOS firewall reminder, and a short SSH-tunnel hint when listening on 127.0.0.1 only.
+- The startup Web address prompt is now three numbered choices: the LAN address first, then 127.0.0.1 and 0.0.0.0, and typing an IP address manually also works. Enter still keeps 127.0.0.1 only, so exposing the Web UI takes an explicit choice. `-addr`/`VYOS_SFLOW_ADDR` accept a comma-separated list to listen on several addresses at once. Startup now prints the address to open in your browser, a VyOS firewall reminder, and a short SSH-tunnel hint when listening on 127.0.0.1 only.
 - The AS ranking is removed. Typical exporters (VyOS's hsflowd among them) send no AS data, so the table was empty for most users while the documentation claimed it. The TOP and History pages now rank by host, application and protocol. This is a breaking API change: `dim=as` on the topn endpoint is refused with `400` and error code `bad_request`, like any unknown dimension. Existing stored data is untouched; old AS summary rows simply stop being written and age out with the rest.
 
 ## 1.5.12
