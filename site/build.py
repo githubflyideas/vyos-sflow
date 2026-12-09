@@ -37,10 +37,26 @@ NAV = [("home", "", "Home"), ("demo", "demo/", "Demo"), ("blog", "blog/", "Blog"
        ("", "https://github.com/githubflyideas/vyos-sflow", "GitHub")]
 # html lang and text direction of each post language
 LANGS = {"ar": "rtl", "ur": "rtl"}
+# directory name -> (BCP 47 tag for lang/hreflang, og:locale, index label)
+LANG_META = {
+    "en": ("en", "en_US", "EN"), "zh": ("zh-CN", "zh_CN", "简体中文"),
+    "zh-tw": ("zh-TW", "zh_TW", "繁體中文"), "hi": ("hi", "hi_IN", "HI"),
+    "es": ("es", "es_ES", "ES"), "ar": ("ar", "ar_EG", "AR"),
+    "fr": ("fr", "fr_FR", "FR"), "bn": ("bn", "bn_BD", "BN"),
+    "pt": ("pt", "pt_BR", "PT"), "ru": ("ru", "ru_RU", "RU"),
+    "id": ("id", "id_ID", "ID"), "ur": ("ur", "ur_PK", "UR"),
+    "de": ("de", "de_DE", "DE"), "ja": ("ja", "ja_JP", "JA"),
+    "vi": ("vi", "vi_VN", "VI"), "ko": ("ko", "ko_KR", "한국어"),
+}
+def lang_tag(lang): return LANG_META.get(lang, (lang, lang, lang.upper()))[0]
+def og_locale(lang): return LANG_META.get(lang, (lang, lang, ""))[1]
+def lang_label(lang): return LANG_META.get(lang, (lang, lang, lang.upper()))[2]
 # fonts for scripts the Latin faces do not cover: (Google Fonts families, display stack, body stack)
 SCRIPT_FONTS = {
     "zh": ("Noto+Serif+SC:wght@600;900&family=Noto+Sans+SC:wght@400;500;700",
            '"Noto Serif SC","Songti SC",serif', '"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif'),
+    "zh-tw": ("Noto+Serif+TC:wght@600;900&family=Noto+Sans+TC:wght@400;500;700",
+           '"Noto Serif TC","Songti TC",serif', '"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif'),
     "ja": ("Noto+Serif+JP:wght@600;900&family=Noto+Sans+JP:wght@400;500;700",
            '"Noto Serif JP","Hiragino Mincho ProN",serif', '"Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif'),
     "ko": ("Noto+Serif+KR:wght@600;900&family=Noto+Sans+KR:wght@400;500;700",
@@ -68,7 +84,7 @@ def write(rel, text):
         f.write(text)
 
 
-def page(rel, title, desc, body, cur="", image="assets/img/screenshots/vyos/web-overview.png", kind="website", lang="en", root=None):
+def page(rel, title, desc, body, cur="", image="assets/img/screenshots/vyos/web-overview.png", kind="website", lang="en", root=None, alternates=()):
     """A whole page at rel (e.g. "blog/index.html") around a body fragment.
     {root} in the fragment becomes the relative way back to the site root."""
     if root is None:
@@ -85,14 +101,15 @@ def page(rel, title, desc, body, cur="", image="assets/img/screenshots/vyos/web-
         fam, disp, bod = SCRIPT_FONTS[lang]
         extra = (f'<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family={fam}&display=swap">\n'
                  f'<style>:root{{--display:{disp};--body:{bod}}}</style>\n')
+    alt = "".join(f'<link rel="alternate" hreflang="{h}" href="{u}">\n' for h, u in alternates)
     return f"""<!doctype html>
-<html lang="{lang}" dir="{d}">
+<html lang="{lang_tag(lang)}" dir="{d}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
-<link rel="canonical" href="{canon}">
+<link rel="canonical" href="{canon}">\n{alt}<meta property="og:locale" content="{og_locale(lang)}">
 <meta property="og:type" content="{kind}">
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc)}">
@@ -187,8 +204,8 @@ def md_body(p, outdir):
 def post_list(posts, root):
     e = html.escape
     items = "".join(
-        f'<li><time datetime="{p["date"]}">{p["date"]}</time><div><a href="{root}blog/{p["lang"]}/{p["slug"]}/" lang="{p["lang"]}">{e(p["title"])}</a>'
-        f'<span class="lang">{p["lang"].upper()}</span><p lang="{p["lang"]}">{e(p["summary"])}</p></div></li>'
+        f'<li><time datetime="{p["date"]}">{p["date"]}</time><div><a href="{root}blog/{p["lang"]}/{p["slug"]}/" lang="{lang_tag(p["lang"])}">{e(p["title"])}</a>'
+        f'<span class="lang">{lang_label(p["lang"])}</span><p lang="{lang_tag(p["lang"])}">{e(p["summary"])}</p></div></li>'
         for p in posts)
     return f'<ul class="posts">{items}</ul>'
 
@@ -225,12 +242,23 @@ def main():
     # served for any missing path, so links start from the site root
     write("404.html", page("404.html", "Page not found · vyos-sflow", "The page was not found.",
           read("pages", "404.html"), root="/vyos-sflow/"))
+    by_slug = {}
+    for p in posts:
+        by_slug.setdefault(p["slug"], []).append(p)
+    def alternates(p):
+        sibs = sorted(by_slug[p["slug"]], key=lambda q: q["lang"])
+        out = [(lang_tag(q["lang"]), f'{SITE}blog/{q["lang"]}/{q["slug"]}/') for q in sibs]
+        en = next((q for q in sibs if q["lang"] == "en"), None)
+        if en:
+            out.append(("x-default", f'{SITE}blog/en/{en["slug"]}/'))
+        return out
     for p in posts:
         rel = f'blog/{p["lang"]}/{p["slug"]}/index.html'
         body = (md_body(p, os.path.dirname(os.path.join(OUT, rel))) if "md" in p
                 else read("posts", p["lang"], p["slug"] + ".html"))
         write(rel, page(rel, p["title"] + " · vyos-sflow", p["summary"], body,
-                        "blog", p.get("image", "assets/img/screenshots/vyos/web-overview.png"), "article", p["lang"]))
+                        "blog", p.get("image", "assets/img/screenshots/vyos/web-overview.png"), "article", p["lang"],
+                        alternates=alternates(p)))
 
     e = html.escape
     entries = "".join(
@@ -242,10 +270,19 @@ def main():
     write("blog/feed.xml", f'<?xml version="1.0" encoding="utf-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom">'
           f'<title>vyos-sflow blog</title><link href="{SITE}blog/"/><link rel="self" href="{SITE}blog/feed.xml"/>'
           f'<id>{SITE}blog/</id><updated>{updated}T00:00:00Z</updated>{entries}</feed>\n')
-    urls = [("", updated), ("blog/", updated)] + [(f'blog/{p["lang"]}/{p["slug"]}/', p["date"]) for p in posts]
-    write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-          + "".join(f"<url><loc>{SITE}{u}</loc><lastmod>{d}</lastmod></url>\n" for u, d in urls) + "</urlset>\n")
+    def sm_url(u, d, p=None):
+        alt = ""
+        if p:
+            alt = "".join(f'<xhtml:link rel="alternate" hreflang="{h}" href="{a}"/>' for h, a in alternates(p))
+        return f"<url><loc>{SITE}{u}</loc><lastmod>{d}</lastmod>{alt}</url>\n"
+    write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n'
+          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+          'xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
+          + sm_url("", updated) + sm_url("blog/", updated)
+          + "".join(sm_url(f'blog/{p["lang"]}/{p["slug"]}/', p["date"], p) for p in posts) + "</urlset>\n")
     write("robots.txt", f"User-agent: *\nAllow: /\nSitemap: {SITE}sitemap.xml\n")
+    # IndexNow key file: proves site ownership to Bing/Yandex/etc.
+    write("4342a6561a53416c9d759c051dfe826b.txt", "4342a6561a53416c9d759c051dfe826b\n")
     write(".nojekyll", "")
     print(f"built {OUT}: {len(posts)} posts" + (" (drafts included)" if drafts else ""))
 
