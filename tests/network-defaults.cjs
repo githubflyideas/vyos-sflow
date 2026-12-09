@@ -25,7 +25,7 @@ async function main() {
       await service.stop();
       const output = fs.readFileSync(log, 'utf8');
       assert.ok(output.includes('private/internal interface') && output.includes('unencrypted'), 'Missing HTTP safety notice');
-      assert.ok(output.includes('reachable from this machine only'), 'Missing loopback-only remote access hint');
+      assert.ok(output.includes('Listening on 127.0.0.1 only.') && output.includes('ssh -N -L 8066:127.0.0.1:8066'), 'Missing loopback-only remote access hint');
       // An explicit all-interfaces choice is still honoured.
       service.args = [...args, '-addr', '0.0.0.0:8066']; service.start();
       await h.waitHealth('http://127.0.0.2:8066', options);
