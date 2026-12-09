@@ -56,13 +56,13 @@ cd vyos-sflow-1.5.12-linux-amd64 &&
 ./vyos-sflow serve
 ```
 
-Geben Sie bei der Abfrage der Web-Adresse die private LAN-IP dieses Routers ein (zum Beispiel `192.168.1.1`), um das Dashboard aus Ihrem Netzwerk zu öffnen. Drücken Sie **Enter**, um es nur auf diesem Rechner zu lassen (`127.0.0.1`); geben Sie `0.0.0.0` nur ein, wenn Sie wirklich jedes Interface möchten. Ohne Terminal (Skripte, Pipes) gibt es keine Abfrage und die Web-UI bleibt auf `127.0.0.1`.
+Bei der Abfrage der Web-Adresse stehen die LAN-Adressen dieses Routers zuerst in der Liste: Geben Sie die Nummer einer Adresse ein, um das Dashboard aus Ihrem Netzwerk zu öffnen (mehrere durch Kommas getrennte Nummern hören auf mehreren Adressen). Drücken Sie **Enter**, um es nur auf diesem Rechner zu lassen (`127.0.0.1`); wählen Sie `0.0.0.0` nur, wenn Sie wirklich jedes Interface möchten. Ohne Terminal (Skripte, Pipes) gibt es keine Abfrage und die Web-UI bleibt auf `127.0.0.1`.
 
 Soll die History-Seite jeden Tag von vor 2 bis 7 Tagen auswerten? Führen Sie `./vyos-sflow serve -retention-days 7` statt `./vyos-sflow serve` aus (irgendein Wert von 3 bis 7; siehe [History-Tage](#wie-viele-tage-die-history-seite-auswertet)).
 
 ### 3. Dashboard öffnen
 
-Öffnen Sie **`http://ROUTER_IP:8066`** in Ihrem Browser, mit der IP, die Sie eingegeben haben. Wenn Sie `127.0.0.1` behalten haben, öffnen Sie zuerst auf Ihrem Computer einen SSH-Tunnel mit `ssh -N -L 8066:127.0.0.1:8066 SSH_USER@ROUTER_IP` und öffnen Sie dann `http://127.0.0.1:8066`. Melden Sie sich mit **`admin` / `tryvyossflow66`** an, ändern Sie das Passwort und öffnen Sie dann **Overview** oder **Top**. Die Diagramme füllen sich, sobald gesampelter Traffic eintrifft; **Sources** hilft bei der Diagnose eines leeren Diagramms.
+Öffnen Sie **`http://ROUTER_IP:8066`** in Ihrem Browser, mit der IP, die Sie eingegeben haben. Öffnet sich die Seite nicht, prüfen Sie die VyOS-Firewall: Erlauben Sie TCP 8066 (Web) und UDP 6343 (sFlow) zum Router selbst. Wenn Sie `127.0.0.1` behalten haben, öffnen Sie zuerst auf Ihrem Computer einen SSH-Tunnel mit `ssh -N -L 8066:127.0.0.1:8066 SSH_USER@ROUTER_IP` und öffnen Sie dann `http://127.0.0.1:8066`. Melden Sie sich mit **`admin` / `tryvyossflow66`** an, ändern Sie das Passwort und öffnen Sie dann **Overview** oder **Top**. Die Diagramme füllen sich, sobald gesampelter Traffic eintrifft; **Sources** hilft bei der Diagnose eines leeren Diagramms.
 
 Das ist alles: Sie haben jetzt Traffic-Diagramme, die Top-Clients und -Server und Flow-Datensätze. Lassen Sie das Terminal offen, während es läuft; drücken Sie `Ctrl+C` zum Stoppen.
 

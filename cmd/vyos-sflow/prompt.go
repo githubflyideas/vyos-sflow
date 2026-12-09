@@ -10,15 +10,21 @@ import (
 
 func promptWebAddress(cfg *settings.Config, in, out *os.File) error {
 	interactive := isTerminal(in) && isTerminal(out)
-	var local []netip.Addr
+	var local []settings.LocalAddr
 	if interactive {
-		addrs, err := net.InterfaceAddrs()
+		ifaces, err := net.Interfaces()
 		if err != nil {
 			return err
 		}
-		for _, a := range addrs {
-			if p, err := netip.ParsePrefix(a.String()); err == nil {
-				local = append(local, p.Addr())
+		for _, iface := range ifaces {
+			addrs, err := iface.Addrs()
+			if err != nil {
+				continue
+			}
+			for _, a := range addrs {
+				if p, err := netip.ParsePrefix(a.String()); err == nil {
+					local = append(local, settings.LocalAddr{IP: p.Addr(), Iface: iface.Name})
+				}
 			}
 		}
 	}
