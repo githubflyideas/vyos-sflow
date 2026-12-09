@@ -42,10 +42,12 @@ exit
 Después descárgalo y ejecútalo:
 
 ```
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.3.3/vyos-sflow-1.3.3-linux-amd64.tar.gz
-tar -xzf vyos-sflow-1.3.3-linux-amd64.tar.gz
-cd vyos-sflow-1.3.3-linux-amd64 && ./vyos-sflow serve
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.13/vyos-sflow-1.5.13-linux-amd64.tar.gz
+tar -xzf vyos-sflow-1.5.13-linux-amd64.tar.gz
+cd vyos-sflow-1.5.13-linux-amd64 && ./vyos-sflow serve
 ```
+
+Al arrancar, elige 1 (la IP LAN) para poder abrir la IP del router en el navegador; Enter enlaza a 127.0.0.1, solo esta máquina.
 
 Abre `http://ROUTER_IP:8066` en el navegador, entra con admin / tryvyossflow66 y cambia la contraseña.
 Eso es todo. Los gráficos empiezan a llenarse.

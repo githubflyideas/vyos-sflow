@@ -42,10 +42,12 @@ Not a VyOS box? Same idea — point that device's sFlow export at this machine, 
 Then download it and run it:
 
 ```
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.3.3/vyos-sflow-1.3.3-linux-amd64.tar.gz
-tar -xzf vyos-sflow-1.3.3-linux-amd64.tar.gz
-cd vyos-sflow-1.3.3-linux-amd64 && ./vyos-sflow serve
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.13/vyos-sflow-1.5.13-linux-amd64.tar.gz
+tar -xzf vyos-sflow-1.5.13-linux-amd64.tar.gz
+cd vyos-sflow-1.5.13-linux-amd64 && ./vyos-sflow serve
 ```
+
+At startup, choose 1 (the LAN IP) so you can open the router IP in your browser; pressing Enter binds 127.0.0.1, this machine only.
 
 Open `http://ROUTER_IP:8066` in a browser, sign in with admin / tryvyossflow66, and change the password.
 That is all. The charts start filling in.

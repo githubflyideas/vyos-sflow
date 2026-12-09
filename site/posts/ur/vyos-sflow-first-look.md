@@ -42,10 +42,12 @@ exit
 پھر اسے ڈاؤن لوڈ کر کے چلائیں:
 
 ```
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.3.3/vyos-sflow-1.3.3-linux-amd64.tar.gz
-tar -xzf vyos-sflow-1.3.3-linux-amd64.tar.gz
-cd vyos-sflow-1.3.3-linux-amd64 && ./vyos-sflow serve
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.13/vyos-sflow-1.5.13-linux-amd64.tar.gz
+tar -xzf vyos-sflow-1.5.13-linux-amd64.tar.gz
+cd vyos-sflow-1.5.13-linux-amd64 && ./vyos-sflow serve
 ```
+
+شروع میں 1 (LAN IP) منتخب کریں تاکہ براؤزر میں راؤٹر IP کھول سکیں؛ Enter دبانے سے 127.0.0.1 بائنڈ ہوگا، صرف یہی مشین۔
 
 براؤزر میں `http://ROUTER_IP:8066` کھولیں، admin / tryvyossflow66 سے سائن ان کریں اور پاس ورڈ بدل لیں۔
 بس اتنا ہی۔ چارٹس بھرنا شروع ہو جاتے ہیں۔

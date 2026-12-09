@@ -42,10 +42,12 @@ Não é VyOS? Mesma ideia: aponta a exportação sFlow daquele equipamento para 
 Depois baixe e rode:
 
 ```
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.3.3/vyos-sflow-1.3.3-linux-amd64.tar.gz
-tar -xzf vyos-sflow-1.3.3-linux-amd64.tar.gz
-cd vyos-sflow-1.3.3-linux-amd64 && ./vyos-sflow serve
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.13/vyos-sflow-1.5.13-linux-amd64.tar.gz
+tar -xzf vyos-sflow-1.5.13-linux-amd64.tar.gz
+cd vyos-sflow-1.5.13-linux-amd64 && ./vyos-sflow serve
 ```
+
+Ao iniciar, escolha 1 (o IP LAN) para abrir o IP do roteador no navegador; Enter vincula a 127.0.0.1, só esta máquina.
 
 Abra `http://IP_DO_ROTEADOR:8066` no navegador, entre com admin / tryvyossflow66 e troque a senha.
 Só isso. Os gráficos começam a encher.

@@ -42,10 +42,12 @@ Thiết bị không phải VyOS? Cũng vậy thôi: trỏ xuất sFlow của thi
 Rồi tải về và chạy:
 
 ```
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.3.3/vyos-sflow-1.3.3-linux-amd64.tar.gz
-tar -xzf vyos-sflow-1.3.3-linux-amd64.tar.gz
-cd vyos-sflow-1.3.3-linux-amd64 && ./vyos-sflow serve
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.13/vyos-sflow-1.5.13-linux-amd64.tar.gz
+tar -xzf vyos-sflow-1.5.13-linux-amd64.tar.gz
+cd vyos-sflow-1.5.13-linux-amd64 && ./vyos-sflow serve
 ```
+
+Khi khởi động, chọn 1 (IP LAN) để mở IP router trong trình duyệt; nhấn Enter sẽ bind 127.0.0.1, chỉ máy này.
 
 Mở `http://ROUTER_IP:8066` trong trình duyệt, đăng nhập bằng admin / tryvyossflow66, rồi đổi mật khẩu.
 Chỉ vậy thôi. Biểu đồ bắt đầu có dữ liệu.
