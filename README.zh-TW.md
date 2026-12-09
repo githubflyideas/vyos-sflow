@@ -48,11 +48,11 @@ exit
 在路由器上一個可寫的目錄裡：
 
 ```sh
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.12/vyos-sflow-1.5.12-linux-amd64.tar.gz &&
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.12/SHA256SUMS &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.13/vyos-sflow-1.5.13-linux-amd64.tar.gz &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.13/SHA256SUMS &&
 sha256sum --ignore-missing -c SHA256SUMS &&
-tar -xzf vyos-sflow-1.5.12-linux-amd64.tar.gz &&
-cd vyos-sflow-1.5.12-linux-amd64 &&
+tar -xzf vyos-sflow-1.5.13-linux-amd64.tar.gz &&
+cd vyos-sflow-1.5.13-linux-amd64 &&
 ./vyos-sflow serve
 ```
 
@@ -122,7 +122,7 @@ docker run -d --name vyos-sflow \
 
 兩條指令執行一條。只接受 2 到 7。要改既有容器，刪掉它（`docker rm -f vyos-sflow`），用同一個磁碟區執行另一條指令：天數變多什麼都不遺失；天數變少還需要 `-e VYOS_SFLOW_ACCEPT_48H_RETENTION=true`，因為 2 天以前的逐小時排名會被永久刪除（先備份磁碟區）。
 
-開啟 `http://HOST_IP:8066`，用 `admin` 和你設的密碼登入。密碼至少 12 個字元，且只對新磁碟區生效；既有磁碟區保留原有帳號。把路由器的 sFlow 指向主機 UDP 6343；第一個傳送的裝置是唯一被接受的。資料庫內嵌在資料磁碟區裡，不需要另裝或執行資料庫伺服器。想固定版本而不是 `latest` 也可以，例如 `ghcr.io/githubflyideas/vyos-sflow:1.5.12`。
+開啟 `http://HOST_IP:8066`，用 `admin` 和你設的密碼登入。密碼至少 12 個字元，且只對新磁碟區生效；既有磁碟區保留原有帳號。把路由器的 sFlow 指向主機 UDP 6343；第一個傳送的裝置是唯一被接受的。資料庫內嵌在資料磁碟區裡，不需要另裝或執行資料庫伺服器。想固定版本而不是 `latest` 也可以，例如 `ghcr.io/githubflyideas/vyos-sflow:1.5.13`。
 
 ### 臨時終端機檢視（TUI）
 
