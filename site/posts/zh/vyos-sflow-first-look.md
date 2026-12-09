@@ -42,10 +42,12 @@ exit
 然后下载、运行：
 
 ```
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.3.3/vyos-sflow-1.3.3-linux-amd64.tar.gz
-tar -xzf vyos-sflow-1.3.3-linux-amd64.tar.gz
-cd vyos-sflow-1.3.3-linux-amd64 && ./vyos-sflow serve
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.13/vyos-sflow-1.5.13-linux-amd64.tar.gz
+tar -xzf vyos-sflow-1.5.13-linux-amd64.tar.gz
+cd vyos-sflow-1.5.13-linux-amd64 && ./vyos-sflow serve
 ```
+
+启动时选 1（LAN IP），才能用浏览器打开路由器 IP；按回车默认绑 127.0.0.1，只限本机。
 
 浏览器打开 `http://路由器IP:8066`，用 admin / tryvyossflow66 登录，进去先改密码。
 就这三步，图就出来了。
