@@ -324,3 +324,43 @@ func TestSilenceSurvivesRestart(t *testing.T) {
 		t.Fatalf("next device: %+v", st)
 	}
 }
+
+// The device may be an IPv6 address. It is kept and read back in text
+// form, another IPv6 address is refused, and an IPv4-mapped form of an
+// IPv4 device is the same device.
+func TestIPv6DeviceIdentity(t *testing.T) {
+	dir := t.TempDir()
+	v6a, v6b := netip.MustParseAddr("2001:db8::1"), netip.MustParseAddr("2001:db8::2")
+	now := time.Now()
+	sink := &countSink{}
+	c := New(sink)
+	if err := c.LockFirst(dir); err != nil {
+		t.Fatal(err)
+	}
+	if !c.Handle(streamPacket("192.0.2.9", 0, 1), v6a, now) || sink.records != 1 {
+		t.Fatal("first IPv6 device refused")
+	}
+	c.Handle(streamPacket("192.0.2.9", 0, 2), v6b, now)
+	if sink.records != 1 || c.StreamStatus().Rejected != 1 {
+		t.Fatalf("second IPv6 device counted: records %d %+v", sink.records, c.StreamStatus())
+	}
+	if b, _ := os.ReadFile(filepath.Join(dir, LockFile)); strings.TrimSpace(strings.SplitN(string(b), "\n", 2)[0]) != "2001:db8::1" {
+		t.Fatalf("kept as %q", b)
+	}
+	sink = &countSink{}
+	c = New(sink)
+	if err := c.LockFirst(dir); err != nil || c.StreamStatus().Agent != "2001:db8::1" {
+		t.Fatalf("after restart: %v %+v", err, c.StreamStatus())
+	}
+	c.Handle(streamPacket("192.0.2.9", 0, 3), v6a, now)
+	if sink.records != 1 {
+		t.Fatal("the IPv6 device is refused after a restart")
+	}
+	// an IPv4 device seen through a dual-stack socket as ::ffff:a.b.c.d
+	c = New(&countSink{})
+	c.LockFirst("")
+	c.Handle(streamPacket("10.9.9.9", 0, 1), netip.MustParseAddr("::ffff:192.0.2.1").Unmap(), now)
+	if c.StreamStatus().Agent != "192.0.2.1" {
+		t.Fatalf("mapped address kept as %q", c.StreamStatus().Agent)
+	}
+}
