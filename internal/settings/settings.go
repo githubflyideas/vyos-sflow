@@ -66,7 +66,7 @@ func Parse(args []string, getenv func(string) string) (Config, error) {
 	fs := flag.NewFlagSet("vyos-sflow serve", flag.ContinueOnError)
 
 	fs.BoolVar(&c.Accept48hRetention, "accept-48h-retention", false, "explicitly accept migration of existing history to the rolling retention policy (needed only when it would delete history)")
-	fs.StringVar(&c.Addr, "addr", c.Addr, "web/API address (loopback 127.0.0.1 by default; use a private interface IP or 0.0.0.0 for remote access)")
+	fs.StringVar(&c.Addr, "addr", c.Addr, "web/API address, comma-separated for several (loopback 127.0.0.1 by default; use a private interface IP or 0.0.0.0 for remote access)")
 	fs.StringVar(&c.Listen, "listen", c.Listen, "one sFlow-only UDP address (all interfaces by default; private interface recommended)")
 	fs.StringVar(&c.Data, "data", c.Data, "persistent data directory")
 	fs.StringVar(&c.User, "user", c.User, "initial administrator")
@@ -125,7 +125,7 @@ func Parse(args []string, getenv func(string) string) (Config, error) {
 			return c, fmt.Errorf("invalid TLS certificate/key pair: %w", err)
 		}
 	}
-	for _, addr := range []string{c.Listen, c.Addr} {
+	for _, addr := range append([]string{c.Listen}, c.Addrs()...) {
 		host, port, err := net.SplitHostPort(addr)
 		if err != nil {
 			return c, fmt.Errorf("invalid listen address %q: %w", addr, err)
@@ -140,5 +140,26 @@ func Parse(args []string, getenv func(string) string) (Config, error) {
 			}
 		}
 	}
+	seen := map[string]bool{}
+	for _, addr := range c.Addrs() {
+		if seen[addr] {
+			return c, fmt.Errorf("web address %q is listed twice; list each address once", addr)
+		}
+		seen[addr] = true
+		host, _, _ := net.SplitHostPort(addr)
+		if (host == "0.0.0.0" || host == "::" || host == "") && len(c.Addrs()) > 1 {
+			return c, fmt.Errorf("web address %q already covers every interface; use it on its own", addr)
+		}
+	}
 	return c, nil
+}
+
+// Addrs is the Web listener list: Addr holds one host:port, or several
+// separated by commas to listen on several addresses at once.
+func (c Config) Addrs() []string {
+	parts := strings.Split(c.Addr, ",")
+	for i := range parts {
+		parts[i] = strings.TrimSpace(parts[i])
+	}
+	return parts
 }

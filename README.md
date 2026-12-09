@@ -56,13 +56,13 @@ cd vyos-sflow-1.5.12-linux-amd64 &&
 ./vyos-sflow serve
 ```
 
-At the Web address prompt, type this router's private LAN IP (for example `192.168.1.1`) to open the dashboard from your network. Press **Enter** to keep it on this machine only (`127.0.0.1`); type `0.0.0.0` only if you really want every interface. Without a terminal (scripts, pipes) there is no prompt and the Web UI stays on `127.0.0.1`.
+At the Web address prompt, the router's LAN addresses are listed first: type one's number to open the dashboard from your network (several numbers separated by commas listen on several addresses). Press **Enter** to keep it on this machine only (`127.0.0.1`); choose `0.0.0.0` only if you really want every interface. Without a terminal (scripts, pipes) there is no prompt and the Web UI stays on `127.0.0.1`.
 
 Want the History page to rank each day from 2 to 7 days ago? Run `./vyos-sflow serve -retention-days 7` instead of `./vyos-sflow serve` (any of 3 to 7; see [History days](#how-many-days-the-history-page-ranks)).
 
 ### 3. Open the dashboard
 
-Open **`http://ROUTER_IP:8066`** in your browser, using the IP you typed. If you kept `127.0.0.1`, first open an SSH tunnel on your computer with `ssh -N -L 8066:127.0.0.1:8066 SSH_USER@ROUTER_IP`, then open `http://127.0.0.1:8066`. Sign in with **`admin` / `tryvyossflow66`**, change the password, then open **Overview** or **Top**. Charts fill as sampled traffic arrives; **Sources** helps diagnose an empty chart.
+Open **`http://ROUTER_IP:8066`** in your browser, using the address you chose. If the page does not open, check the VyOS firewall: allow TCP 8066 (web) and UDP 6343 (sFlow) to the router itself. If you kept `127.0.0.1`, first open an SSH tunnel on your computer with `ssh -N -L 8066:127.0.0.1:8066 SSH_USER@ROUTER_IP`, then open `http://127.0.0.1:8066`. Sign in with **`admin` / `tryvyossflow66`**, change the password, then open **Overview** or **Top**. Charts fill as sampled traffic arrives; **Sources** helps diagnose an empty chart.
 
 That is all: you now have traffic charts, top clients and servers, and flow records. Keep the terminal open while it runs; press `Ctrl+C` to stop.
 
@@ -77,7 +77,7 @@ For when you want more than the quick start: how long history is kept, stopping 
 **Stop and restart:** keep this terminal or SSH session open while running. Press `Ctrl+C` to stop; run `./vyos-sflow serve` from the same directory to continue. Accounts and history are stored in `./vyso_sflow_data` — keep this folder. (The spelling `vyso` is historical and kept on purpose so existing data is found after an upgrade.)
 
 > [!WARNING]
-> The Web UI (TCP `8066`) listens on `127.0.0.1` unless you choose an address at the prompt or with `-addr`/`VYOS_SFLOW_ADDR`. sFlow UDP `6343` listens on all interfaces so a router on another host can reach it; when the exporter is this router, use `-listen 127.0.0.1:6343`, otherwise restrict UDP with your firewall. sFlow is taken from **one device**: the first address that sends it (`127.0.0.1` for this router itself). Datagrams from any other address are dropped and counted on the Sources page. To switch to another device, use **Accept another UDP source** on the Data cleanup page. The place is never freed on its own: if the accepted source goes silent for over an hour while other sources are being turned away, the pages warn about it instead of leaving collection silently dead. Change the default password before exposing the Web UI anywhere. HTTP is unencrypted; [TLS is optional](docs/VYOS.md). Releases up to 1.2.5 bound the Web UI to all interfaces by default; see the [changelog](CHANGELOG.md).
+> The Web UI (TCP `8066`) listens on `127.0.0.1` unless you choose addresses at the prompt or with `-addr`/`VYOS_SFLOW_ADDR` (comma-separated for several). sFlow UDP `6343` listens on all interfaces so a router on another host can reach it; when the exporter is this router, use `-listen 127.0.0.1:6343`, otherwise restrict UDP with your firewall. sFlow is taken from **one device**: the first address that sends it (`127.0.0.1` for this router itself). Datagrams from any other address are dropped and counted on the Sources page. To switch to another device, use **Accept another UDP source** on the Data cleanup page. The place is never freed on its own: if the accepted source goes silent for over an hour while other sources are being turned away, the pages warn about it instead of leaving collection silently dead. Change the default password before exposing the Web UI anywhere. HTTP is unencrypted; [TLS is optional](docs/VYOS.md). Releases up to 1.2.5 bound the Web UI to all interfaces by default; see the [changelog](CHANGELOG.md).
 
 ### How many days the History page ranks
 

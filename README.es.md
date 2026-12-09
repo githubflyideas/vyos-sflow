@@ -56,13 +56,13 @@ cd vyos-sflow-1.5.12-linux-amd64 &&
 ./vyos-sflow serve
 ```
 
-En la solicitud de dirección web, escribe la IP privada de LAN de este router (por ejemplo `192.168.1.1`) para abrir el panel desde tu red. Pulsa **Enter** para mantenerlo solo en esta máquina (`127.0.0.1`); escribe `0.0.0.0` solo si realmente quieres todas las interfaces. Sin terminal (scripts, tuberías) no hay solicitud y la UI web permanece en `127.0.0.1`.
+En la solicitud de dirección web, las direcciones LAN de este router se listan primero: escribe el número de una para abrir el panel desde tu red (varios números separados por comas escuchan en varias direcciones). Pulsa **Enter** para mantenerlo solo en esta máquina (`127.0.0.1`); elige `0.0.0.0` solo si realmente quieres todas las interfaces. Sin terminal (scripts, tuberías) no hay solicitud y la UI web permanece en `127.0.0.1`.
 
 ¿Quieres que la página History clasifique cada día de hace 2 a 7 días? Ejecuta `./vyos-sflow serve -retention-days 7` en lugar de `./vyos-sflow serve` (cualquiera de 3 a 7; consulta [Días de History](#cuántos-días-clasifica-la-página-history)).
 
 ### 3. Abre el panel
 
-Abre **`http://ROUTER_IP:8066`** en tu navegador, usando la IP que escribiste. Si mantuviste `127.0.0.1`, abre primero un túnel SSH en tu ordenador con `ssh -N -L 8066:127.0.0.1:8066 SSH_USER@ROUTER_IP`, luego abre `http://127.0.0.1:8066`. Inicia sesión con **`admin` / `tryvyossflow66`**, cambia la contraseña y luego abre **Overview** o **Top**. Los gráficos se llenan a medida que llega el tráfico muestreado; **Sources** ayuda a diagnosticar un gráfico vacío.
+Abre **`http://ROUTER_IP:8066`** en tu navegador, usando la IP que escribiste. Si la página no se abre, revisa el cortafuegos de VyOS: permite TCP 8066 (web) y UDP 6343 (sFlow) hacia el propio router. Si mantuviste `127.0.0.1`, abre primero un túnel SSH en tu ordenador con `ssh -N -L 8066:127.0.0.1:8066 SSH_USER@ROUTER_IP`, luego abre `http://127.0.0.1:8066`. Inicia sesión con **`admin` / `tryvyossflow66`**, cambia la contraseña y luego abre **Overview** o **Top**. Los gráficos se llenan a medida que llega el tráfico muestreado; **Sources** ayuda a diagnosticar un gráfico vacío.
 
 Eso es todo: ahora tienes gráficos de tráfico, los principales clientes y servidores, y registros de flujo. Mantén la terminal abierta mientras se ejecuta; pulsa `Ctrl+C` para detenerlo.
 

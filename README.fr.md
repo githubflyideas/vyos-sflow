@@ -56,13 +56,13 @@ cd vyos-sflow-1.5.12-linux-amd64 &&
 ./vyos-sflow serve
 ```
 
-À l'invite d'adresse Web, tapez l'adresse IP LAN privée de ce routeur (par exemple `192.168.1.1`) pour ouvrir le tableau de bord depuis votre réseau. Appuyez sur **Enter** pour le garder sur cette machine uniquement (`127.0.0.1`) ; tapez `0.0.0.0` seulement si vous voulez vraiment toutes les interfaces. Sans terminal (scripts, tubes), il n'y a pas d'invite et l'interface Web reste sur `127.0.0.1`.
+À l'invite d'adresse Web, les adresses LAN de ce routeur sont listées en premier : tapez le numéro de l'une d'elles pour ouvrir le tableau de bord depuis votre réseau (plusieurs numéros séparés par des virgules écoutent sur plusieurs adresses). Appuyez sur **Enter** pour le garder sur cette machine uniquement (`127.0.0.1`) ; choisissez `0.0.0.0` seulement si vous voulez vraiment toutes les interfaces. Sans terminal (scripts, tubes), il n'y a pas d'invite et l'interface Web reste sur `127.0.0.1`.
 
 Vous voulez que la page History classe chaque jour d'il y a 2 à 7 jours ? Lancez `./vyos-sflow serve -retention-days 7` au lieu de `./vyos-sflow serve` (n'importe quelle valeur de 3 à 7 ; voir [Jours de l'historique](#combien-de-jours-la-page-history-classe)).
 
 ### 3. Ouvrir le tableau de bord
 
-Ouvrez **`http://ROUTER_IP:8066`** dans votre navigateur, avec l'adresse IP que vous avez tapée. Si vous avez gardé `127.0.0.1`, ouvrez d'abord un tunnel SSH sur votre ordinateur avec `ssh -N -L 8066:127.0.0.1:8066 SSH_USER@ROUTER_IP`, puis ouvrez `http://127.0.0.1:8066`. Connectez-vous avec **`admin` / `tryvyossflow66`**, changez le mot de passe, puis ouvrez **Overview** ou **Top**. Les graphiques se remplissent à mesure que le trafic échantillonné arrive ; **Sources** aide à diagnostiquer un graphique vide.
+Ouvrez **`http://ROUTER_IP:8066`** dans votre navigateur, avec l'adresse IP que vous avez tapée. Si la page ne s'ouvre pas, vérifiez le pare-feu VyOS : autorisez TCP 8066 (Web) et UDP 6343 (sFlow) vers le routeur lui-même. Si vous avez gardé `127.0.0.1`, ouvrez d'abord un tunnel SSH sur votre ordinateur avec `ssh -N -L 8066:127.0.0.1:8066 SSH_USER@ROUTER_IP`, puis ouvrez `http://127.0.0.1:8066`. Connectez-vous avec **`admin` / `tryvyossflow66`**, changez le mot de passe, puis ouvrez **Overview** ou **Top**. Les graphiques se remplissent à mesure que le trafic échantillonné arrive ; **Sources** aide à diagnostiquer un graphique vide.
 
 C'est tout : vous avez maintenant des graphiques de trafic, les principaux clients et serveurs, et les enregistrements de flux. Gardez le terminal ouvert pendant l'exécution ; appuyez sur `Ctrl+C` pour arrêter.
 

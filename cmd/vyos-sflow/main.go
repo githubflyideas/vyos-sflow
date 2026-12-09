@@ -198,11 +198,23 @@ func serveConfigured(ctx context.Context, cfg settings.Config, initialPassword s
 		fmt.Fprintf(w, "{\"status\":\"ok\",\"version\":%q}\n", version)
 	})
 	mux.Handle("/", srv.Handler())
-	ln, err := net.Listen("tcp", cfg.Addr)
-	if err != nil {
-		return err
+	// One listener per chosen address, one server and one TLS certificate
+	// for all of them.
+	var lns []net.Listener
+	closeListeners := func() {
+		for _, ln := range lns {
+			ln.Close()
+		}
 	}
-	defer ln.Close()
+	for _, addr := range cfg.Addrs() {
+		ln, err := net.Listen("tcp", addr)
+		if err != nil {
+			closeListeners()
+			return err
+		}
+		lns = append(lns, ln)
+	}
+	defer closeListeners()
 	scheme := "http"
 	if cfg.TLSCert != "" || cfg.TLSKey != "" {
 		// the page shows what it is served with: names, expiry and the
@@ -212,23 +224,32 @@ func serveConfigured(ctx context.Context, cfg settings.Config, initialPassword s
 			return err
 		}
 		srv.Cert = &info
-		ln = tls.NewListener(ln, conf)
+		for i, ln := range lns {
+			lns[i] = tls.NewListener(ln, conf)
+		}
 		scheme = "https"
 	}
 	hs := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 60 * time.Second, IdleTimeout: 60 * time.Second}
-	httpDone := make(chan error, 1)
-	go func() { httpDone <- hs.Serve(ln) }()
+	httpDone := make(chan error, len(lns))
+	for _, ln := range lns {
+		go func(ln net.Listener) { httpDone <- hs.Serve(ln) }(ln)
+	}
+	bound := make([]string, len(lns))
+	for i, ln := range lns {
+		bound[i] = ln.Addr().String()
+	}
 	// tui -data finds this run's web address here, so a service on a port
 	// other than 8066 can still be attached to
 	urlPath := filepath.Join(cfg.Data, ".tui-url")
-	if err := writePrivate(urlPath, localURL(scheme, ln.Addr())); err != nil {
+	local := localURL(scheme, bound)
+	if err := writePrivate(urlPath, local); err != nil {
 		return err
 	}
 	defer os.Remove(urlPath)
-	logStartup(scheme, ln.Addr().String(), listener.LocalAddr(), cfg.Data)
+	logStartup(scheme, bound, listener.LocalAddr(), cfg.Data, checker.HasDefault())
 	if ready != nil {
 		select {
-		case ready <- tui.Options{URL: scheme + "://" + ln.Addr().String(), Token: token}:
+		case ready <- tui.Options{URL: local, Token: token}:
 		case <-ctx.Done():
 		}
 	}
@@ -327,17 +348,37 @@ func passwd(args []string) error {
 	return nil
 }
 
-// localURL is how a program on this machine reaches the web UI listening on
-// a: an all-interfaces address is reached through loopback.
-func localURL(scheme string, a net.Addr) string {
-	host, port, err := net.SplitHostPort(a.String())
-	if err != nil {
+// localURL is how a program on this machine reaches the web UI: loopback
+// when it is bound, an all-interfaces address through loopback, otherwise
+// the first bound address.
+func localURL(scheme string, addrs []string) string {
+	for _, a := range addrs {
+		if host, _, err := net.SplitHostPort(a); err == nil && (host == "127.0.0.1" || host == "::1") {
+			return scheme + "://" + a
+		}
+	}
+	best := ""
+	for _, a := range addrs {
+		host, port, err := net.SplitHostPort(a)
+		if err != nil {
+			continue
+		}
+		ip := net.ParseIP(host)
+		switch {
+		case ip != nil && ip.IsLoopback():
+			return scheme + "://" + net.JoinHostPort(host, port)
+		case ip == nil || ip.IsUnspecified():
+			if best == "" {
+				best = scheme + "://" + net.JoinHostPort("127.0.0.1", port)
+			}
+		case best == "":
+			best = scheme + "://" + net.JoinHostPort(host, port)
+		}
+	}
+	if best == "" {
 		return scheme + "://127.0.0.1:8066"
 	}
-	if ip := net.ParseIP(host); ip == nil || ip.IsUnspecified() {
-		host = "127.0.0.1"
-	}
-	return scheme + "://" + net.JoinHostPort(host, port)
+	return best
 }
 
 // ensureAPITokens returns the read-write and read-only API tokens,

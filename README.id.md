@@ -56,13 +56,13 @@ cd vyos-sflow-1.5.12-linux-amd64 &&
 ./vyos-sflow serve
 ```
 
-Pada prompt alamat Web, ketik IP LAN privat router ini (misalnya `192.168.1.1`) untuk membuka dasbor dari jaringan Anda. Tekan **Enter** untuk mempertahankannya hanya di mesin ini (`127.0.0.1`); ketik `0.0.0.0` hanya jika Anda benar-benar menginginkan semua antarmuka. Tanpa terminal (skrip, pipa) tidak ada prompt dan UI Web tetap di `127.0.0.1`.
+Pada prompt alamat Web, alamat LAN router ini tercantum lebih dulu: ketik nomor salah satunya untuk membuka dasbor dari jaringan Anda (beberapa nomor yang dipisahkan koma mendengarkan di beberapa alamat). Tekan **Enter** untuk mempertahankannya hanya di mesin ini (`127.0.0.1`); pilih `0.0.0.0` hanya jika Anda benar-benar menginginkan semua antarmuka. Tanpa terminal (skrip, pipa) tidak ada prompt dan UI Web tetap di `127.0.0.1`.
 
 Ingin halaman History memberi peringkat setiap hari dari 2 hingga 7 hari yang lalu? Jalankan `./vyos-sflow serve -retention-days 7` alih-alih `./vyos-sflow serve` (nilai mana pun dari 3 hingga 7; lihat [hari History](#jumlah-hari-peringkat-halaman-history)).
 
 ### 3. Buka dasbor
 
-Buka **`http://ROUTER_IP:8066`** di browser Anda, menggunakan IP yang Anda ketik. Jika Anda mempertahankan `127.0.0.1`, pertama-tama buka terowongan SSH di komputer Anda dengan `ssh -N -L 8066:127.0.0.1:8066 SSH_USER@ROUTER_IP`, lalu buka `http://127.0.0.1:8066`. Masuk dengan **`admin` / `tryvyossflow66`**, ubah kata sandi, lalu buka **Overview** atau **Top**. Grafik terisi saat lalu lintas hasil sampling tiba; **Sources** membantu mendiagnosis grafik yang kosong.
+Buka **`http://ROUTER_IP:8066`** di browser Anda, menggunakan IP yang Anda ketik. Jika halaman tidak terbuka, periksa firewall VyOS: izinkan TCP 8066 (Web) dan UDP 6343 (sFlow) ke router itu sendiri. Jika Anda mempertahankan `127.0.0.1`, pertama-tama buka terowongan SSH di komputer Anda dengan `ssh -N -L 8066:127.0.0.1:8066 SSH_USER@ROUTER_IP`, lalu buka `http://127.0.0.1:8066`. Masuk dengan **`admin` / `tryvyossflow66`**, ubah kata sandi, lalu buka **Overview** atau **Top**. Grafik terisi saat lalu lintas hasil sampling tiba; **Sources** membantu mendiagnosis grafik yang kosong.
 
 Itu saja: sekarang Anda memiliki grafik lalu lintas, klien dan server teratas, serta catatan aliran. Biarkan terminal tetap terbuka selama berjalan; tekan `Ctrl+C` untuk berhenti.
 
