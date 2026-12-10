@@ -42,9 +42,9 @@ Perangkatnya bukan VyOS? Idenya sama: arahkan ekspor sFlow perangkat itu ke mesi
 Lalu download dan jalankan:
 
 ```
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.13/vyos-sflow-1.5.13-linux-amd64.tar.gz
-tar -xzf vyos-sflow-1.5.13-linux-amd64.tar.gz
-cd vyos-sflow-1.5.13-linux-amd64 && ./vyos-sflow serve
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.14/vyos-sflow-1.5.14-linux-amd64.tar.gz
+tar -xzf vyos-sflow-1.5.14-linux-amd64.tar.gz
+cd vyos-sflow-1.5.14-linux-amd64 && ./vyos-sflow serve
 ```
 
 Saat mulai, pilih 1 (IP LAN) agar bisa membuka IP router di browser; Enter mengikat ke 127.0.0.1, mesin ini saja.

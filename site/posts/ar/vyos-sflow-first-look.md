@@ -42,9 +42,9 @@ exit
 ثم نزّله وشغّله:
 
 ```
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.13/vyos-sflow-1.5.13-linux-amd64.tar.gz
-tar -xzf vyos-sflow-1.5.13-linux-amd64.tar.gz
-cd vyos-sflow-1.5.13-linux-amd64 && ./vyos-sflow serve
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.14/vyos-sflow-1.5.14-linux-amd64.tar.gz
+tar -xzf vyos-sflow-1.5.14-linux-amd64.tar.gz
+cd vyos-sflow-1.5.14-linux-amd64 && ./vyos-sflow serve
 ```
 
 عند البدء اختر 1 (IP الشبكة المحلية) لتفتح IP الراوتر في المتصفح؛ الضغط على Enter يربط بـ 127.0.0.1، هذا الجهاز فقط.

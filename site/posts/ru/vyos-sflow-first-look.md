@@ -42,9 +42,9 @@ exit
 Затем скачайте и запустите:
 
 ```
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.13/vyos-sflow-1.5.13-linux-amd64.tar.gz
-tar -xzf vyos-sflow-1.5.13-linux-amd64.tar.gz
-cd vyos-sflow-1.5.13-linux-amd64 && ./vyos-sflow serve
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.14/vyos-sflow-1.5.14-linux-amd64.tar.gz
+tar -xzf vyos-sflow-1.5.14-linux-amd64.tar.gz
+cd vyos-sflow-1.5.14-linux-amd64 && ./vyos-sflow serve
 ```
 
 При запуске выберите 1 (LAN IP), чтобы открыть IP роутера в браузере; Enter привязывает к 127.0.0.1, только эта машина.

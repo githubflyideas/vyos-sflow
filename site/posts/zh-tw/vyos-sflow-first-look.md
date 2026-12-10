@@ -42,9 +42,9 @@ exit
 然後下載、執行：
 
 ```
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.13/vyos-sflow-1.5.13-linux-amd64.tar.gz
-tar -xzf vyos-sflow-1.5.13-linux-amd64.tar.gz
-cd vyos-sflow-1.5.13-linux-amd64 && ./vyos-sflow serve
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.14/vyos-sflow-1.5.14-linux-amd64.tar.gz
+tar -xzf vyos-sflow-1.5.14-linux-amd64.tar.gz
+cd vyos-sflow-1.5.14-linux-amd64 && ./vyos-sflow serve
 ```
 
 啟動時選 1（LAN IP），才能用瀏覽器開啟路由器 IP；按 Enter 預設綁 127.0.0.1，只限本機。

@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-var version = "1.5.13"
+var version = "1.5.14"
 var commit = "unknown"
 
 func logStartup(scheme string, addrs []string, listen, data string, defaultPassword bool) {
