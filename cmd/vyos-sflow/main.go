@@ -91,7 +91,7 @@ func serve(args []string) (result error) {
 	if err != nil {
 		return err
 	}
-	if err := promptWebAddress(&cfg, os.Stdin, os.Stdout); err != nil {
+	if err := promptAddresses(&cfg, os.Stdin, os.Stdout); err != nil {
 		return err
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

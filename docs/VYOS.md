@@ -42,7 +42,7 @@ The named volume holds the data directory (`/data` in the container): accounts a
 | Direct execution | `./vyso_sflow_data` relative to the launch directory |
 | Installed service | `/config/vyos-sflow/data` |
 
-For direct use, override paths/listeners with `-data`, `-addr` and `-listen`. Explicit options suppress the Web address prompt; noninteractive startup never waits for input.
+For direct use, override paths/listeners with `-data`, `-addr` and `-listen`. An explicit `-addr` or `-listen` (or its environment variable) suppresses the matching address prompt (Web address, sFlow address); noninteractive startup never waits for input.
 
 Flow records are kept 48 hours always. The hourly rankings behind the History page are kept 2 days by default, or 3 to 7 days with `-retention-days 7` (for example) for direct use, `VYOS_SFLOW_RETENTION_DAYS=7` in the service environment file shown below (change the 2 on that line, then restart the service), or `-e VYOS_SFLOW_RETENTION_DAYS=7` for the container. They are small, one row per hour, and the disk guard only trims flow records. Only 2 to 7 are accepted.
 
@@ -66,7 +66,7 @@ sudo systemctl restart vyos-sflow.service
 
 ## Private access and TLS
 
-The shipped service template binds both listeners to all interfaces; direct execution keeps the Web UI on loopback unless you choose an address. Bind to private addresses or restrict access with a firewall. Any reachable sender can submit sFlow; header identity is not authentication.
+The shipped service template binds both listeners to all interfaces; direct execution keeps the Web UI on loopback unless you choose an address, and at an interactive start it also asks for the sFlow address (Enter keeps this machine only). Bind to private addresses or restrict access with a firewall. Any reachable sender can submit sFlow; header identity is not authentication.
 
 For HTTPS, set `VYOS_SFLOW_TLS_CERT` and `VYOS_SFLOW_TLS_KEY` together to valid files readable by the service account. Alternatively, tunnel the Web port from your computer:
 
