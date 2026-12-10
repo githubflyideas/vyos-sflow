@@ -47,7 +47,7 @@ tar -xzf vyos-sflow-1.5.14-linux-amd64.tar.gz
 cd vyos-sflow-1.5.14-linux-amd64 && ./vyos-sflow serve
 ```
 
-Ao iniciar, escolha 1 (o IP LAN) para abrir o IP do roteador no navegador; Enter vincula a 127.0.0.1, só esta máquina.
+Ao iniciar, ele pergunta duas vezes. Na primeira (endereço Web), escolha 1 (o IP LAN) para abrir o IP do roteador no navegador. Na segunda (endereço sFlow), apenas pressione Enter — o sFlow deste roteador vai para 127.0.0.1. Só escolha o IP LAN na segunda também se outro dispositivo enviar sFlow para esta máquina.
 
 Abra `http://IP_DO_ROTEADOR:8066` no navegador, entre com admin / tryvyossflow66 e troque a senha.
 Só isso. Os gráficos começam a encher.

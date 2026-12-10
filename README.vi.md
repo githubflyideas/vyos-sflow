@@ -58,6 +58,8 @@ cd vyos-sflow-1.5.14-linux-amd64 &&
 
 Tại lời nhắc địa chỉ Web, các địa chỉ LAN của bộ định tuyến này được liệt kê trước: nhập số của một địa chỉ để mở bảng điều khiển từ mạng của bạn. Nhấn **Enter** để giữ nó chỉ trên máy này (`127.0.0.1`); chỉ chọn `0.0.0.0` nếu bạn thực sự muốn mọi giao diện. Không có terminal (script, pipe) thì không có lời nhắc và giao diện Web vẫn ở `127.0.0.1`.
 
+Khi khởi động, chương trình hỏi hai lần: vừa rồi là địa chỉ Web. Lần thứ hai là địa chỉ sFlow — chỉ cần nhấn **Enter**, vì sFlow của router này gửi tới `127.0.0.1`. Chỉ chọn IP LAN ở đó khi một thiết bị khác gửi sFlow tới máy này.
+
 Bạn muốn trang History xếp hạng mỗi ngày từ cách đây 2 đến 7 ngày? Hãy chạy `./vyos-sflow serve -retention-days 7` thay vì `./vyos-sflow serve` (bất kỳ giá trị nào từ 3 đến 7; xem [Số ngày History](#trang-history-xếp-hạng-bao-nhiêu-ngày)).
 
 ### 3. Mở bảng điều khiển

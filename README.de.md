@@ -58,6 +58,8 @@ cd vyos-sflow-1.5.14-linux-amd64 &&
 
 Bei der Abfrage der Web-Adresse stehen die LAN-Adressen dieses Routers zuerst in der Liste: Geben Sie die Nummer einer Adresse ein, um das Dashboard aus Ihrem Netzwerk zu öffnen. Drücken Sie **Enter**, um es nur auf diesem Rechner zu lassen (`127.0.0.1`); wählen Sie `0.0.0.0` nur, wenn Sie wirklich jedes Interface möchten. Ohne Terminal (Skripte, Pipes) gibt es keine Abfrage und die Web-UI bleibt auf `127.0.0.1`.
 
+Beim Start wird zweimal gefragt: Das war die Web-Adresse. Die zweite Abfrage ist die sFlow-Adresse — drücken Sie dort einfach **Enter**, denn das sFlow dieses Routers geht an `127.0.0.1`. Wählen Sie dort die LAN-IP nur, wenn ein anderes Gerät sFlow an diese Maschine sendet.
+
 Soll die History-Seite jeden Tag von vor 2 bis 7 Tagen auswerten? Führen Sie `./vyos-sflow serve -retention-days 7` statt `./vyos-sflow serve` aus (irgendein Wert von 3 bis 7; siehe [History-Tage](#wie-viele-tage-die-history-seite-auswertet)).
 
 ### 3. Dashboard öffnen

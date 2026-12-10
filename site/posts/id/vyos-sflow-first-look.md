@@ -47,7 +47,7 @@ tar -xzf vyos-sflow-1.5.14-linux-amd64.tar.gz
 cd vyos-sflow-1.5.14-linux-amd64 && ./vyos-sflow serve
 ```
 
-Saat mulai, pilih 1 (IP LAN) agar bisa membuka IP router di browser; Enter mengikat ke 127.0.0.1, mesin ini saja.
+Saat mulai, ditanya dua kali. Pada prompt pertama (alamat Web), pilih 1 (IP LAN) agar bisa membuka IP router di browser. Pada prompt kedua (alamat sFlow), cukup tekan Enter — sFlow router ini dikirim ke 127.0.0.1. Hanya jika perangkat lain mengirim sFlow ke mesin ini, pilih IP LAN juga pada prompt kedua.
 
 Buka `http://IP_ROUTER:8066` di browser, login dengan admin / tryvyossflow66, lalu ganti password-nya.
 Itu saja. Grafiknya mulai terisi.

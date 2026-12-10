@@ -47,7 +47,7 @@ tar -xzf vyos-sflow-1.5.14-linux-amd64.tar.gz
 cd vyos-sflow-1.5.14-linux-amd64 && ./vyos-sflow serve
 ```
 
-启动时选 1（LAN IP），才能用浏览器打开路由器 IP；按回车默认绑 127.0.0.1，只限本机。
+启动时会问两次。第一次（Web 地址）选 1（LAN IP），才能用浏览器打开路由器 IP；第二次（sFlow 地址）直接按回车就行——这台路由器的 sFlow 发到 127.0.0.1。只有别的设备往这台机器发 sFlow 时，第二次才也选 LAN IP。
 
 浏览器打开 `http://路由器IP:8066`，用 admin / tryvyossflow66 登录，进去先改密码。
 就这三步，图就出来了。

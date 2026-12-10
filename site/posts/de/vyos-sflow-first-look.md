@@ -47,7 +47,7 @@ tar -xzf vyos-sflow-1.5.14-linux-amd64.tar.gz
 cd vyos-sflow-1.5.14-linux-amd64 && ./vyos-sflow serve
 ```
 
-Wählen Sie beim Start 1 (die LAN-IP), damit Sie die Router-IP im Browser öffnen können; Enter bindet an 127.0.0.1, nur diese Maschine.
+Beim Start wird zweimal gefragt. Bei der ersten Abfrage (Web-Adresse) wählen Sie 1 (die LAN-IP), damit Sie die Router-IP im Browser öffnen können. Bei der zweiten Abfrage (sFlow-Adresse) drücken Sie einfach Enter — das sFlow dieses Routers geht an 127.0.0.1. Nur wenn ein anderes Gerät sFlow an diese Maschine sendet, wählen Sie auch bei der zweiten Abfrage die LAN-IP.
 
 Im Browser `http://ROUTER_IP:8066` öffnen, mit admin / tryvyossflow66 anmelden und das Passwort ändern.
 Das ist alles. Die Diagramme füllen sich.
