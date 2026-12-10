@@ -102,8 +102,10 @@ cd vyos-sflow-1.5.13-linux-amd64 &&
 **2 दिनों का फ़्लो विवरण (48 घंटे), डिफ़ॉल्ट:**
 
 ```sh
+# HOST_IP: an address of this host (its LAN address; 127.0.0.1 keeps a port to this machine only).
+# Never publish these ports on a public address.
 docker run -d --name vyos-sflow \
-  -p 8066:8066 -p 6343:6343/udp \
+  -p HOST_IP:8066:8066 -p HOST_IP:6343:6343/udp \
   -v vyos-sflow-data:/data \
   -e VYOS_SFLOW_PASSWORD='choose-a-password' \
   ghcr.io/githubflyideas/vyos-sflow:latest
@@ -112,8 +114,10 @@ docker run -d --name vyos-sflow \
 **History पेज पर दिन-दर-दिन रैंकिंग**, यहाँ 7 दिन पीछे के लिए। एकमात्र अंतर `VYOS_SFLOW_RETENTION_DAYS=7` पंक्ति है (3 से 7 में से कोई भी); फ़्लो रिकॉर्ड 48 घंटे रहते हैं:
 
 ```sh
+# HOST_IP: an address of this host (its LAN address; 127.0.0.1 keeps a port to this machine only).
+# Never publish these ports on a public address.
 docker run -d --name vyos-sflow \
-  -p 8066:8066 -p 6343:6343/udp \
+  -p HOST_IP:8066:8066 -p HOST_IP:6343:6343/udp \
   -v vyos-sflow-data:/data \
   -e VYOS_SFLOW_PASSWORD='choose-a-password' \
   -e VYOS_SFLOW_RETENTION_DAYS=7 \

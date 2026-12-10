@@ -102,8 +102,10 @@ Das offizielle Container-Image wird in der GitHub Container Registry veröffentl
 **2 Tage Flow-Detail (48 Stunden), der Standard:**
 
 ```sh
+# HOST_IP: an address of this host (its LAN address; 127.0.0.1 keeps a port to this machine only).
+# Never publish these ports on a public address.
 docker run -d --name vyos-sflow \
-  -p 8066:8066 -p 6343:6343/udp \
+  -p HOST_IP:8066:8066 -p HOST_IP:6343:6343/udp \
   -v vyos-sflow-data:/data \
   -e VYOS_SFLOW_PASSWORD='choose-a-password' \
   ghcr.io/githubflyideas/vyos-sflow:latest
@@ -112,8 +114,10 @@ docker run -d --name vyos-sflow \
 **tagesweise Ranglisten auf der History-Seite**, hier für 7 Tage zurück. Der einzige Unterschied ist die Zeile `VYOS_SFLOW_RETENTION_DAYS=7` (irgendein Wert von 3 bis 7); Flow-Datensätze bleiben 48 Stunden:
 
 ```sh
+# HOST_IP: an address of this host (its LAN address; 127.0.0.1 keeps a port to this machine only).
+# Never publish these ports on a public address.
 docker run -d --name vyos-sflow \
-  -p 8066:8066 -p 6343:6343/udp \
+  -p HOST_IP:8066:8066 -p HOST_IP:6343:6343/udp \
   -v vyos-sflow-data:/data \
   -e VYOS_SFLOW_PASSWORD='choose-a-password' \
   -e VYOS_SFLOW_RETENTION_DAYS=7 \

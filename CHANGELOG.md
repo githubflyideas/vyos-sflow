@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The Docker commands in the README (all 16 languages) and in the VyOS guide no longer publish the Web and sFlow ports on every interface of the host (`-p 8066:8066 -p 6343:6343/udp`): they are written `-p HOST_IP:8066:8066 -p HOST_IP:6343:6343/udp`, so an address has to be chosen. Nothing changes in the image or the program; an existing container keeps running as it is.
+- At an interactive start, the sFlow listen address is chosen just like the Web address: the router's LAN address first, then `127.0.0.1` and `0.0.0.0`, and Enter keeps this machine only (where the router's own sFlow arrives). A router on another host needs its LAN address (or `0.0.0.0`) picked here, or `-listen` / `VYOS_SFLOW_LISTEN`. Nothing changes for a service, a container, a script or an explicit `-listen`: they are never asked, and the default stays `0.0.0.0:6343`. The port is not asked; a custom one is kept.
+
 ## 1.5.13
 
 - The startup Web address prompt is now three numbered choices: the LAN address first, then 127.0.0.1 and 0.0.0.0, and typing an IP address manually also works. Enter still keeps 127.0.0.1 only, so exposing the Web UI takes an explicit choice. `-addr`/`VYOS_SFLOW_ADDR` accept a comma-separated list to listen on several addresses at once. Startup now prints the address to open in your browser, a VyOS firewall reminder, and a short SSH-tunnel hint when listening on 127.0.0.1 only.

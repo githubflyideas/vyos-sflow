@@ -102,8 +102,10 @@ History পেজ 2 থেকে 7 দিন আগের প্রতিটি 
 **2 দিনের ফ্লো বিবরণ (48 ঘণ্টা), ডিফল্ট:**
 
 ```sh
+# HOST_IP: an address of this host (its LAN address; 127.0.0.1 keeps a port to this machine only).
+# Never publish these ports on a public address.
 docker run -d --name vyos-sflow \
-  -p 8066:8066 -p 6343:6343/udp \
+  -p HOST_IP:8066:8066 -p HOST_IP:6343:6343/udp \
   -v vyos-sflow-data:/data \
   -e VYOS_SFLOW_PASSWORD='choose-a-password' \
   ghcr.io/githubflyideas/vyos-sflow:latest
@@ -112,8 +114,10 @@ docker run -d --name vyos-sflow \
 **History পেজে দিন অনুযায়ী তালিকা**, এখানে 7 দিন পেছনে। একমাত্র পার্থক্য হলো `VYOS_SFLOW_RETENTION_DAYS=7` লাইনটি (3 থেকে 7-এর যেকোনোটি); ফ্লো রেকর্ড 48 ঘণ্টাই থাকে:
 
 ```sh
+# HOST_IP: an address of this host (its LAN address; 127.0.0.1 keeps a port to this machine only).
+# Never publish these ports on a public address.
 docker run -d --name vyos-sflow \
-  -p 8066:8066 -p 6343:6343/udp \
+  -p HOST_IP:8066:8066 -p HOST_IP:6343:6343/udp \
   -v vyos-sflow-data:/data \
   -e VYOS_SFLOW_PASSWORD='choose-a-password' \
   -e VYOS_SFLOW_RETENTION_DAYS=7 \

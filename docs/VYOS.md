@@ -24,14 +24,18 @@ The simple wizard refuses nonempty existing data directories or custom configura
 The official container image at `ghcr.io/githubflyideas/vyos-sflow` runs the collector with the Web UI on `0.0.0.0:8066` and sFlow on UDP `6343` inside the container:
 
 ```sh
+# HOST_IP: an address of this host (its LAN address; 127.0.0.1 keeps a port to this machine only).
+# Never publish these ports on a public address.
 docker run -d --name vyos-sflow \
-  -p 8066:8066 -p 6343:6343/udp \
+  -p HOST_IP:8066:8066 -p HOST_IP:6343:6343/udp \
   -v vyos-sflow-data:/data \
   -e VYOS_SFLOW_PASSWORD='choose-a-password' \
   ghcr.io/githubflyideas/vyos-sflow:1.5.13
 ```
 
 That keeps flow records 48 hours and hourly rankings 2 days, the default. For day-by-day rankings, add one more line before the image name, for example `-e VYOS_SFLOW_RETENTION_DAYS=7 \` (any of 3 to 7), and the rest of the command stays the same; the History page then ranks each two hours of the days from 2 days ago back to the number you set. Only 2 to 7 are accepted. Going to more days keeps everything; going to fewer days needs `-e VYOS_SFLOW_ACCEPT_48H_RETENTION=true` as well, because rankings older than 2 days are then deleted (back up the volume first). To change a running container, remove it with `docker rm -f vyos-sflow` and run the new command with the same volume.
+
+Replace `HOST_IP` with the address of this host that your browser and your router reach (`127.0.0.1` keeps a port to this machine only). Docker publishes a port on every interface of the host unless you give it an address, and it can do so around host firewall tools such as ufw, so a port written without an address may be open to the Internet. 
 
 The named volume holds the data directory (`/data` in the container): accounts and the embedded DuckDB history. There is no separate database server to install or run. `VYOS_SFLOW_PASSWORD` sets the initial `admin` password on a fresh volume only and needs at least 12 characters; existing volumes keep their accounts. Point your router's sFlow at the host's UDP 6343; the first device that sends is the only one accepted. The other `VYOS_SFLOW_*` variables work as container environment variables, and flags appended after the image name override the built-in `serve` defaults.
 
@@ -42,7 +46,7 @@ The named volume holds the data directory (`/data` in the container): accounts a
 | Direct execution | `./vyso_sflow_data` relative to the launch directory |
 | Installed service | `/config/vyos-sflow/data` |
 
-For direct use, override paths/listeners with `-data`, `-addr` and `-listen`. Explicit options suppress the Web address prompt; noninteractive startup never waits for input.
+For direct use, override paths/listeners with `-data`, `-addr` and `-listen`. An explicit `-addr` or `-listen` (or its environment variable) suppresses the matching address prompt (Web address, sFlow address); noninteractive startup never waits for input.
 
 Flow records are kept 48 hours always. The hourly rankings behind the History page are kept 2 days by default, or 3 to 7 days with `-retention-days 7` (for example) for direct use, `VYOS_SFLOW_RETENTION_DAYS=7` in the service environment file shown below (change the 2 on that line, then restart the service), or `-e VYOS_SFLOW_RETENTION_DAYS=7` for the container. They are small, one row per hour, and the disk guard only trims flow records. Only 2 to 7 are accepted.
 
@@ -66,7 +70,7 @@ sudo systemctl restart vyos-sflow.service
 
 ## Private access and TLS
 
-The shipped service template binds both listeners to all interfaces; direct execution keeps the Web UI on loopback unless you choose an address. Bind to private addresses or restrict access with a firewall. Any reachable sender can submit sFlow; header identity is not authentication.
+The shipped service template binds both listeners to all interfaces; direct execution keeps the Web UI on loopback unless you choose an address, and at an interactive start it also asks for the sFlow address (Enter keeps this machine only). Bind to private addresses or restrict access with a firewall. Any reachable sender can submit sFlow; header identity is not authentication.
 
 For HTTPS, set `VYOS_SFLOW_TLS_CERT` and `VYOS_SFLOW_TLS_KEY` together to valid files readable by the service account. Alternatively, tunnel the Web port from your computer:
 

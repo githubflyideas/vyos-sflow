@@ -51,6 +51,7 @@ const (
 // Config is the Linux service's explicitly configured runtime boundary.
 type Config struct {
 	addrExplicit                              bool
+	listenExplicit                            bool
 	Accept48hRetention                        bool
 	Addr, Listen, Data, User, TLSCert, TLSKey string
 	RetentionDays, DBThreads                  int
@@ -90,8 +91,11 @@ func Parse(args []string, getenv func(string) string) (Config, error) {
 		return c, fmt.Errorf("unexpected argument %q", fs.Arg(0))
 	}
 	fs.Visit(func(f *flag.Flag) {
-		if f.Name == "addr" {
+		switch f.Name {
+		case "addr":
 			c.addrExplicit = true
+		case "listen":
+			c.listenExplicit = true
 		}
 	})
 

@@ -81,7 +81,7 @@ For when you want more than the quick start: how long history is kept, stopping 
 **Stop and restart:** keep this terminal or SSH session open while running. Press `Ctrl+C` to stop; run `./vyos-sflow serve` from the same directory to continue. Accounts and history are stored in `./vyso_sflow_data` — keep this folder. (The spelling `vyso` is historical and kept on purpose so existing data is found after an upgrade.)
 
 > [!WARNING]
-> The Web UI (TCP `8066`) listens on `127.0.0.1` unless you choose addresses at the prompt or with `-addr`/`VYOS_SFLOW_ADDR` (comma-separated for several). sFlow UDP `6343` listens on all interfaces so a router on another host can reach it; when the exporter is this router, use `-listen 127.0.0.1:6343`, otherwise restrict UDP with your firewall. sFlow is taken from **one device**: the first address that sends it (`127.0.0.1` for this router itself). Datagrams from any other address are dropped and counted on the Sources page. To switch to another device, use **Accept another UDP source** on the Data cleanup page. The place is never freed on its own: if the accepted source goes silent for over an hour while other sources are being turned away, the pages warn about it instead of leaving collection silently dead. Change the default password before exposing the Web UI anywhere. HTTP is unencrypted; [TLS is optional](docs/VYOS.md). Releases up to 1.2.5 bound the Web UI to all interfaces by default; see the [changelog](CHANGELOG.md).
+> The Web UI (TCP `8066`) listens on `127.0.0.1` unless you choose addresses at the prompt or with `-addr`/`VYOS_SFLOW_ADDR` (comma-separated for several). The sFlow UDP address (`6343`) is chosen the same way at an interactive start: Enter keeps this machine only, which is where this router's own sFlow arrives; pick the LAN address for a router on another host. `-listen`/`VYOS_SFLOW_LISTEN` set it without a question. A service, a container or a script is never asked and listens on all interfaces, so bind it with `-listen` or restrict UDP with your firewall. sFlow is taken from **one device**: the first address that sends it (`127.0.0.1` for this router itself). Datagrams from any other address are dropped and counted on the Sources page. To switch to another device, use **Accept another UDP source** on the Data cleanup page. The place is never freed on its own: if the accepted source goes silent for over an hour while other sources are being turned away, the pages warn about it instead of leaving collection silently dead. Change the default password before exposing the Web UI anywhere. HTTP is unencrypted; [TLS is optional](docs/VYOS.md). Releases up to 1.2.5 bound the Web UI to all interfaces by default; see the [changelog](CHANGELOG.md).
 
 ### How many days the History page ranks
 
@@ -106,8 +106,10 @@ The official container image is published on the GitHub Container Registry. It r
 **2 days of flow detail (48 hours), the default:**
 
 ```sh
+# HOST_IP: an address of this host (its LAN address; 127.0.0.1 keeps a port to this machine only).
+# Never publish these ports on a public address.
 docker run -d --name vyos-sflow \
-  -p 8066:8066 -p 6343:6343/udp \
+  -p HOST_IP:8066:8066 -p HOST_IP:6343:6343/udp \
   -v vyos-sflow-data:/data \
   -e VYOS_SFLOW_PASSWORD='choose-a-password' \
   ghcr.io/githubflyideas/vyos-sflow:latest
@@ -116,8 +118,10 @@ docker run -d --name vyos-sflow \
 **day-by-day rankings on the History page**, here for 7 days back. The only difference is the `VYOS_SFLOW_RETENTION_DAYS=7` line (any of 3 to 7); flow records stay 48 hours:
 
 ```sh
+# HOST_IP: an address of this host (its LAN address; 127.0.0.1 keeps a port to this machine only).
+# Never publish these ports on a public address.
 docker run -d --name vyos-sflow \
-  -p 8066:8066 -p 6343:6343/udp \
+  -p HOST_IP:8066:8066 -p HOST_IP:6343:6343/udp \
   -v vyos-sflow-data:/data \
   -e VYOS_SFLOW_PASSWORD='choose-a-password' \
   -e VYOS_SFLOW_RETENTION_DAYS=7 \
@@ -126,7 +130,7 @@ docker run -d --name vyos-sflow \
 
 Run one of the two. Only 2 to 7 are accepted. To change an existing container, remove it (`docker rm -f vyos-sflow`) and run the other command with the same volume: going to more days keeps everything; going to fewer days needs `-e VYOS_SFLOW_ACCEPT_48H_RETENTION=true` as well, because hourly rankings older than 2 days are then deleted for good (back up the volume first).
 
-Open `http://HOST_IP:8066` and sign in as `admin` with the password you set. The password needs at least 12 characters and only applies to a fresh volume; an existing volume keeps its accounts. Point your router's sFlow at UDP 6343 on the host; the first device that sends is the only one accepted. The database is embedded in the data volume, so there is no separate database server to install or run. Pin a release instead of `latest` if you prefer, for example `ghcr.io/githubflyideas/vyos-sflow:1.5.13`.
+Replace `HOST_IP` with the address of this host that your browser and your router reach (`127.0.0.1` keeps a port to this machine only). Docker publishes a port on every interface of the host unless you give it an address, and it can do so around host firewall tools such as ufw, so a port written without an address may be open to the Internet. Open `http://HOST_IP:8066` and sign in as `admin` with the password you set. The password needs at least 12 characters and only applies to a fresh volume; an existing volume keeps its accounts. Point your router's sFlow at UDP 6343 on the host; the first device that sends is the only one accepted. The database is embedded in the data volume, so there is no separate database server to install or run. Pin a release instead of `latest` if you prefer, for example `ghcr.io/githubflyideas/vyos-sflow:1.5.13`.
 
 ### Temporary terminal view (TUI)
 
