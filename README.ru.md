@@ -102,8 +102,10 @@ cd vyos-sflow-1.5.13-linux-amd64 &&
 **2 дня деталей потоков (48 часов), по умолчанию:**
 
 ```sh
+# HOST_IP: an address of this host (its LAN address; 127.0.0.1 keeps a port to this machine only).
+# Never publish these ports on a public address.
 docker run -d --name vyos-sflow \
-  -p 8066:8066 -p 6343:6343/udp \
+  -p HOST_IP:8066:8066 -p HOST_IP:6343:6343/udp \
   -v vyos-sflow-data:/data \
   -e VYOS_SFLOW_PASSWORD='choose-a-password' \
   ghcr.io/githubflyideas/vyos-sflow:latest
@@ -112,8 +114,10 @@ docker run -d --name vyos-sflow \
 **подневные рейтинги на странице History**, здесь за 7 дней назад. Единственное отличие — строка `VYOS_SFLOW_RETENTION_DAYS=7` (любое значение от 3 до 7); записи потоков остаются на 48 часов:
 
 ```sh
+# HOST_IP: an address of this host (its LAN address; 127.0.0.1 keeps a port to this machine only).
+# Never publish these ports on a public address.
 docker run -d --name vyos-sflow \
-  -p 8066:8066 -p 6343:6343/udp \
+  -p HOST_IP:8066:8066 -p HOST_IP:6343:6343/udp \
   -v vyos-sflow-data:/data \
   -e VYOS_SFLOW_PASSWORD='choose-a-password' \
   -e VYOS_SFLOW_RETENTION_DAYS=7 \

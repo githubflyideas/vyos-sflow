@@ -106,8 +106,10 @@ The official container image is published on the GitHub Container Registry. It r
 **2 days of flow detail (48 hours), the default:**
 
 ```sh
+# HOST_IP: an address of this host (its LAN address; 127.0.0.1 keeps a port to this machine only).
+# Never publish these ports on a public address.
 docker run -d --name vyos-sflow \
-  -p 8066:8066 -p 6343:6343/udp \
+  -p HOST_IP:8066:8066 -p HOST_IP:6343:6343/udp \
   -v vyos-sflow-data:/data \
   -e VYOS_SFLOW_PASSWORD='choose-a-password' \
   ghcr.io/githubflyideas/vyos-sflow:latest
@@ -116,8 +118,10 @@ docker run -d --name vyos-sflow \
 **day-by-day rankings on the History page**, here for 7 days back. The only difference is the `VYOS_SFLOW_RETENTION_DAYS=7` line (any of 3 to 7); flow records stay 48 hours:
 
 ```sh
+# HOST_IP: an address of this host (its LAN address; 127.0.0.1 keeps a port to this machine only).
+# Never publish these ports on a public address.
 docker run -d --name vyos-sflow \
-  -p 8066:8066 -p 6343:6343/udp \
+  -p HOST_IP:8066:8066 -p HOST_IP:6343:6343/udp \
   -v vyos-sflow-data:/data \
   -e VYOS_SFLOW_PASSWORD='choose-a-password' \
   -e VYOS_SFLOW_RETENTION_DAYS=7 \
@@ -126,7 +130,7 @@ docker run -d --name vyos-sflow \
 
 Run one of the two. Only 2 to 7 are accepted. To change an existing container, remove it (`docker rm -f vyos-sflow`) and run the other command with the same volume: going to more days keeps everything; going to fewer days needs `-e VYOS_SFLOW_ACCEPT_48H_RETENTION=true` as well, because hourly rankings older than 2 days are then deleted for good (back up the volume first).
 
-Open `http://HOST_IP:8066` and sign in as `admin` with the password you set. The password needs at least 12 characters and only applies to a fresh volume; an existing volume keeps its accounts. Point your router's sFlow at UDP 6343 on the host; the first device that sends is the only one accepted. The database is embedded in the data volume, so there is no separate database server to install or run. Pin a release instead of `latest` if you prefer, for example `ghcr.io/githubflyideas/vyos-sflow:1.5.13`.
+Replace `HOST_IP` with the address of this host that your browser and your router reach (`127.0.0.1` keeps a port to this machine only). Docker publishes a port on every interface of the host unless you give it an address, and it can do so around host firewall tools such as ufw, so a port written without an address may be open to the Internet. Open `http://HOST_IP:8066` and sign in as `admin` with the password you set. The password needs at least 12 characters and only applies to a fresh volume; an existing volume keeps its accounts. Point your router's sFlow at UDP 6343 on the host; the first device that sends is the only one accepted. The database is embedded in the data volume, so there is no separate database server to install or run. Pin a release instead of `latest` if you prefer, for example `ghcr.io/githubflyideas/vyos-sflow:1.5.13`.
 
 ### Temporary terminal view (TUI)
 

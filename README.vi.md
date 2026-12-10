@@ -102,8 +102,10 @@ Tăng con số sau này sẽ giữ mọi thứ. Giảm nó sẽ xóa các bảng
 **2 ngày chi tiết luồng (48 giờ), mặc định:**
 
 ```sh
+# HOST_IP: an address of this host (its LAN address; 127.0.0.1 keeps a port to this machine only).
+# Never publish these ports on a public address.
 docker run -d --name vyos-sflow \
-  -p 8066:8066 -p 6343:6343/udp \
+  -p HOST_IP:8066:8066 -p HOST_IP:6343:6343/udp \
   -v vyos-sflow-data:/data \
   -e VYOS_SFLOW_PASSWORD='choose-a-password' \
   ghcr.io/githubflyideas/vyos-sflow:latest
@@ -112,8 +114,10 @@ docker run -d --name vyos-sflow \
 **bảng xếp hạng theo từng ngày trên trang History**, ở đây cho 7 ngày ngược lại. Khác biệt duy nhất là dòng `VYOS_SFLOW_RETENTION_DAYS=7` (bất kỳ giá trị nào từ 3 đến 7); bản ghi luồng vẫn là 48 giờ:
 
 ```sh
+# HOST_IP: an address of this host (its LAN address; 127.0.0.1 keeps a port to this machine only).
+# Never publish these ports on a public address.
 docker run -d --name vyos-sflow \
-  -p 8066:8066 -p 6343:6343/udp \
+  -p HOST_IP:8066:8066 -p HOST_IP:6343:6343/udp \
   -v vyos-sflow-data:/data \
   -e VYOS_SFLOW_PASSWORD='choose-a-password' \
   -e VYOS_SFLOW_RETENTION_DAYS=7 \
