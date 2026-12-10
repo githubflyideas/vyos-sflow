@@ -109,3 +109,16 @@ func TestSFlowPromptKeepsThePort(t *testing.T) {
 		t.Fatalf("listen=%s", c.Listen)
 	}
 }
+
+// A comma answer at the sFlow prompt points at -listen, not -addr: sFlow
+// listens on one address.
+func TestSFlowPromptCommaNamesListen(t *testing.T) {
+	c, err := Parse(nil, func(string) string { return "" })
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = c.PromptSFlowAddress(true, strings.NewReader("1,2\n"), io.Discard, promptLocal)
+	if err == nil || !strings.Contains(err.Error(), "-listen") || strings.Contains(err.Error(), "-addr") {
+		t.Fatalf("err=%v", err)
+	}
+}

@@ -30,7 +30,7 @@ func (c *Config) PromptWebAddress(interactive bool, in io.Reader, out io.Writer,
 	if !interactive || c.addrExplicit {
 		return nil
 	}
-	addr, err := chooseAddress(in, out, local, "Web address (Enter keeps this machine only)", "web address", c.Addr)
+	addr, err := chooseAddress(in, out, local, "Web address (Enter keeps this machine only)", "web address", "to listen on several addresses use -addr with a comma-separated list", c.Addr)
 	if err != nil {
 		return err
 	}
@@ -46,7 +46,7 @@ func (c *Config) PromptSFlowAddress(interactive bool, in io.Reader, out io.Write
 	if !interactive || c.listenExplicit {
 		return nil
 	}
-	addr, err := chooseAddress(in, out, local, "sFlow address (Enter keeps this machine only; the router's own sFlow arrives there)", "sFlow address", c.Listen)
+	addr, err := chooseAddress(in, out, local, "sFlow address (Enter keeps this machine only; the router's own sFlow arrives there)", "sFlow address", "sFlow listens on one address; set it with -listen", c.Listen)
 	if err != nil {
 		return err
 	}
@@ -56,7 +56,7 @@ func (c *Config) PromptSFlowAddress(interactive bool, in io.Reader, out io.Write
 
 // chooseAddress shows the list, reads one answer and returns the chosen
 // listener, with the port of current.
-func chooseAddress(in io.Reader, out io.Writer, local []LocalAddr, title, noun, current string) (string, error) {
+func chooseAddress(in io.Reader, out io.Writer, local []LocalAddr, title, noun, commaHint, current string) (string, error) {
 	var choices []webChoice
 	for _, a := range local {
 		ip := a.IP.Unmap()
@@ -87,7 +87,7 @@ func chooseAddress(in io.Reader, out io.Writer, local []LocalAddr, title, noun, 
 	if err != nil {
 		return "", fmt.Errorf("read %s: %w", noun, err)
 	}
-	hosts, err := parseChoice(strings.TrimSpace(line), choices, loopback, local, noun)
+	hosts, err := parseChoice(strings.TrimSpace(line), choices, loopback, local, noun, commaHint)
 	if err != nil {
 		return "", err
 	}
@@ -102,12 +102,12 @@ func chooseAddress(in io.Reader, out io.Writer, local []LocalAddr, title, noun, 
 	return strings.Join(addrs, ","), nil
 }
 
-func parseChoice(line string, choices []webChoice, loopback int, local []LocalAddr, noun string) ([]string, error) {
+func parseChoice(line string, choices []webChoice, loopback int, local []LocalAddr, noun, commaHint string) ([]string, error) {
 	if line == "" {
 		return []string{"127.0.0.1"}, nil
 	}
 	if strings.Contains(line, ",") {
-		return nil, fmt.Errorf("%s choice %q: pick one number or one IP here; to listen on several addresses use -addr with a comma-separated list", noun, line)
+		return nil, fmt.Errorf("%s choice %q: pick one number or one IP here; %s", noun, line, commaHint)
 	}
 	if n, err := strconv.Atoi(line); err == nil {
 		if n < 1 || n > len(choices) {
