@@ -58,6 +58,8 @@ cd vyos-sflow-1.5.14-linux-amd64 &&
 
 En la solicitud de dirección web, las direcciones LAN de este router se listan primero: escribe el número de una para abrir el panel desde tu red. Pulsa **Enter** para mantenerlo solo en esta máquina (`127.0.0.1`); elige `0.0.0.0` solo si realmente quieres todas las interfaces. Sin terminal (scripts, tuberías) no hay solicitud y la UI web permanece en `127.0.0.1`.
 
+Al arrancar pregunta dos veces: esa era la dirección web. La segunda es la dirección sFlow: pulsa **Enter** sin más, porque el sFlow de este router va a `127.0.0.1`. Elige ahí la IP LAN solo si otro dispositivo envía sFlow a esta máquina.
+
 ¿Quieres que la página History clasifique cada día de hace 2 a 7 días? Ejecuta `./vyos-sflow serve -retention-days 7` en lugar de `./vyos-sflow serve` (cualquiera de 3 a 7; consulta [Días de History](#cuántos-días-clasifica-la-página-history)).
 
 ### 3. Abre el panel

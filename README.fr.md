@@ -58,6 +58,8 @@ cd vyos-sflow-1.5.14-linux-amd64 &&
 
 À l'invite d'adresse Web, les adresses LAN de ce routeur sont listées en premier : tapez le numéro de l'une d'elles pour ouvrir le tableau de bord depuis votre réseau. Appuyez sur **Enter** pour le garder sur cette machine uniquement (`127.0.0.1`) ; choisissez `0.0.0.0` seulement si vous voulez vraiment toutes les interfaces. Sans terminal (scripts, tubes), il n'y a pas d'invite et l'interface Web reste sur `127.0.0.1`.
 
+Au démarrage, deux questions sont posées : c'était l'adresse Web. La deuxième concerne l'adresse sFlow — appuyez simplement sur **Enter**, car le sFlow de ce routeur va vers `127.0.0.1`. N'y choisissez l'IP LAN que si un autre appareil envoie du sFlow à cette machine.
+
 Vous voulez que la page History classe chaque jour d'il y a 2 à 7 jours ? Lancez `./vyos-sflow serve -retention-days 7` au lieu de `./vyos-sflow serve` (n'importe quelle valeur de 3 à 7 ; voir [Jours de l'historique](#combien-de-jours-la-page-history-classe)).
 
 ### 3. Ouvrir le tableau de bord

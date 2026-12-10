@@ -58,6 +58,8 @@ cd vyos-sflow-1.5.14-linux-amd64 &&
 
 Pada prompt alamat Web, alamat LAN router ini tercantum lebih dulu: ketik nomor salah satunya untuk membuka dasbor dari jaringan Anda. Tekan **Enter** untuk mempertahankannya hanya di mesin ini (`127.0.0.1`); pilih `0.0.0.0` hanya jika Anda benar-benar menginginkan semua antarmuka. Tanpa terminal (skrip, pipa) tidak ada prompt dan UI Web tetap di `127.0.0.1`.
 
+Saat mulai, ditanya dua kali: tadi adalah alamat Web. Prompt kedua adalah alamat sFlow — cukup tekan **Enter**, karena sFlow router ini dikirim ke `127.0.0.1`. Pilih IP LAN di sana hanya jika perangkat lain mengirim sFlow ke mesin ini.
+
 Ingin halaman History memberi peringkat setiap hari dari 2 hingga 7 hari yang lalu? Jalankan `./vyos-sflow serve -retention-days 7` alih-alih `./vyos-sflow serve` (nilai mana pun dari 3 hingga 7; lihat [hari History](#jumlah-hari-peringkat-halaman-history)).
 
 ### 3. Buka dasbor

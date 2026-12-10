@@ -47,7 +47,7 @@ tar -xzf vyos-sflow-1.5.14-linux-amd64.tar.gz
 cd vyos-sflow-1.5.14-linux-amd64 && ./vyos-sflow serve
 ```
 
-Khi khởi động, chọn 1 (IP LAN) để mở IP router trong trình duyệt; nhấn Enter sẽ bind 127.0.0.1, chỉ máy này.
+Khi khởi động, chương trình hỏi hai lần. Ở lần đầu (địa chỉ Web), chọn 1 (IP LAN) để mở IP router trong trình duyệt. Ở lần thứ hai (địa chỉ sFlow), chỉ cần nhấn Enter — sFlow của router này gửi tới 127.0.0.1. Chỉ khi một thiết bị khác gửi sFlow tới máy này mới chọn IP LAN ở lần thứ hai.
 
 Mở `http://ROUTER_IP:8066` trong trình duyệt, đăng nhập bằng admin / tryvyossflow66, rồi đổi mật khẩu.
 Chỉ vậy thôi. Biểu đồ bắt đầu có dữ liệu.
