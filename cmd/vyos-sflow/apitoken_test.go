@@ -41,3 +41,18 @@ func TestEnsureAPITokens(t *testing.T) {
 		t.Errorf("disabled token file was refilled: %q", b)
 	}
 }
+
+// The same value in both files cannot be both tiers: the read-only tier
+// is disabled until the files differ, so it cannot silently grant write.
+func TestEnsureAPITokensIdenticalDisablesReadOnly(t *testing.T) {
+	dir := t.TempDir()
+	for _, name := range []string{"api-token", "api-token-readonly"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("same-value\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rw, ro := ensureAPITokens(dir)
+	if rw != "same-value" || ro != "" {
+		t.Errorf("identical tokens: rw %q ro %q, want read-only disabled", rw, ro)
+	}
+}

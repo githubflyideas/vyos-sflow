@@ -2,6 +2,7 @@ package store
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -107,13 +108,18 @@ func (s *Store) PurgeBefore(before time.Time) (PurgeSize, error) {
 		if err := s.DB.QueryRow(`SELECT rows FROM segments WHERE path = ?`, g.path).Scan(&rows); err != nil {
 			return done, err
 		}
-		if err := os.Remove(g.path); err != nil && !os.IsNotExist(err) {
+		if err := s.removeSegment(g.path); err != nil {
+			if errors.Is(err, errOutsideDataDir) {
+				continue
+			}
 			return done, fmt.Errorf("purge %s: %w", g.path, err)
 		}
 		if _, err := s.DB.Exec(`DELETE FROM segments WHERE path = ?`, g.path); err != nil {
 			return done, err
 		}
-		os.Remove(filepath.Dir(g.path)) // the day's directory, once empty
+		if s.insideDataDir(filepath.Dir(g.path)) {
+			os.Remove(filepath.Dir(g.path)) // the day's directory, once empty
+		}
 		done.Files++
 		done.Rows += rows
 		if fi != nil {
@@ -201,4 +207,38 @@ func (s *Store) trimSegment(g segment, before time.Time) (int64, error) {
 		return 0, err
 	}
 	return total - keep, nil
+}
+
+var errOutsideDataDir = errors.New("segment path outside the data directory")
+
+// insideDataDir reports whether path lies inside the data directory.
+// Segment paths come from the catalog; a catalog edited by hand, or a
+// data directory moved since the rows were written, must not turn
+// retention or cleanup into deleting files elsewhere.
+func (s *Store) insideDataDir(path string) bool {
+	dir, err := filepath.Abs(s.opt.Dir)
+	if err != nil {
+		return false
+	}
+	p, err := filepath.Abs(path)
+	if err != nil {
+		return false
+	}
+	rel, err := filepath.Rel(dir, p)
+	return err == nil && rel != ".." && !filepath.IsAbs(rel) &&
+		len(rel) > 3 && rel[:3] != ".."+string(filepath.Separator)
+}
+
+// removeSegment unlinks a segment file only when it is inside the data
+// directory; otherwise it logs and leaves the file (and its catalog row)
+// alone, so the refusal stays visible instead of silently repeating.
+func (s *Store) removeSegment(path string) error {
+	if !s.insideDataDir(path) {
+		log.Printf("store: refusing to delete %s: outside the data directory %s", path, s.opt.Dir)
+		return errOutsideDataDir
+	}
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	return nil
 }

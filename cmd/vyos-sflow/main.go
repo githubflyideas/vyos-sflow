@@ -417,6 +417,13 @@ func ensureAPITokens(dataDir string) (readWrite, readOnly string) {
 		}
 		log.Printf("api token made: %s", path)
 	}
+	if readWrite != "" && readWrite == readOnly {
+		// One value cannot be both tiers: authentication matches the
+		// read-write tier first, so the read-only file would silently
+		// grant write access. Disable it until the files differ.
+		log.Printf("api token: api-token and api-token-readonly hold the same value; the read-only tier is disabled until they differ")
+		readOnly = ""
+	}
 	return readWrite, readOnly
 }
 

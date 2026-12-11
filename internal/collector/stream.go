@@ -106,13 +106,8 @@ func (c *Collector) saveLock(now time.Time, force bool) {
 	if !c.lockedSeen.IsZero() {
 		body += fmt.Sprintf("%d %d %d\n", c.lockedSeen.Unix(), c.RejectedStreams.Load(), c.rejectedBase)
 	}
-	tmp := c.lockPath + ".tmp"
-	err := os.WriteFile(tmp, []byte(body), 0o600)
-	if err == nil {
-		err = os.Rename(tmp, c.lockPath)
-	}
+	err := writeAtomic(c.lockPath, []byte(body), 0o600)
 	if err != nil {
-		os.Remove(tmp)
 		c.lockErr = err.Error()
 		log.Printf("collector: sFlow device %s accepted, but not kept for the next start: %v", c.locked, err)
 		return

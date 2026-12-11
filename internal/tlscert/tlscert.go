@@ -180,15 +180,26 @@ func generate(certPath, keyPath string) (tls.Certificate, error) {
 
 func write(path, kind string, der []byte, mode os.FileMode) error {
 	b := pem.EncodeToMemory(&pem.Block{Type: kind, Bytes: der})
-	tmp := path + ".new"
-	if err := os.WriteFile(tmp, b, mode); err != nil {
+	// Randomly named temp file: a pre-planted link at a predictable
+	// name must never be followed, least of all for the key.
+	f, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*.tmp")
+	if err != nil {
 		return err
 	}
-	if err := os.Rename(tmp, path); err != nil {
-		os.Remove(tmp)
+	tmp := f.Name()
+	defer os.Remove(tmp)
+	if err := f.Chmod(mode); err != nil {
+		f.Close()
 		return err
 	}
-	return nil
+	if _, err := f.Write(b); err != nil {
+		f.Close()
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmp, path)
 }
 
 // subject lists what the certificate should be valid for: this machine's

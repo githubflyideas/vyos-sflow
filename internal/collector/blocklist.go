@@ -18,6 +18,7 @@ import (
 	"bufio"
 	"errors"
 	"fmt"
+	"log"
 	"net/netip"
 	"os"
 	"path/filepath"
@@ -103,6 +104,9 @@ func NewBlocklist(dir string) (*Blocklist, error) {
 		f := strings.Fields(line)
 		a, err := netip.ParseAddr(f[0])
 		if err != nil || blockable(a.Unmap()) != nil {
+			// Fail open, but visibly: a mistyped line blocks nobody,
+			// and the operator should be able to see that.
+			log.Printf("collector: blocklist: ignoring unusable line %q in %s", line, b.path)
 			continue
 		}
 		e := &Block{Addr: a.Unmap(), Address: a.Unmap().String(), Since: time.Time{}}
@@ -235,9 +239,32 @@ func (b *Blocklist) save() error {
 		}
 		sb.WriteString(line + "\n")
 	}
-	tmp := b.path + ".tmp"
-	if err := os.WriteFile(tmp, []byte(sb.String()), 0o644); err != nil {
+	if err := writeAtomic(b.path, []byte(sb.String()), 0o644); err != nil {
 		return fmt.Errorf("blocklist: %w", err)
 	}
-	return os.Rename(tmp, b.path)
+	return nil
+}
+
+// writeAtomic replaces path with body via a randomly named temporary file
+// in the same directory, so a pre-planted link at a predictable temp name
+// is never followed. The rename replaces any link at path itself.
+func writeAtomic(path string, body []byte, mode os.FileMode) error {
+	f, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*.tmp")
+	if err != nil {
+		return err
+	}
+	tmp := f.Name()
+	defer os.Remove(tmp)
+	if err := f.Chmod(mode); err != nil {
+		f.Close()
+		return err
+	}
+	if _, err := f.Write(body); err != nil {
+		f.Close()
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmp, path)
 }

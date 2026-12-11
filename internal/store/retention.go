@@ -1,8 +1,8 @@
 package store
 
 import (
+	"errors"
 	"fmt"
-	"os"
 	"strconv"
 	"time"
 )
@@ -188,7 +188,10 @@ func (s *Store) Retain(now time.Time) (err error) {
 	defer s.loadSegments()
 	for _, g := range segments {
 		if g.max.Before(rawCut) {
-			if err = os.Remove(g.path); err != nil && !os.IsNotExist(err) {
+			if err = s.removeSegment(g.path); err != nil {
+				if errors.Is(err, errOutsideDataDir) {
+					continue
+				}
 				return fmt.Errorf("retain: remove %s: %w", g.path, err)
 			}
 			if _, err = s.DB.Exec("DELETE FROM segments WHERE path=?", g.path); err != nil {

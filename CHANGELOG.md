@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Hardening, no behaviour change in normal use: files in the data directory are replaced through randomly named temporary files; if the read-write and read-only API token files hold the same value, the read-only tier is disabled with a log line until they differ; stored-data deletion refuses paths outside the data directory; an unusable line in `blocked.txt` is logged at startup instead of silently ignored.
+
 ## 1.5.15
 
 - Built with Go 1.27.5, which fixes standard-library security issues. No behaviour change; upgrading is recommended.
