@@ -42,9 +42,9 @@ Thiết bị không phải VyOS? Cũng vậy thôi: trỏ xuất sFlow của thi
 Rồi tải về và chạy:
 
 ```
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.14/vyos-sflow-1.5.14-linux-amd64.tar.gz
-tar -xzf vyos-sflow-1.5.14-linux-amd64.tar.gz
-cd vyos-sflow-1.5.14-linux-amd64 && ./vyos-sflow serve
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.15/vyos-sflow-1.5.15-linux-amd64.tar.gz
+tar -xzf vyos-sflow-1.5.15-linux-amd64.tar.gz
+cd vyos-sflow-1.5.15-linux-amd64 && ./vyos-sflow serve
 ```
 
 Khi khởi động, chương trình hỏi hai lần. Ở lần đầu (địa chỉ Web), chọn 1 (IP LAN) để mở IP router trong trình duyệt. Ở lần thứ hai (địa chỉ sFlow), chỉ cần nhấn Enter — sFlow của router này gửi tới 127.0.0.1. Chỉ khi một thiết bị khác gửi sFlow tới máy này mới chọn IP LAN ở lần thứ hai.

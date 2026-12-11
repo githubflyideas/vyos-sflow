@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.15
+
+- Built with Go 1.27.5, which fixes standard-library security issues. No behaviour change; upgrading is recommended.
+
 ## 1.5.14
 
 - The Docker commands in the README (all 16 languages) and in the VyOS guide no longer publish the Web and sFlow ports on every interface of the host (`-p 8066:8066 -p 6343:6343/udp`): they are written `-p HOST_IP:8066:8066 -p HOST_IP:6343:6343/udp`, so an address has to be chosen. Nothing changes in the image or the program; an existing container keeps running as it is.

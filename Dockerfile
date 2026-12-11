@@ -3,12 +3,12 @@
 # Build stage: compile the fully static binary exactly as the release CI
 # does (static libstdc++, external link mode), so the runtime stage can be
 # scratch — the binary needs no libc, shells or tools beside it.
-FROM golang:1.27.4-bookworm AS build
+FROM golang:1.27.5-bookworm AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-ARG VERSION=1.5.14
+ARG VERSION=1.5.15
 ARG COMMIT=unknown
 ENV CGO_ENABLED=1 GOFLAGS=-buildvcs=false
 RUN mkdir -p /out \

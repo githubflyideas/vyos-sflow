@@ -48,11 +48,11 @@ exit
 Di direktori yang dapat ditulis pada router:
 
 ```sh
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.14/vyos-sflow-1.5.14-linux-amd64.tar.gz &&
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.14/SHA256SUMS &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.15/vyos-sflow-1.5.15-linux-amd64.tar.gz &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.15/SHA256SUMS &&
 sha256sum --ignore-missing -c SHA256SUMS &&
-tar -xzf vyos-sflow-1.5.14-linux-amd64.tar.gz &&
-cd vyos-sflow-1.5.14-linux-amd64 &&
+tar -xzf vyos-sflow-1.5.15-linux-amd64.tar.gz &&
+cd vyos-sflow-1.5.15-linux-amd64 &&
 ./vyos-sflow serve
 ```
 
@@ -128,7 +128,7 @@ docker run -d --name vyos-sflow \
 
 Jalankan salah satu dari keduanya. Hanya 2 hingga 7 yang diterima. Untuk mengubah kontainer yang ada, hapus kontainer itu (`docker rm -f vyos-sflow`) dan jalankan perintah lain dengan volume yang sama: beralih ke lebih banyak hari mempertahankan semuanya; beralih ke lebih sedikit hari juga memerlukan `-e VYOS_SFLOW_ACCEPT_48H_RETENTION=true`, karena peringkat per jam yang lebih lama dari 2 hari kemudian dihapus selamanya (cadangkan volume terlebih dahulu).
 
-Buka `http://HOST_IP:8066` dan masuk sebagai `admin` dengan kata sandi yang Anda atur. Kata sandi memerlukan setidaknya 12 karakter dan hanya berlaku untuk volume baru; volume yang ada mempertahankan akunnya. Arahkan sFlow router Anda ke UDP 6343 di host; perangkat pertama yang mengirim adalah satu-satunya yang diterima. Basis data tertanam dalam volume data, sehingga tidak ada server basis data terpisah untuk diinstal atau dijalankan. Sematkan rilis alih-alih `latest` jika Anda mau, misalnya `ghcr.io/githubflyideas/vyos-sflow:1.5.14`.
+Buka `http://HOST_IP:8066` dan masuk sebagai `admin` dengan kata sandi yang Anda atur. Kata sandi memerlukan setidaknya 12 karakter dan hanya berlaku untuk volume baru; volume yang ada mempertahankan akunnya. Arahkan sFlow router Anda ke UDP 6343 di host; perangkat pertama yang mengirim adalah satu-satunya yang diterima. Basis data tertanam dalam volume data, sehingga tidak ada server basis data terpisah untuk diinstal atau dijalankan. Sematkan rilis alih-alih `latest` jika Anda mau, misalnya `ghcr.io/githubflyideas/vyos-sflow:1.5.15`.
 
 ### Tampilan terminal sementara (TUI)
 

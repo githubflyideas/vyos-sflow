@@ -42,9 +42,9 @@ exit
 তারপর ডাউনলোড করে চালান:
 
 ```
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.14/vyos-sflow-1.5.14-linux-amd64.tar.gz
-tar -xzf vyos-sflow-1.5.14-linux-amd64.tar.gz
-cd vyos-sflow-1.5.14-linux-amd64 && ./vyos-sflow serve
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.15/vyos-sflow-1.5.15-linux-amd64.tar.gz
+tar -xzf vyos-sflow-1.5.15-linux-amd64.tar.gz
+cd vyos-sflow-1.5.15-linux-amd64 && ./vyos-sflow serve
 ```
 
 শুরুতে দুইবার জিজ্ঞাসা করে। প্রথম প্রম্পটে (ওয়েব ঠিকানা) 1 (LAN IP) বেছে নিন, তাহলে ব্রাউজারে রাউটার IP খুলতে পারবেন। দ্বিতীয় প্রম্পটে (sFlow ঠিকানা) শুধু Enter চাপুন — এই রাউটারের sFlow 127.0.0.1-এ যায়। শুধুমাত্র অন্য কোনো ডিভাইস এই মেশিনে sFlow পাঠালে দ্বিতীয়টিতেও LAN IP বেছে নিন।

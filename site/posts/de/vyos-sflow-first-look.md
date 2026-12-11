@@ -42,9 +42,9 @@ Kein VyOS-Gerät? Gleiches Spiel: den sFlow-Export des Geräts auf diese Maschin
 Dann herunterladen und starten:
 
 ```
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.14/vyos-sflow-1.5.14-linux-amd64.tar.gz
-tar -xzf vyos-sflow-1.5.14-linux-amd64.tar.gz
-cd vyos-sflow-1.5.14-linux-amd64 && ./vyos-sflow serve
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.15/vyos-sflow-1.5.15-linux-amd64.tar.gz
+tar -xzf vyos-sflow-1.5.15-linux-amd64.tar.gz
+cd vyos-sflow-1.5.15-linux-amd64 && ./vyos-sflow serve
 ```
 
 Beim Start wird zweimal gefragt. Bei der ersten Abfrage (Web-Adresse) wählen Sie 1 (die LAN-IP), damit Sie die Router-IP im Browser öffnen können. Bei der zweiten Abfrage (sFlow-Adresse) drücken Sie einfach Enter — das sFlow dieses Routers geht an 127.0.0.1. Nur wenn ein anderes Gerät sFlow an diese Maschine sendet, wählen Sie auch bei der zweiten Abfrage die LAN-IP.

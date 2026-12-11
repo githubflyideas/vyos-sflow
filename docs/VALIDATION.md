@@ -24,7 +24,7 @@ The native guest test checks installation, genuine hsflowd samples and history p
 
 ## Development checks
 
-Linux development uses Go 1.27.4, CGO, a C/C++ compiler and Node.js 22. VM acceptance additionally needs QEMU, p7zip and Expect.
+Linux development uses Go 1.27.5, CGO, a C/C++ compiler and Node.js 22. VM acceptance additionally needs QEMU, p7zip and Expect.
 
 ```sh
 go test ./...

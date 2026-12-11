@@ -42,9 +42,9 @@ VyOS以外の機器でも同じです。その機器のsFlowの送り先をこ�
 次に、ダウンロードして実行します。
 
 ```
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.14/vyos-sflow-1.5.14-linux-amd64.tar.gz
-tar -xzf vyos-sflow-1.5.14-linux-amd64.tar.gz
-cd vyos-sflow-1.5.14-linux-amd64 && ./vyos-sflow serve
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.15/vyos-sflow-1.5.15-linux-amd64.tar.gz
+tar -xzf vyos-sflow-1.5.15-linux-amd64.tar.gz
+cd vyos-sflow-1.5.15-linux-amd64 && ./vyos-sflow serve
 ```
 
 起動時に2回聞かれます。1回目（Web アドレス）は 1（LAN IP）を選ぶと、ブラウザでルーターの IP を開けます。2回目（sFlow アドレス）は Enter を押すだけです。このルーターの sFlow は 127.0.0.1 へ送られます。別の機器がこのマシンへ sFlow を送る場合にだけ、2回目も LAN IP を選んでください。

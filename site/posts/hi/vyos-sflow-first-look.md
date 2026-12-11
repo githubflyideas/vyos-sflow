@@ -42,9 +42,9 @@ exit
 फिर इसे डाउनलोड करके चलाएँ:
 
 ```
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.14/vyos-sflow-1.5.14-linux-amd64.tar.gz
-tar -xzf vyos-sflow-1.5.14-linux-amd64.tar.gz
-cd vyos-sflow-1.5.14-linux-amd64 && ./vyos-sflow serve
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.15/vyos-sflow-1.5.15-linux-amd64.tar.gz
+tar -xzf vyos-sflow-1.5.15-linux-amd64.tar.gz
+cd vyos-sflow-1.5.15-linux-amd64 && ./vyos-sflow serve
 ```
 
 शुरू करते समय दो बार पूछा जाता है। पहले प्रॉम्प्ट (वेब पता) पर 1 (LAN IP) चुनें ताकि ब्राउज़र में राउटर IP खोल सकें। दूसरे प्रॉम्प्ट (sFlow पता) पर बस Enter दबाएँ — इस राउटर का sFlow 127.0.0.1 पर जाता है। केवल तभी दूसरे प्रॉम्प्ट पर भी LAN IP चुनें जब कोई अन्य डिवाइस इस मशीन पर sFlow भेजता हो।

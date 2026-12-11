@@ -42,9 +42,9 @@ exit
 پھر اسے ڈاؤن لوڈ کر کے چلائیں:
 
 ```
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.14/vyos-sflow-1.5.14-linux-amd64.tar.gz
-tar -xzf vyos-sflow-1.5.14-linux-amd64.tar.gz
-cd vyos-sflow-1.5.14-linux-amd64 && ./vyos-sflow serve
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.15/vyos-sflow-1.5.15-linux-amd64.tar.gz
+tar -xzf vyos-sflow-1.5.15-linux-amd64.tar.gz
+cd vyos-sflow-1.5.15-linux-amd64 && ./vyos-sflow serve
 ```
 
 شروع میں دو بار پوچھا جاتا ہے۔ پہلے اشارے (ویب پتہ) پر 1 (LAN IP) منتخب کریں تاکہ براؤزر میں راؤٹر IP کھول سکیں۔ دوسرے اشارے (sFlow پتہ) پر صرف Enter دبائیں — اس راؤٹر کا sFlow 127.0.0.1 پر جاتا ہے۔ دوسرے میں بھی LAN IP صرف تب منتخب کریں جب کوئی اور ڈیوائس اس مشین پر sFlow بھیجتی ہو۔

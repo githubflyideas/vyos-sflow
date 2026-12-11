@@ -42,9 +42,9 @@ exit
 ثم نزّله وشغّله:
 
 ```
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.14/vyos-sflow-1.5.14-linux-amd64.tar.gz
-tar -xzf vyos-sflow-1.5.14-linux-amd64.tar.gz
-cd vyos-sflow-1.5.14-linux-amd64 && ./vyos-sflow serve
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.15/vyos-sflow-1.5.15-linux-amd64.tar.gz
+tar -xzf vyos-sflow-1.5.15-linux-amd64.tar.gz
+cd vyos-sflow-1.5.15-linux-amd64 && ./vyos-sflow serve
 ```
 
 عند البدء يسأل مرتين. في المطالبة الأولى (عنوان الويب) اختر 1 (IP الشبكة المحلية) لتفتح IP الراوتر في المتصفح. وفي المطالبة الثانية (عنوان sFlow) اضغط Enter فقط — فـ sFlow هذا الراوتر يذهب إلى 127.0.0.1. واختر IP الشبكة المحلية في الثانية أيضًا فقط إذا كان جهاز آخر يرسل sFlow إلى هذا الجهاز.

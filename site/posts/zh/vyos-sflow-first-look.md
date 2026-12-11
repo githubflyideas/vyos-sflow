@@ -42,9 +42,9 @@ exit
 然后下载、运行：
 
 ```
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.14/vyos-sflow-1.5.14-linux-amd64.tar.gz
-tar -xzf vyos-sflow-1.5.14-linux-amd64.tar.gz
-cd vyos-sflow-1.5.14-linux-amd64 && ./vyos-sflow serve
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.15/vyos-sflow-1.5.15-linux-amd64.tar.gz
+tar -xzf vyos-sflow-1.5.15-linux-amd64.tar.gz
+cd vyos-sflow-1.5.15-linux-amd64 && ./vyos-sflow serve
 ```
 
 启动时会问两次。第一次（Web 地址）选 1（LAN IP），才能用浏览器打开路由器 IP；第二次（sFlow 地址）直接按回车就行——这台路由器的 sFlow 发到 127.0.0.1。只有别的设备往这台机器发 sFlow 时，第二次才也选 LAN IP。

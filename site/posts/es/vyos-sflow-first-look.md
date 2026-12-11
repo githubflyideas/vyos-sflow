@@ -42,9 +42,9 @@ exit
 Después descárgalo y ejecútalo:
 
 ```
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.14/vyos-sflow-1.5.14-linux-amd64.tar.gz
-tar -xzf vyos-sflow-1.5.14-linux-amd64.tar.gz
-cd vyos-sflow-1.5.14-linux-amd64 && ./vyos-sflow serve
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.15/vyos-sflow-1.5.15-linux-amd64.tar.gz
+tar -xzf vyos-sflow-1.5.15-linux-amd64.tar.gz
+cd vyos-sflow-1.5.15-linux-amd64 && ./vyos-sflow serve
 ```
 
 Al arrancar pregunta dos veces. En la primera (dirección web), elige 1 (la IP LAN) para poder abrir la IP del router en el navegador. En la segunda (dirección sFlow), pulsa Enter sin más: el sFlow de este router va a 127.0.0.1. Solo si otro dispositivo envía sFlow a esta máquina, elige también la IP LAN en la segunda.

@@ -42,9 +42,9 @@ VyOS 장비가 아니어도 같아요. 그 장비의 sFlow를 이 머신의 6343
 그다음 다운로드해서 실행하세요.
 
 ```
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.14/vyos-sflow-1.5.14-linux-amd64.tar.gz
-tar -xzf vyos-sflow-1.5.14-linux-amd64.tar.gz
-cd vyos-sflow-1.5.14-linux-amd64 && ./vyos-sflow serve
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.15/vyos-sflow-1.5.15-linux-amd64.tar.gz
+tar -xzf vyos-sflow-1.5.15-linux-amd64.tar.gz
+cd vyos-sflow-1.5.15-linux-amd64 && ./vyos-sflow serve
 ```
 
 시작할 때 두 번 묻습니다. 첫 번째(Web 주소)에서는 1(LAN IP)을 선택해야 브라우저에서 라우터 IP를 열 수 있습니다. 두 번째(sFlow 주소)에서는 그냥 Enter를 누르세요. 이 라우터의 sFlow는 127.0.0.1로 전송됩니다. 다른 장치가 이 컴퓨터로 sFlow를 보낼 때만 두 번째에서도 LAN IP를 선택하세요.

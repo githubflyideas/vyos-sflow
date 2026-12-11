@@ -42,9 +42,9 @@ Not a VyOS box? Same idea — point that device's sFlow export at this machine, 
 Then download it and run it:
 
 ```
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.14/vyos-sflow-1.5.14-linux-amd64.tar.gz
-tar -xzf vyos-sflow-1.5.14-linux-amd64.tar.gz
-cd vyos-sflow-1.5.14-linux-amd64 && ./vyos-sflow serve
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.15/vyos-sflow-1.5.15-linux-amd64.tar.gz
+tar -xzf vyos-sflow-1.5.15-linux-amd64.tar.gz
+cd vyos-sflow-1.5.15-linux-amd64 && ./vyos-sflow serve
 ```
 
 Startup asks twice. At the first prompt (Web address), choose 1 (the LAN IP) so you can open the router IP in your browser. At the second prompt (sFlow address), just press Enter — this router's sFlow goes to 127.0.0.1. Only if another device sends sFlow to this machine, choose the LAN IP at the second prompt too.

@@ -42,9 +42,9 @@ Não é VyOS? Mesma ideia: aponta a exportação sFlow daquele equipamento para 
 Depois baixe e rode:
 
 ```
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.14/vyos-sflow-1.5.14-linux-amd64.tar.gz
-tar -xzf vyos-sflow-1.5.14-linux-amd64.tar.gz
-cd vyos-sflow-1.5.14-linux-amd64 && ./vyos-sflow serve
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.15/vyos-sflow-1.5.15-linux-amd64.tar.gz
+tar -xzf vyos-sflow-1.5.15-linux-amd64.tar.gz
+cd vyos-sflow-1.5.15-linux-amd64 && ./vyos-sflow serve
 ```
 
 Ao iniciar, ele pergunta duas vezes. Na primeira (endereço Web), escolha 1 (o IP LAN) para abrir o IP do roteador no navegador. Na segunda (endereço sFlow), apenas pressione Enter — o sFlow deste roteador vai para 127.0.0.1. Só escolha o IP LAN na segunda também se outro dispositivo enviar sFlow para esta máquina.
