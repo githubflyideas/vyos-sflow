@@ -51,7 +51,7 @@ LANG_META = {
 def lang_tag(lang): return LANG_META.get(lang, (lang, lang, lang.upper()))[0]
 def og_locale(lang): return LANG_META.get(lang, (lang, lang, ""))[1]
 def lang_label(lang): return LANG_META.get(lang, (lang, lang, lang.upper()))[2]
-# language switcher: population order, 繁體中文 after 한국어
+# language switcher: population order, Traditional Chinese after Korean
 LANG_ORDER = ["en", "zh", "hi", "es", "ar", "fr", "bn", "pt", "ru", "id",
               "ur", "de", "ja", "vi", "ko", "zh-tw"]
 SWITCH_LABEL = {"en": "English", "zh": "简体中文", "hi": "हिन्दी", "es": "Español",

@@ -37,13 +37,13 @@ and images work at any depth: `<img src="{root}assets/img/overview.png">`.
 
    ```
    ---
-   title: 文章标题
+   title: Post title
    date: 2026-10-20
-   summary: 一两句话，出现在博客列表和搜索结果里（可省略，默认取第一段）
+   summary: One or two sentences for the blog list and search results (optional; defaults to the first paragraph)
    draft: true
    ---
 
-   正文……
+   Post body...
    ```
 
    `site/posts/TEMPLATE.md` shows everything: headings, lists, quotes,
