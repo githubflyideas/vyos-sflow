@@ -1,0 +1,18 @@
+# Weekly pull requests for outdated Go modules (DuckDB's bindings among them)
+# and GitHub Actions; security fixes are proposed as soon as they are known.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # We stay on DuckDB 1.5: 2.0 needs a CPU with AVX2.
+      - dependency-name: github.com/duckdb/duckdb-go/v2
+        versions: [">= 2.20000.0"]
+      - dependency-name: github.com/duckdb/duckdb-go-bindings
+        versions: [">= 0.20000.0"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
