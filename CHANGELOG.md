@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- API description: `by` on `/series` is now marked required, as the server has always treated it; a call without it is refused with `400` and error code `bad_request`. Nothing changes in the program.
 - Hardening, no behaviour change in normal use: files in the data directory are replaced through randomly named temporary files; if the read-write and read-only API token files hold the same value, the read-only tier is disabled with a log line until they differ; stored-data deletion refuses paths outside the data directory; an unusable line in `blocked.txt` is logged at startup instead of silently ignored.
 
 ## 1.5.15

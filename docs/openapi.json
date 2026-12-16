@@ -1053,8 +1053,8 @@
      {
       "name": "by",
       "in": "query",
-      "required": false,
-      "description": "Split by.",
+      "required": true,
+      "description": "Split by. Required: a call without it is refused with 400.",
       "schema": {
        "type": "string",
        "enum": [
