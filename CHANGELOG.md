@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.17
+
+- The Linux amd64 binary is now pinned to the baseline x86-64 instruction set (`GOAMD64=v1`, in the release build and in the Docker image), and the release build runs the exact binary it is about to publish on an emulated baseline CPU (`qemu-x86_64 -cpu qemu64`) before packaging: if a toolchain or library ever moves above baseline, the build fails instead of shipping a binary that dies with `Illegal instruction` on a small VyOS box or a baseline KVM guest. The build runner stays pinned to `ubuntu-22.04`, never `ubuntu-latest`. No behaviour change; the 48-hour detail design is unchanged.
+
 ## 1.5.16
 
 - The README (all 16 languages) now has a Roadmap section: a Rust rewrite is scheduled. Nothing changes in the program.

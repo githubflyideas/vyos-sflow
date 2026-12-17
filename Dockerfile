@@ -8,9 +8,11 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-ARG VERSION=1.5.16
+ARG VERSION=1.5.17
 ARG COMMIT=unknown
-ENV CGO_ENABLED=1 GOFLAGS=-buildvcs=false
+# GOAMD64=v1: baseline x86-64 only, same as the release CI, so the
+# image also runs on baseline CPUs (small VyOS boxes, KVM guests).
+ENV CGO_ENABLED=1 GOAMD64=v1 GOFLAGS=-buildvcs=false
 RUN mkdir -p /out \
  && static_dir="$(mktemp -d)" \
  && ln -s "$(g++ -print-file-name=libstdc++.a)" "$static_dir/libstdc++.a" \
