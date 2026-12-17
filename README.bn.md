@@ -48,11 +48,11 @@ exit
 রাউটারে লেখা যায় এমন একটি ডিরেক্টরিতে:
 
 ```sh
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.15/vyos-sflow-1.5.15-linux-amd64.tar.gz &&
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.15/SHA256SUMS &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.16/vyos-sflow-1.5.16-linux-amd64.tar.gz &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.16/SHA256SUMS &&
 sha256sum --ignore-missing -c SHA256SUMS &&
-tar -xzf vyos-sflow-1.5.15-linux-amd64.tar.gz &&
-cd vyos-sflow-1.5.15-linux-amd64 &&
+tar -xzf vyos-sflow-1.5.16-linux-amd64.tar.gz &&
+cd vyos-sflow-1.5.16-linux-amd64 &&
 ./vyos-sflow serve
 ```
 
@@ -128,7 +128,7 @@ docker run -d --name vyos-sflow \
 
 দুটির যেকোনো একটি চালান। শুধু 2 থেকে 7 গৃহীত হয়। বিদ্যমান কন্টেইনার বদলাতে, সেটি সরান (`docker rm -f vyos-sflow`) এবং একই ভলিউম দিয়ে অন্য কমান্ডটি চালান: বেশি দিনে গেলে সবকিছু থেকে যায়; কম দিনে গেলে `-e VYOS_SFLOW_ACCEPT_48H_RETENTION=true`-ও লাগে, কারণ 2 দিনের চেয়ে পুরনো প্রতি ঘণ্টার তালিকা তখন চিরতরে মুছে যায় (আগে ভলিউমের ব্যাকআপ নিন)।
 
-`http://HOST_IP:8066` খুলুন এবং আপনার সেট করা পাসওয়ার্ড দিয়ে `admin` হিসেবে সাইন ইন করুন। পাসওয়ার্ডে অন্তত 12টি অক্ষর লাগে এবং এটি শুধু নতুন ভলিউমের ক্ষেত্রে প্রযোজ্য; বিদ্যমান ভলিউম তার অ্যাকাউন্টগুলো রেখে দেয়। আপনার রাউটারের sFlow হোস্টের UDP 6343-এর দিকে পাঠান; যে ডিভাইস প্রথমে পাঠায়, শুধু সেটিই গৃহীত হয়। ডাটাবেস ডেটা ভলিউমের ভেতরে এমবেড করা, তাই আলাদা ডাটাবেস সার্ভার ইনস্টল বা চালানোর দরকার নেই। পছন্দ হলে `latest`-এর বদলে একটি রিলিজ নির্দিষ্ট করে দিন, উদাহরণস্বরূপ `ghcr.io/githubflyideas/vyos-sflow:1.5.15`।
+`http://HOST_IP:8066` খুলুন এবং আপনার সেট করা পাসওয়ার্ড দিয়ে `admin` হিসেবে সাইন ইন করুন। পাসওয়ার্ডে অন্তত 12টি অক্ষর লাগে এবং এটি শুধু নতুন ভলিউমের ক্ষেত্রে প্রযোজ্য; বিদ্যমান ভলিউম তার অ্যাকাউন্টগুলো রেখে দেয়। আপনার রাউটারের sFlow হোস্টের UDP 6343-এর দিকে পাঠান; যে ডিভাইস প্রথমে পাঠায়, শুধু সেটিই গৃহীত হয়। ডাটাবেস ডেটা ভলিউমের ভেতরে এমবেড করা, তাই আলাদা ডাটাবেস সার্ভার ইনস্টল বা চালানোর দরকার নেই। পছন্দ হলে `latest`-এর বদলে একটি রিলিজ নির্দিষ্ট করে দিন, উদাহরণস্বরূপ `ghcr.io/githubflyideas/vyos-sflow:1.5.16`।
 
 ### অস্থায়ী টার্মিনাল ভিউ (TUI)
 
@@ -205,6 +205,10 @@ v1.2.9-এর নেটিভ VyOS ক্যাপচার: রাউটার�
 স্বয়ংক্রিয়ভাবে শুরু হোক, এমনটা চান? [সার্ভিস হিসেবে ইনস্টল করুন](docs/VYOS.md)। নইলে এক্সিকিউটেবল সরাসরি চালিয়ে যান।
 
 [কনফিগারেশন](docs/VYOS.md) · [ব্যবহারকারীর ম্যানুয়াল](docs/MANUAL.md) · [সামঞ্জস্য ও যাচাই](docs/VALIDATION.md) · [নিরাপত্তা ও ডাউনলোড যাচাই](SECURITY.md)
+
+## রোডম্যাপ
+
+- Rust দিয়ে পুনর্লিখন — নির্ধারিত।
 
 ## লাইসেন্স ও ট্রেডমার্ক
 

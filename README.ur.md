@@ -48,11 +48,11 @@ exit
 راؤٹر پر قابل تحریر ڈائریکٹری میں:
 
 ```sh
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.15/vyos-sflow-1.5.15-linux-amd64.tar.gz &&
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.15/SHA256SUMS &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.16/vyos-sflow-1.5.16-linux-amd64.tar.gz &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.16/SHA256SUMS &&
 sha256sum --ignore-missing -c SHA256SUMS &&
-tar -xzf vyos-sflow-1.5.15-linux-amd64.tar.gz &&
-cd vyos-sflow-1.5.15-linux-amd64 &&
+tar -xzf vyos-sflow-1.5.16-linux-amd64.tar.gz &&
+cd vyos-sflow-1.5.16-linux-amd64 &&
 ./vyos-sflow serve
 ```
 
@@ -128,7 +128,7 @@ docker run -d --name vyos-sflow \
 
 دونوں میں سے ایک چلائیں۔ صرف 2 سے 7 قبول ہیں۔ موجودہ کنٹینر بدلنے کے لیے اسے ہٹائیں (`docker rm -f vyos-sflow`) اور اسی والیوم کے ساتھ دوسری کمانڈ چلائیں: زیادہ دنوں پر جانے سے سب کچھ برقرار رہتا ہے؛ کم دنوں پر جانے کے لیے `-e VYOS_SFLOW_ACCEPT_48H_RETENTION=true` بھی درکار ہے، کیونکہ 2 دن سے پرانی فی گھنٹہ درجہ بندیاں پھر ہمیشہ کے لیے حذف ہو جاتی ہیں (پہلے والیوم کا بیک اپ لیں)۔
 
-`http://HOST_IP:8066` کھولیں اور اپنے مقرر کردہ پاس ورڈ کے ساتھ `admin` کے طور پر سائن ان کریں۔ پاس ورڈ کے لیے کم از کم 12 حروف درکار ہیں اور یہ صرف تازہ والیوم پر لاگو ہوتا ہے؛ موجودہ والیوم اپنے اکاؤنٹس برقرار رکھتا ہے۔ اپنے راؤٹر کے sFlow کو ہوسٹ پر UDP 6343 کی طرف کریں؛ بھیجنے والا پہلا آلہ ہی واحد قبول شدہ ہے۔ ڈیٹا بیس ڈیٹا والیوم میں شامل ہے، اس لیے نصب یا چلانے کے لیے کوئی الگ ڈیٹا بیس سرور نہیں ہے۔ اگر آپ چاہیں تو `latest` کے بجائے کوئی ریلیز مقرر کریں، مثال کے طور پر `ghcr.io/githubflyideas/vyos-sflow:1.5.15`۔
+`http://HOST_IP:8066` کھولیں اور اپنے مقرر کردہ پاس ورڈ کے ساتھ `admin` کے طور پر سائن ان کریں۔ پاس ورڈ کے لیے کم از کم 12 حروف درکار ہیں اور یہ صرف تازہ والیوم پر لاگو ہوتا ہے؛ موجودہ والیوم اپنے اکاؤنٹس برقرار رکھتا ہے۔ اپنے راؤٹر کے sFlow کو ہوسٹ پر UDP 6343 کی طرف کریں؛ بھیجنے والا پہلا آلہ ہی واحد قبول شدہ ہے۔ ڈیٹا بیس ڈیٹا والیوم میں شامل ہے، اس لیے نصب یا چلانے کے لیے کوئی الگ ڈیٹا بیس سرور نہیں ہے۔ اگر آپ چاہیں تو `latest` کے بجائے کوئی ریلیز مقرر کریں، مثال کے طور پر `ghcr.io/githubflyideas/vyos-sflow:1.5.16`۔
 
 ### عارضی ٹرمینل منظر (TUI)
 
@@ -205,6 +205,10 @@ v1.2.9 کی اصل VyOS تصویر: راؤٹر کا اپنا sFlow حقیقی ڈ
 خودکار آغاز چاہتے ہیں؟ [سروس کے طور پر نصب کریں](docs/VYOS.md)۔ ورنہ قابل عمل فائل براہ راست چلاتے رہیں۔
 
 [ترتیب](docs/VYOS.md) · [صارف رہنما](docs/MANUAL.md) · [مطابقت اور توثیق](docs/VALIDATION.md) · [سلامتی اور ڈاؤن لوڈ کی تصدیق](SECURITY.md)
+
+## روڈ میپ
+
+- Rust میں دوبارہ لکھنا — طے شدہ ہے۔
 
 ## لائسنس اور ٹریڈ مارکس
 

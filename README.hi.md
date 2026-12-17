@@ -48,11 +48,11 @@ exit
 राउटर पर किसी लिखने योग्य डायरेक्टरी में:
 
 ```sh
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.15/vyos-sflow-1.5.15-linux-amd64.tar.gz &&
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.15/SHA256SUMS &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.16/vyos-sflow-1.5.16-linux-amd64.tar.gz &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.16/SHA256SUMS &&
 sha256sum --ignore-missing -c SHA256SUMS &&
-tar -xzf vyos-sflow-1.5.15-linux-amd64.tar.gz &&
-cd vyos-sflow-1.5.15-linux-amd64 &&
+tar -xzf vyos-sflow-1.5.16-linux-amd64.tar.gz &&
+cd vyos-sflow-1.5.16-linux-amd64 &&
 ./vyos-sflow serve
 ```
 
@@ -128,7 +128,7 @@ docker run -d --name vyos-sflow \
 
 दोनों में से एक चलाएँ। केवल 2 से 7 स्वीकार किए जाते हैं। मौजूदा कंटेनर बदलने के लिए, उसे हटाएँ (`docker rm -f vyos-sflow`) और उसी वॉल्यूम के साथ दूसरा कमांड चलाएँ: अधिक दिनों पर जाने से सब कुछ बना रहता है; कम दिनों पर जाने के लिए `-e VYOS_SFLOW_ACCEPT_48H_RETENTION=true` भी चाहिए, क्योंकि 2 दिनों से पुरानी प्रति घंटा रैंकिंग तब हमेशा के लिए हट जाती हैं (पहले वॉल्यूम का बैकअप लें)।
 
-`http://HOST_IP:8066` खोलें और अपने सेट किए पासवर्ड के साथ `admin` के रूप में साइन इन करें। पासवर्ड कम से कम 12 अक्षरों का होना चाहिए और केवल ताज़ा वॉल्यूम पर लागू होता है; मौजूदा वॉल्यूम अपने खाते रखता है। अपने राउटर का sFlow होस्ट पर UDP 6343 की ओर इंगित करें; भेजने वाला पहला डिवाइस ही एकमात्र स्वीकृत डिवाइस है। डेटाबेस डेटा वॉल्यूम में अंतर्निहित है, इसलिए स्थापित या चलाने के लिए कोई अलग डेटाबेस सर्वर नहीं है। अगर आप पसंद करते हैं तो `latest` के बजाय कोई रिलीज़ पिन करें, उदाहरण के लिए `ghcr.io/githubflyideas/vyos-sflow:1.5.15`।
+`http://HOST_IP:8066` खोलें और अपने सेट किए पासवर्ड के साथ `admin` के रूप में साइन इन करें। पासवर्ड कम से कम 12 अक्षरों का होना चाहिए और केवल ताज़ा वॉल्यूम पर लागू होता है; मौजूदा वॉल्यूम अपने खाते रखता है। अपने राउटर का sFlow होस्ट पर UDP 6343 की ओर इंगित करें; भेजने वाला पहला डिवाइस ही एकमात्र स्वीकृत डिवाइस है। डेटाबेस डेटा वॉल्यूम में अंतर्निहित है, इसलिए स्थापित या चलाने के लिए कोई अलग डेटाबेस सर्वर नहीं है। अगर आप पसंद करते हैं तो `latest` के बजाय कोई रिलीज़ पिन करें, उदाहरण के लिए `ghcr.io/githubflyideas/vyos-sflow:1.5.16`।
 
 ### अस्थायी टर्मिनल दृश्य (TUI)
 
@@ -205,6 +205,10 @@ v1.2.9 का मूल VyOS कैप्चर: राउटर का अप�
 स्वचालित शुरुआत चाहते हैं? [सेवा के रूप में स्थापित करें](docs/VYOS.md)। अन्यथा, एक्ज़ीक्यूटेबल को सीधे चलाते रहें।
 
 [कॉन्फ़िगरेशन](docs/VYOS.md) · [उपयोगकर्ता मैनुअल](docs/MANUAL.md) · [संगतता और सत्यापन](docs/VALIDATION.md) · [सुरक्षा और डाउनलोड सत्यापित करना](SECURITY.md)
+
+## रोडमैप
+
+- Rust में पुनर्लेखन — निर्धारित है।
 
 ## लाइसेंस और ट्रेडमार्क
 

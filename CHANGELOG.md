@@ -1,9 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.5.16
 
+- The README (all 16 languages) now has a Roadmap section: a Rust rewrite is scheduled. Nothing changes in the program.
 - API description: `by` on `/series` is now marked required, as the server has always treated it; a call without it is refused with `400` and error code `bad_request`. Nothing changes in the program.
 - Hardening, no behaviour change in normal use: files in the data directory are replaced through randomly named temporary files; if the read-write and read-only API token files hold the same value, the read-only tier is disabled with a log line until they differ; stored-data deletion refuses paths outside the data directory; an unusable line in `blocked.txt` is logged at startup instead of silently ignored.
+- Development: code, comments, pull requests and this changelog are now English only, checked by a CI guard. The localized READMEs and interface strings are unchanged.
 
 ## 1.5.15
 
