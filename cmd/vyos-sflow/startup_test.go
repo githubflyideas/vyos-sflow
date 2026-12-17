@@ -10,8 +10,8 @@ import (
 )
 
 func TestReleaseVersionDefault(t *testing.T) {
-	if version != "1.5.16" {
-		t.Fatalf("default version = %q, want 1.5.16", version)
+	if version != "1.5.17" {
+		t.Fatalf("default version = %q, want 1.5.17", version)
 	}
 }
 

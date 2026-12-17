@@ -76,4 +76,14 @@ const packageStep = fs.readFileSync(path.join(root, '.github/workflows/ci.yml'),
 assert.ok(packageStep, 'release packaging copy step is missing');
 for (const f of ['LICENSE', 'NOTICE', 'TRADEMARKS.md', 'THIRD_PARTY_NOTICES.md']) assert.ok(packageStep.includes(f), `${f} is not packaged`);
 for (const f of ['LICENSE.md', 'ADDITIONAL-USE-GRANT.md']) assert.ok(!packageStep.includes(f), `${f} is still packaged`);
+// Baseline x86-64 promise: GOAMD64 pinned to v1 in the release build
+// and the Docker image, the build runner pinned (never ubuntu-latest,
+// whose precompiled libraries can move above baseline), and the exact
+// binary run on an emulated qemu64 CPU before it is packaged.
+const ci = fs.readFileSync(path.join(root, '.github/workflows/ci.yml'), 'utf8');
+assert.match(ci, /^\s*GOAMD64: v1$/m, 'release build does not pin GOAMD64=v1');
+assert.match(ci, /qemu-x86_64 -cpu qemu64/, 'release build has no qemu64 baseline guard');
+assert.doesNotMatch(ci, /runs-on: ubuntu-latest/, 'release build runner is not pinned');
+const dockerfile = fs.readFileSync(path.join(root, 'Dockerfile'), 'utf8');
+assert.match(dockerfile, /GOAMD64=v1/, 'Docker image build does not pin GOAMD64=v1');
 console.log('PASS release source layout, runnable quick start, logo, documentation links and Apache-2.0 license/package consistency');
