@@ -48,11 +48,11 @@ exit
 在路由器上一个可写的目录里：
 
 ```sh
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.15/vyos-sflow-1.5.15-linux-amd64.tar.gz &&
-curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.15/SHA256SUMS &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.16/vyos-sflow-1.5.16-linux-amd64.tar.gz &&
+curl -fLO https://github.com/githubflyideas/vyos-sflow/releases/download/v1.5.16/SHA256SUMS &&
 sha256sum --ignore-missing -c SHA256SUMS &&
-tar -xzf vyos-sflow-1.5.15-linux-amd64.tar.gz &&
-cd vyos-sflow-1.5.15-linux-amd64 &&
+tar -xzf vyos-sflow-1.5.16-linux-amd64.tar.gz &&
+cd vyos-sflow-1.5.16-linux-amd64 &&
 ./vyos-sflow serve
 ```
 
@@ -128,7 +128,7 @@ docker run -d --name vyos-sflow \
 
 两条命令运行一条。只接受 2 到 7。要改已有容器，删掉它（`docker rm -f vyos-sflow`），用同一个卷运行另一条命令：天数变多什么都不丢；天数变少还需要 `-e VYOS_SFLOW_ACCEPT_48H_RETENTION=true`，因为 2 天以前的逐小时排名会被永久删除（先备份卷）。
 
-打开 `http://HOST_IP:8066`，用 `admin` 和你设的密码登录。密码至少 12 个字符，且只对新卷生效；已有卷保留原有账号。把路由器的 sFlow 指向主机 UDP 6343；第一个发送的设备是唯一被接受的。数据库内嵌在数据卷里，不需要另装或运行数据库服务器。想固定版本而不是 `latest` 也可以，例如 `ghcr.io/githubflyideas/vyos-sflow:1.5.15`。
+打开 `http://HOST_IP:8066`，用 `admin` 和你设的密码登录。密码至少 12 个字符，且只对新卷生效；已有卷保留原有账号。把路由器的 sFlow 指向主机 UDP 6343；第一个发送的设备是唯一被接受的。数据库内嵌在数据卷里，不需要另装或运行数据库服务器。想固定版本而不是 `latest` 也可以，例如 `ghcr.io/githubflyideas/vyos-sflow:1.5.16`。
 
 ### 临时终端视图（TUI）
 
@@ -205,6 +205,10 @@ v1.2.9 在 VyOS 上的原生截图：路由器自身的 sFlow 以 1/1000 采样�
 想要自动启动？[安装为服务](docs/VYOS.md)。否则，继续直接运行可执行文件。
 
 [配置](docs/VYOS.md) · [用户手册](docs/MANUAL.md) · [兼容性与验证](docs/VALIDATION.md) · [安全与校验下载](SECURITY.md)
+
+## 路线图
+
+- 使用 Rust 语言重写——已排期。
 
 ## 许可与商标
 
