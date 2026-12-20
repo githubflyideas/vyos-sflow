@@ -38,10 +38,13 @@ edit('index.html', [
   ['src="/logo"', 'src="logo.svg"'],
 ]);
 edit('theme.js', [
-  ["var q = '/logo?dark=' + (DARK[x] ? 1 : 0);", "var q = DARK[x] ? 'logo-dark.svg' : 'logo.svg';"],
-  ["want = q + (w ? '&wide=1' : '')", "want = w ? (DARK[x] ? 'logo-wide-dark.svg?wide=1' : 'logo-wide.svg?wide=1') : q"],
+  ["want = '/logo?dark=' + (w || DARK[x] ? 1 : 0) + (w ? '&wide=1' : '')",
+   "want = w ? 'logo-wide-dark.svg?wide=1' : (DARK[x] ? 'logo-dark.svg' : 'logo.svg')"],
 ]);
+// the shipped dark artwork wins; the filter only fills in a missing file,
+// the same fallback the server uses
 for (const [from, to] of [['logo.svg', 'logo-dark.svg'], ['logo-wide.svg', 'logo-wide-dark.svg']]) {
+  if (fs.existsSync(path.join(out, to))) continue;
   const s = fs.readFileSync(path.join(out, from), 'utf8');
   const i = s.indexOf('>');
   if (i < 0) throw new Error(from + ': not an SVG');
